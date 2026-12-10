@@ -7,6 +7,7 @@ pub mod eval;
 pub mod keyframes;
 pub mod paths;
 pub mod presets;
+pub mod rigging;
 pub mod time;
 pub mod timeline;
 
@@ -23,5 +24,9 @@ pub use keyframes::{
 };
 pub use paths::{apply_loop, LoopMode, MotionPath};
 pub use presets::{apply_preset, KINETIC_PRESET_NAMES, PRESET_NAMES};
+pub use rigging::{
+    boil_offset, build_cutout_character_items, mouth_shape_for_word, quantize_frame_hold,
+    solve_skeleton_fk, solve_two_bone_ik, Bone, Skeleton, SolvedBone,
+};
 pub use time::{frames_to_seconds, seconds_to_frames, FrameRange, TimeError};
 pub use timeline::{evaluate_project, total_project_frames, TimelineSample};

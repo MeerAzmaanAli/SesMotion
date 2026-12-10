@@ -146,8 +146,16 @@ fn resolve_node(
     let opacity = (parent_opacity * get_number(&props, "opacity", 1.0)).clamp(0.0, 1.0);
 
     let rect = resolve_item_box(parent_rect, x, y, width, height, anchor);
-    let anchor_x = parent_rect.x + x.resolve(parent_rect.width);
-    let anchor_y = parent_rect.y + y.resolve(parent_rect.height);
+    let (anchor_x, anchor_y) = match node.pivot {
+        Some(piv) => {
+            let (px, py) = anchor_offset(piv, rect.width, rect.height);
+            (rect.x + px, rect.y + py)
+        }
+        None => (
+            parent_rect.x + x.resolve(parent_rect.width),
+            parent_rect.y + y.resolve(parent_rect.height),
+        ),
+    };
 
     out.insert(
         node.id.clone(),

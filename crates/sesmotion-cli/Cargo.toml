@@ -9,5 +9,10 @@ license.workspace = true
 name = "sesmotion"
 path = "src/main.rs"
 
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sesmotion-engine = { path = "../sesmotion-engine" }
+
 [lints]
 workspace = true

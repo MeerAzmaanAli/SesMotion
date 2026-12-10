@@ -8,6 +8,8 @@ pub mod transaction;
 
 pub use commands::{apply_command, Command, CommandError};
 pub use preview::{render_preview, PreviewFrameSummary, PreviewResult};
+pub use sesmotion_core::{AspectRatio, StructuredError};
+pub use sesmotion_encode::QualityPreset;
 pub use session::{
     default_theme_tokens, ApplyResult, ExportFormat, HistoryAction, ProjectSummary, SceneSummary,
     Session, ValidationIssue, ValidationSeverity,

@@ -402,6 +402,11 @@ dependencies = [
 [[package]]
 name = "sesmotion-cli"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sesmotion-engine",
+]
 
 [[package]]
 name = "sesmotion-core"
@@ -434,7 +439,11 @@ dependencies = [
  "indexmap",
  "serde",
  "serde_json",
+ "sesmotion-anim",
  "sesmotion-core",
+ "sesmotion-encode",
+ "sesmotion-layout",
+ "sesmotion-render",
 ]
 
 [[package]]

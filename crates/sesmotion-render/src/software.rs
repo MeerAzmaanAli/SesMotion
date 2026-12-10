@@ -1,8 +1,9 @@
 //! Deterministic pure-Rust software rasterizer implementing [`Renderer`].
 
+use crate::bitmap_font::glyph_5x7;
 use crate::display_list::{DisplayList, DrawOp, DrawShape, LinearGradient, Paint, Rgba8, Stroke};
 use crate::renderer::{FrameBuffer, RenderError, Renderer};
-use sesmotion_layout::{RectPx, Transform2D};
+use sesmotion_layout::{RectPx, TextLayout, Transform2D};
 
 /// Pure-Rust anti-aliased RGBA8 software rasterizer.
 #[derive(Debug, Default, Clone, Copy)]
@@ -112,6 +113,99 @@ fn rasterize_op(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {
                 *y2,
                 stroke,
             );
+        }
+        DrawShape::Text {
+            rect,
+            layout,
+            color,
+            highlight_color,
+            weight,
+        } => {
+            rasterize_text(
+                canvas_w,
+                canvas_h,
+                rgba,
+                &op.transform,
+                *rect,
+                layout,
+                *color,
+                *highlight_color,
+                *weight,
+            );
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn rasterize_text(
+    canvas_w: u32,
+    canvas_h: u32,
+    rgba: &mut [u8],
+    transform: &Transform2D,
+    rect: RectPx,
+    layout: &TextLayout,
+    color: Rgba8,
+    highlight_color: Option<Rgba8>,
+    weight: i64,
+) {
+    let glyph_h = (layout.font_size * 0.72).max(4.0);
+    let bold_pad = if weight >= 600 { 0.15 } else { 0.0 };
+
+    for line in &layout.lines {
+        for glyph in &line.glyphs {
+            let gx = rect.x + glyph.x;
+            let gy = rect.y + glyph.y + (layout.line_height_px - glyph_h) * 0.5;
+            let gw = (glyph.advance * 0.85).max(3.0);
+
+            if glyph.is_highlighted {
+                if let Some(hl) = highlight_color {
+                    let hl_rect = RectPx {
+                        x: gx - 1.0,
+                        y: gy - 1.0,
+                        width: glyph.advance + 2.0,
+                        height: glyph_h + 2.0,
+                    };
+                    rasterize_shape_sdf(
+                        canvas_w,
+                        canvas_h,
+                        rgba,
+                        transform,
+                        hl_rect,
+                        Some(&Paint::Solid(hl)),
+                        None,
+                        |lx, ly| sdf_rounded_rect(lx, ly, hl_rect, 2.0),
+                    );
+                }
+            }
+
+            if glyph.ch == ' ' {
+                continue;
+            }
+            let bitmap = glyph_5x7(glyph.ch);
+            let cell_w = gw / 5.0;
+            let cell_h = glyph_h / 7.0;
+            for (row_i, &row_bits) in bitmap.iter().enumerate() {
+                for col_i in 0..5 {
+                    if (row_bits >> (4 - col_i)) & 1 == 1 {
+                        let cell_rect = RectPx {
+                            x: gx + (col_i as f64) * cell_w,
+                            y: gy + (row_i as f64) * cell_h,
+                            width: cell_w * (1.0 + bold_pad),
+                            height: cell_h,
+                        };
+                        rasterize_shape_sdf(
+                            canvas_w,
+                            canvas_h,
+                            rgba,
+                            transform,
+                            cell_rect,
+                            Some(&Paint::Solid(color)),
+                            None,
+                            |lx, ly| sdf_rounded_rect(lx, ly, cell_rect, 0.0),
+                        );
+                    }
+                }
+            }
         }
     }
 }

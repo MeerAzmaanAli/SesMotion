@@ -16,15 +16,16 @@
 - [x] P2-T1 — Layout unit and anchor resolution (`sesmotion-layout`).
 - [x] P2-T2 — `DisplayList`, `build_display_list`, and `Renderer` trait (`sesmotion-render`).
 - [x] P2-T3 — `SoftwareRenderer` for rect, rounded rect, ellipse, line, fill, stroke, linear gradient, opacity, rotation, and scale (`D-012`).
+- [x] P2-T4 — Text layout, wrapping, alignment, letter spacing, highlight, auto-fit, and fallback rasterizer (`D-013`).
 
 ## In Progress
-- [ ] Phase 2 — Static rendering (next: P2-T4 Text shaping & rendering)
+- [ ] Phase 2 — Static rendering (next: P2-T5 Images and SVG)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] P2-T4 [L] Text: bundled default fonts, shaping with cosmic-text, wrapping, alignment, weight, letter spacing, highlight, auto-fit.
+- [ ] P2-T5 [M] Images and SVG through resvg.
 
 ---
 

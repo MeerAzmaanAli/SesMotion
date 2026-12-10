@@ -2,7 +2,10 @@
 
 use indexmap::IndexMap;
 use sesmotion_core::{Color, ItemRegistry, ItemType, PropError, PropValue, SceneTree, Unit};
-use sesmotion_layout::{resolve_tree_layout, RectPx, Transform2D};
+use sesmotion_layout::{
+    layout_text, resolve_tree_layout, BuiltinFont, HighlightRange, RectPx, TextAlign, TextLayout,
+    TextStyle, Transform2D,
+};
 
 /// Concrete 8-bit RGBA color.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -127,6 +130,19 @@ pub enum DrawShape {
         /// Stroke style.
         stroke: Stroke,
     },
+    /// Laid-out text block.
+    Text {
+        /// Bounding box in pixels.
+        rect: RectPx,
+        /// Laid-out lines and glyphs.
+        layout: TextLayout,
+        /// Text fill color.
+        color: Rgba8,
+        /// Optional highlight background color.
+        highlight_color: Option<Rgba8>,
+        /// Font weight.
+        weight: i64,
+    },
 }
 
 /// Single draw operation in z-order.
@@ -232,8 +248,56 @@ pub fn build_display_list(
                     },
                 });
             }
-            ItemType::Group | ItemType::Text | ItemType::Image | ItemType::Svg => {
-                // Groups are containers; text/image/svg rasterization lands in P2-T4 and P2-T5.
+            ItemType::Text => {
+                let text = get_text(&props, "text", "");
+                let size = get_number(&props, "size", 48.0);
+                let weight = get_integer(&props, "weight", 400);
+                let letter_spacing = get_number(&props, "letter_spacing", 0.0);
+                let line_height = get_number(&props, "line_height", 1.2);
+                let align = TextAlign::parse(&get_text(&props, "align", "center"));
+                let auto_fit = get_bool(&props, "auto_fit", false);
+                let min_size = get_number(&props, "min_size", 16.0);
+                let max_size = get_number(&props, "max_size", 120.0);
+                let hl_start = get_integer(&props, "highlight_start", 0).max(0) as usize;
+                let hl_end = get_integer(&props, "highlight_end", 0).max(0) as usize;
+                let highlight = if hl_end > hl_start {
+                    Some(HighlightRange {
+                        start: hl_start,
+                        end: hl_end,
+                    })
+                } else {
+                    None
+                };
+                let style = TextStyle {
+                    size,
+                    weight,
+                    letter_spacing,
+                    line_height,
+                    align,
+                    max_width: lbox.rect.width,
+                    max_height: lbox.rect.height,
+                    auto_fit,
+                    min_size,
+                    max_size,
+                    highlight,
+                };
+                let layout = layout_text(&text, &style, &BuiltinFont);
+                let color = resolve_color(&props, "fill", theme).unwrap_or(Rgba8::WHITE);
+                let highlight_color = resolve_color(&props, "highlight_color", theme);
+                ops.push(DrawOp {
+                    item_id: node.id.clone(),
+                    transform: lbox.transform,
+                    shape: DrawShape::Text {
+                        rect: lbox.rect,
+                        layout,
+                        color,
+                        highlight_color,
+                        weight,
+                    },
+                });
+            }
+            ItemType::Group | ItemType::Image | ItemType::Svg => {
+                // Groups are containers; image/svg rasterization handled below / in P2-T5.
             }
         }
     }
@@ -282,6 +346,27 @@ fn resolve_stroke(
 fn get_number(props: &IndexMap<String, PropValue>, key: &str, default: f64) -> f64 {
     match props.get(key) {
         Some(PropValue::Number(n)) => *n,
+        _ => default,
+    }
+}
+
+fn get_integer(props: &IndexMap<String, PropValue>, key: &str, default: i64) -> i64 {
+    match props.get(key) {
+        Some(PropValue::Integer(i)) => *i,
+        _ => default,
+    }
+}
+
+fn get_text(props: &IndexMap<String, PropValue>, key: &str, default: &str) -> String {
+    match props.get(key) {
+        Some(PropValue::Text(s)) => s.clone(),
+        _ => default.to_owned(),
+    }
+}
+
+fn get_bool(props: &IndexMap<String, PropValue>, key: &str, default: bool) -> bool {
+    match props.get(key) {
+        Some(PropValue::Bool(b)) => *b,
         _ => default,
     }
 }

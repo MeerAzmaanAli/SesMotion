@@ -503,6 +503,16 @@ fn text_props() -> Vec<PropSpec> {
             default: PropValue::Unit(Unit::Percent(80.0)),
         },
         PropSpec {
+            name: "height",
+            kind: PropKind::Unit,
+            default: PropValue::Unit(Unit::Px(200.0)),
+        },
+        PropSpec {
+            name: "line_height",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.2),
+        },
+        PropSpec {
             name: "letter_spacing",
             kind: PropKind::Number,
             default: PropValue::Number(0.0),
@@ -511,6 +521,36 @@ fn text_props() -> Vec<PropSpec> {
             name: "auto_fit",
             kind: PropKind::Bool,
             default: PropValue::Bool(false),
+        },
+        PropSpec {
+            name: "min_size",
+            kind: PropKind::Number,
+            default: PropValue::Number(16.0),
+        },
+        PropSpec {
+            name: "max_size",
+            kind: PropKind::Number,
+            default: PropValue::Number(120.0),
+        },
+        PropSpec {
+            name: "highlight_start",
+            kind: PropKind::Integer,
+            default: PropValue::Integer(0),
+        },
+        PropSpec {
+            name: "highlight_end",
+            kind: PropKind::Integer,
+            default: PropValue::Integer(0),
+        },
+        PropSpec {
+            name: "highlight_color",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Rgba {
+                r: 255,
+                g: 230,
+                b: 0,
+                a: 180,
+            }),
         },
     ]);
     props

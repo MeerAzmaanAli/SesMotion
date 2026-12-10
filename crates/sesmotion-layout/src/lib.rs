@@ -1,5 +1,12 @@
 //! Unit and anchor resolution, auto-layout, and text measurement for SesMotion.
 
+pub mod text;
+
+pub use text::{
+    layout_text, AbGlyphFont, BuiltinFont, FontMetrics, HighlightRange, PositionedGlyph, TextAlign,
+    TextLayout, TextLine, TextStyle,
+};
+
 use indexmap::IndexMap;
 use sesmotion_core::{
     Anchor, ItemIndex, ItemRegistry, ItemType, PropError, PropValue, SceneTree, Unit,

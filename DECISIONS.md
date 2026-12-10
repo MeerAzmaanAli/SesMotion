@@ -14,3 +14,4 @@ Append-only. Seeded from `docs/SesMotion Architecture and Dev Plan.md` (Section 
 - **D-010**: `evaluate` takes a frame plus a sub-frame fraction, so motion blur can sample inside a frame. The fraction defaults to 0, so whole-frame behaviour is unchanged.
 - **D-011**: 3D and tracking are optional modules in their own crates (`sesmotion-3d`, `sesmotion-track`), each gated by a spike. A 2D-only build never links them and keeps the size and no-GPU targets.
 - **D-012**: Implement `SoftwareRenderer` behind the `Renderer` trait for `P2-T3` while `tiny-skia` is unavailable in the offline Cargo cache (`crates.io` blocked by `SEC_E_UNTRUSTED_ROOT`). Can be paired with or swapped for `tiny-skia` once online.
+- **D-013**: Use `ab_glyph` (0.2.32) + a built-in deterministic fallback font for `P2-T4` text shaping/rasterization, and an internal SVG subset parser lowering to `DisplayList` for `P2-T5`, while `cosmic-text` and `resvg` are unavailable in the offline Cargo cache.

@@ -6,6 +6,8 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+ab_glyph.workspace = true
+image.workspace = true
 indexmap.workspace = true
 sesmotion-core = { path = "../sesmotion-core" }
 sesmotion-layout = { path = "../sesmotion-layout" }

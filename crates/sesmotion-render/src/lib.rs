@@ -1,1 +1,10 @@
-//! Display list, Renderer trait, tiny-skia rasterizer, and layer effects for SesMotion.
+//! Display list, Renderer trait, rasterizer, and layer effects for SesMotion.
+
+pub mod display_list;
+pub mod renderer;
+
+pub use display_list::{
+    build_display_list, DisplayList, DrawOp, DrawShape, GradientStop, LinearGradient, Paint, Rgba8,
+    Stroke,
+};
+pub use renderer::{FrameBuffer, RenderError, Renderer};

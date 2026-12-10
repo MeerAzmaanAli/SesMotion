@@ -18,5 +18,5 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 
 ## Phase 2: Static rendering (includes go or no-go spike)
 - [x] P2-T1 [M] Layout: resolve units and anchors into pixel rectangles.
-- [ ] P2-T2 [M] Display list and the Renderer trait.
+- [x] P2-T2 [M] Display list and the Renderer trait.
 - [ ] P2-T3 [M] tiny-skia renderer for rect, rounded rect, ellipse, line, fill, stroke, linear gradient, opacity, rotation, scale.

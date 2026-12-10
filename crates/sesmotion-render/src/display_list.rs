@@ -1,0 +1,287 @@
+//! Flat display list of draw operations built from a resolved scene tree.
+
+use indexmap::IndexMap;
+use sesmotion_core::{Color, ItemRegistry, ItemType, PropError, PropValue, SceneTree, Unit};
+use sesmotion_layout::{resolve_tree_layout, RectPx, Transform2D};
+
+/// Concrete 8-bit RGBA color.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rgba8 {
+    /// Red channel (0–255).
+    pub r: u8,
+    /// Green channel (0–255).
+    pub g: u8,
+    /// Blue channel (0–255).
+    pub b: u8,
+    /// Alpha channel (0–255).
+    pub a: u8,
+}
+
+impl Rgba8 {
+    /// Transparent black.
+    pub const TRANSPARENT: Self = Self {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 0,
+    };
+    /// Opaque white.
+    pub const WHITE: Self = Self {
+        r: 255,
+        g: 255,
+        b: 255,
+        a: 255,
+    };
+    /// Opaque black.
+    pub const BLACK: Self = Self {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+
+    /// Resolves a [`Color`] against a theme token map.
+    #[must_use]
+    pub fn from_color(color: &Color, theme: &IndexMap<String, Self>) -> Self {
+        match color {
+            Color::Rgba { r, g, b, a } => Self {
+                r: *r,
+                g: *g,
+                b: *b,
+                a: *a,
+            },
+            Color::Token(name) => theme.get(name).copied().unwrap_or(Self::WHITE),
+        }
+    }
+}
+
+/// Color stop in a linear gradient.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GradientStop {
+    /// Normalized stop position in `0.0..=1.0`.
+    pub offset: f64,
+    /// Color at this stop.
+    pub color: Rgba8,
+}
+
+/// Linear gradient paint.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LinearGradient {
+    /// Gradient angle in degrees (0 = left-to-right, 90 = top-to-bottom).
+    pub angle_deg: f64,
+    /// Ordered color stops.
+    pub stops: Vec<GradientStop>,
+}
+
+/// Fill or stroke paint.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Paint {
+    /// Solid RGBA color.
+    Solid(Rgba8),
+    /// Linear gradient.
+    LinearGradient(LinearGradient),
+}
+
+/// Stroke style.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stroke {
+    /// Stroke paint.
+    pub paint: Paint,
+    /// Stroke width in pixels.
+    pub width: f64,
+}
+
+/// Primitive draw shape in a [`DisplayList`].
+#[derive(Debug, Clone, PartialEq)]
+pub enum DrawShape {
+    /// Rectangle or rounded rectangle.
+    Rect {
+        /// Bounding box in pixels.
+        rect: RectPx,
+        /// Corner radius in pixels.
+        corner_radius: f64,
+        /// Optional fill paint.
+        fill: Option<Paint>,
+        /// Optional stroke style.
+        stroke: Option<Stroke>,
+    },
+    /// Ellipse inscribed in `rect`.
+    Ellipse {
+        /// Bounding box in pixels.
+        rect: RectPx,
+        /// Optional fill paint.
+        fill: Option<Paint>,
+        /// Optional stroke style.
+        stroke: Option<Stroke>,
+    },
+    /// Line segment from `(x1, y1)` to `(x2, y2)`.
+    Line {
+        /// Start X in pixels.
+        x1: f64,
+        /// Start Y in pixels.
+        y1: f64,
+        /// End X in pixels.
+        x2: f64,
+        /// End Y in pixels.
+        y2: f64,
+        /// Stroke style.
+        stroke: Stroke,
+    },
+}
+
+/// Single draw operation in z-order.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DrawOp {
+    /// Source item ID.
+    pub item_id: String,
+    /// Resolved transform and opacity.
+    pub transform: Transform2D,
+    /// Primitive shape to draw.
+    pub shape: DrawShape,
+}
+
+/// Flat, ordered list of draw operations for one frame.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DisplayList {
+    /// Target canvas width in pixels.
+    pub width: u32,
+    /// Target canvas height in pixels.
+    pub height: u32,
+    /// Canvas background color.
+    pub background: Rgba8,
+    /// Ordered draw operations (back-to-front).
+    pub ops: Vec<DrawOp>,
+}
+
+/// Builds a [`DisplayList`] from a [`SceneTree`] in deterministic back-to-front z-order.
+///
+/// # Errors
+/// Returns [`PropError`] if any item's properties fail validation.
+pub fn build_display_list(
+    tree: &SceneTree,
+    registry: &ItemRegistry,
+    width: u32,
+    height: u32,
+    background: Rgba8,
+    theme: &IndexMap<String, Rgba8>,
+) -> Result<DisplayList, PropError> {
+    let layout = resolve_tree_layout(tree, registry, width, height)?;
+    let mut ops = Vec::new();
+
+    for idx in tree.z_order_dfs() {
+        let Some(node) = tree.node(idx) else {
+            continue;
+        };
+        let Some(lbox) = layout.get(&node.id) else {
+            continue;
+        };
+        let props = registry.resolve_props(node.item_type, &node.props)?;
+
+        match node.item_type {
+            ItemType::Rect => {
+                let fill = resolve_color(&props, "fill", theme).map(Paint::Solid);
+                let stroke = resolve_stroke(&props, theme);
+                let corner_radius = get_number(&props, "corner_radius", 0.0);
+                ops.push(DrawOp {
+                    item_id: node.id.clone(),
+                    transform: lbox.transform,
+                    shape: DrawShape::Rect {
+                        rect: lbox.rect,
+                        corner_radius,
+                        fill,
+                        stroke,
+                    },
+                });
+            }
+            ItemType::Ellipse => {
+                let fill = resolve_color(&props, "fill", theme).map(Paint::Solid);
+                let stroke = resolve_stroke(&props, theme);
+                ops.push(DrawOp {
+                    item_id: node.id.clone(),
+                    transform: lbox.transform,
+                    shape: DrawShape::Ellipse {
+                        rect: lbox.rect,
+                        fill,
+                        stroke,
+                    },
+                });
+            }
+            ItemType::Line => {
+                let stroke_color = resolve_color(&props, "stroke", theme).unwrap_or(Rgba8::WHITE);
+                let stroke_width = get_number(&props, "stroke_width", 4.0);
+                let x2 = match props.get("x2") {
+                    Some(PropValue::Unit(u)) => lbox.transform.x + u.resolve(f64::from(width)),
+                    _ => lbox.transform.x + Unit::Px(100.0).resolve(f64::from(width)),
+                };
+                let y2 = match props.get("y2") {
+                    Some(PropValue::Unit(u)) => lbox.transform.y + u.resolve(f64::from(height)),
+                    _ => lbox.transform.y,
+                };
+                ops.push(DrawOp {
+                    item_id: node.id.clone(),
+                    transform: lbox.transform,
+                    shape: DrawShape::Line {
+                        x1: lbox.transform.x,
+                        y1: lbox.transform.y,
+                        x2,
+                        y2,
+                        stroke: Stroke {
+                            paint: Paint::Solid(stroke_color),
+                            width: stroke_width,
+                        },
+                    },
+                });
+            }
+            ItemType::Group | ItemType::Text | ItemType::Image | ItemType::Svg => {
+                // Groups are containers; text/image/svg rasterization lands in P2-T4 and P2-T5.
+            }
+        }
+    }
+
+    Ok(DisplayList {
+        width,
+        height,
+        background,
+        ops,
+    })
+}
+
+fn resolve_color(
+    props: &IndexMap<String, PropValue>,
+    key: &str,
+    theme: &IndexMap<String, Rgba8>,
+) -> Option<Rgba8> {
+    match props.get(key) {
+        Some(PropValue::Color(c)) => {
+            let rgba = Rgba8::from_color(c, theme);
+            if rgba.a == 0 {
+                None
+            } else {
+                Some(rgba)
+            }
+        }
+        _ => None,
+    }
+}
+
+fn resolve_stroke(
+    props: &IndexMap<String, PropValue>,
+    theme: &IndexMap<String, Rgba8>,
+) -> Option<Stroke> {
+    let width = get_number(props, "stroke_width", 0.0);
+    if width <= 0.0 {
+        return None;
+    }
+    let color = resolve_color(props, "stroke", theme)?;
+    Some(Stroke {
+        paint: Paint::Solid(color),
+        width,
+    })
+}
+
+fn get_number(props: &IndexMap<String, PropValue>, key: &str, default: f64) -> f64 {
+    match props.get(key) {
+        Some(PropValue::Number(n)) => *n,
+        _ => default,
+    }
+}

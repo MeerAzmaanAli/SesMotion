@@ -65,16 +65,35 @@ pub fn render_project_frame(
     resolution_scale: f64,
 ) -> Result<FrameBuffer, EncodeError> {
     let scale = resolution_scale.clamp(0.1, 4.0);
-    let width = ((f64::from(project.canvas.width) * scale).round() as u32).max(1);
-    let height = ((f64::from(project.canvas.height) * scale).round() as u32).max(1);
+    let canvas_w = project.canvas.width.max(1);
+    let canvas_h = project.canvas.height.max(1);
+    let target_w = ((f64::from(canvas_w) * scale).round() as u32).max(1);
+    let target_h = ((f64::from(canvas_h) * scale).round() as u32).max(1);
     let bg = resolve_background(project, theme);
 
     let sample = evaluate_project(project, registry, frame, 0.0)
         .map_err(|e| EncodeError::Encode(e.to_string()))?;
 
-    match sample {
+    render_sample_scaled(
+        &sample, registry, renderer, canvas_w, canvas_h, target_w, target_h, bg, theme,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render_sample_scaled(
+    sample: &TimelineSample,
+    registry: &ItemRegistry,
+    renderer: &dyn Renderer,
+    canvas_w: u32,
+    canvas_h: u32,
+    target_w: u32,
+    target_h: u32,
+    bg: Rgba8,
+    theme: &IndexMap<String, Rgba8>,
+) -> Result<FrameBuffer, EncodeError> {
+    let fb = match sample {
         TimelineSample::Single(eval) => {
-            render_evaluated_scene(&eval, registry, renderer, width, height, bg, theme)
+            render_evaluated_scene(eval, registry, renderer, canvas_w, canvas_h, bg, theme)?
         }
         TimelineSample::Transition {
             kind,
@@ -83,11 +102,29 @@ pub fn render_project_frame(
             progress,
         } => {
             let fb_from =
-                render_evaluated_scene(&from, registry, renderer, width, height, bg, theme)?;
-            let fb_to = render_evaluated_scene(&to, registry, renderer, width, height, bg, theme)?;
-            Ok(blend_transition_frames(&fb_from, &fb_to, kind, progress))
+                render_evaluated_scene(from, registry, renderer, canvas_w, canvas_h, bg, theme)?;
+            let fb_to =
+                render_evaluated_scene(to, registry, renderer, canvas_w, canvas_h, bg, theme)?;
+            blend_transition_frames(&fb_from, &fb_to, *kind, *progress)
         }
+    };
+    if target_w == fb.width && target_h == fb.height {
+        return Ok(fb);
     }
+    let img = image::RgbaImage::from_raw(fb.width, fb.height, fb.rgba).ok_or_else(|| {
+        EncodeError::Encode("failed to construct RGBA image buffer for scaling".to_owned())
+    })?;
+    let resized = image::imageops::resize(
+        &img,
+        target_w,
+        target_h,
+        image::imageops::FilterType::Triangle,
+    );
+    Ok(FrameBuffer {
+        width: target_w,
+        height: target_h,
+        rgba: resized.into_raw(),
+    })
 }
 
 pub(crate) fn render_evaluated_scene(

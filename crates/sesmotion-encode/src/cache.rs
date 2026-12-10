@@ -1,14 +1,14 @@
 //! Scene-level frame cache keyed by content hash.
 
 use crate::pipeline::{
-    fnv1a_64, render_evaluated_scene, resolve_background, ExportProgress, ExportStats,
+    fnv1a_64, render_sample_scaled, resolve_background, ExportProgress, ExportStats,
 };
 use crate::{EncodeError, FrameSink};
 use indexmap::IndexMap;
 use rayon::prelude::*;
 use sesmotion_anim::{evaluate_project, total_project_frames, TimelineSample};
 use sesmotion_core::{ItemRegistry, Project, Scene};
-use sesmotion_render::{blend_transition_frames, FrameBuffer, Renderer, Rgba8};
+use sesmotion_render::{FrameBuffer, Renderer, Rgba8};
 use std::collections::HashMap;
 
 /// Cache key combining a scene's content hash and its local integer frame.
@@ -155,10 +155,12 @@ pub fn export_project_cached(
         let rendered_misses: Vec<(usize, Result<FrameBuffer, EncodeError>)> = miss_indices
             .par_iter()
             .map(|&slot| {
-                let res = render_sample(
+                let res = render_sample_scaled(
                     &samples[slot].0,
                     registry,
                     renderer,
+                    project.canvas.width.max(1),
+                    project.canvas.height.max(1),
                     width,
                     height,
                     bg,
@@ -219,31 +221,4 @@ pub fn export_project_cached(
         cache_hits,
         frame_hashes,
     })
-}
-
-fn render_sample(
-    sample: &TimelineSample,
-    registry: &ItemRegistry,
-    renderer: &dyn Renderer,
-    width: u32,
-    height: u32,
-    bg: Rgba8,
-    theme: &IndexMap<String, Rgba8>,
-) -> Result<FrameBuffer, EncodeError> {
-    match sample {
-        TimelineSample::Single(eval) => {
-            render_evaluated_scene(eval, registry, renderer, width, height, bg, theme)
-        }
-        TimelineSample::Transition {
-            kind,
-            from,
-            to,
-            progress,
-        } => {
-            let fb_from =
-                render_evaluated_scene(from, registry, renderer, width, height, bg, theme)?;
-            let fb_to = render_evaluated_scene(to, registry, renderer, width, height, bg, theme)?;
-            Ok(blend_transition_frames(&fb_from, &fb_to, *kind, *progress))
-        }
-    }
 }

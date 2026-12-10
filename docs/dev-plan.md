@@ -218,6 +218,7 @@ Definition of Done: a clip with a text matte renders correctly; the UI kit works
 - P17-T3 [M] The 3D scene renders into a layer composited with the 2D scene, so text and shapes sit above or behind it.
 - P17-T4 [M] Extruded 3D text and primitive shapes.
 - P17-T5 [M] Turntable and orbit camera presets.
+- P17-T6 [M] Optional wgpu/SIMD 2D offscreen blur and glow acceleration to reduce CPU cost on 1080p+ effects.
 
 Definition of Done: a product showcase scene renders deterministically on the reference machine; the GPU or software renderer requirement is documented for 3D scenes only; a build without the feature does not link sesmotion-3d.
 

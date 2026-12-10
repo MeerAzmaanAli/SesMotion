@@ -4,6 +4,7 @@ pub mod bitmap_font;
 pub mod charts;
 pub mod display_list;
 pub mod effects;
+pub mod fonts;
 pub mod map;
 pub mod renderer;
 pub mod software;
@@ -19,6 +20,7 @@ pub use effects::{
     composite_rgba_over, composite_with_blend, gaussian_blur_rgba, gaussian_kernel_1d,
     tint_alpha_mask, BlendMode, ClipRect, GlowSpec, LayerEffects, MaskMode, MatteMode, ShadowSpec,
 };
+pub use fonts::{list_available_fonts, resolve_font, TrueTypeFontMetrics};
 pub use renderer::{FrameBuffer, RenderError, Renderer};
 pub use software::SoftwareRenderer;
 pub use svg::parse_svg_to_ops;

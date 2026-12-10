@@ -208,6 +208,8 @@ pub enum DrawShape {
         highlight_color: Option<Rgba8>,
         /// Font weight.
         weight: i64,
+        /// Optional selected font family/file name.
+        font_name: Option<String>,
     },
     /// Decoded raster image.
     Image {
@@ -362,7 +364,23 @@ pub fn build_display_list(
                     max_size,
                     highlight,
                 };
-                let layout = layout_text(&text, &style, &BuiltinFont);
+                let font_name = get_text(&props, "font", "");
+                let font_opt = if font_name.trim().is_empty() {
+                    None
+                } else {
+                    Some(font_name.clone())
+                };
+                let ttf = font_opt
+                    .as_deref()
+                    .and_then(|name| crate::fonts::resolve_font(name, weight));
+                let layout = if let Some(ref f) = ttf {
+                    let metrics = crate::fonts::TrueTypeFontMetrics {
+                        font: std::sync::Arc::clone(f),
+                    };
+                    layout_text(&text, &style, &metrics)
+                } else {
+                    layout_text(&text, &style, &BuiltinFont)
+                };
                 let color = resolve_color(&props, "fill", theme).unwrap_or(Rgba8::WHITE);
                 let highlight_color = resolve_color(&props, "highlight_color", theme);
                 ops.push(DrawOp {
@@ -375,6 +393,7 @@ pub fn build_display_list(
                         color,
                         highlight_color,
                         weight,
+                        font_name: font_opt,
                     },
                 });
             }

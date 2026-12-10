@@ -531,6 +531,11 @@ fn text_props() -> Vec<PropSpec> {
             default: PropValue::Number(48.0),
         },
         PropSpec {
+            name: "font",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
             name: "weight",
             kind: PropKind::Integer,
             default: PropValue::Integer(400),

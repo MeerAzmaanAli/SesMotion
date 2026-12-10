@@ -174,6 +174,7 @@ pub fn parse_geojson_to_ops(
                     color: stroke_color,
                     highlight_color: None,
                     weight: 400,
+                    font_name: None,
                 },
             });
         }

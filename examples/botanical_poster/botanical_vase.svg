@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <!-- Organic matte-black ceramic donut vase -->
+  <path d="M 355 775
+           C 350 755, 365 745, 420 745
+           C 475 745, 490 755, 488 775
+           L 490 835
+           C 495 855, 550 850, 625 875
+           C 745 915, 815 1015, 805 1135
+           C 795 1255, 685 1335, 515 1340
+           C 325 1345, 195 1265, 185 1140
+           C 175 1020, 245 925, 345 875
+           C 365 865, 365 850, 362 820
+           Z
+           M 380 1055
+           C 345 1090, 340 1165, 385 1205
+           C 425 1235, 545 1235, 600 1205
+           C 650 1175, 650 1095, 600 1055
+           C 545 1015, 425 1015, 380 1055
+           Z"
+        fill="#0A0908" fill-rule="evenodd"/>
+
+  <!-- Botanical stem & twigs -->
+  <path d="M 428 752 Q 445 640, 448 485" fill="none" stroke="#0A0908" stroke-width="5" stroke-linecap="round"/>
+  <path d="M 434 715 Q 405 685, 382 655" fill="none" stroke="#0A0908" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 442 665 Q 475 635, 505 605" fill="none" stroke="#0A0908" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 444 610 Q 410 570, 385 535" fill="none" stroke="#0A0908" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 447 560 Q 485 520, 518 485" fill="none" stroke="#0A0908" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 448 505 Q 422 455, 400 415" fill="none" stroke="#0A0908" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Left bottom leaf -->
+  <path d="M 425 710 C 370 700, 330 660, 325 605 C 375 615, 415 655, 425 710 Z" fill="#0A0908"/>
+  <path d="M 418 702 Q 375 660, 342 622" fill="none" stroke="#F2542D" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Right bottom leaf -->
+  <path d="M 455 690 C 515 685, 560 645, 568 585 C 512 592, 468 632, 455 690 Z" fill="#0A0908"/>
+  <path d="M 465 680 Q 512 642, 548 602" fill="none" stroke="#F2542D" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Left mid leaf -->
+  <path d="M 432 615 C 370 605, 335 555, 340 490 C 395 508, 425 555, 432 615 Z" fill="#0A0908"/>
+  <path d="M 424 604 Q 385 555, 355 512" fill="none" stroke="#F2542D" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Right mid leaf -->
+  <path d="M 462 585 C 525 570, 568 525, 575 460 C 515 472, 475 520, 462 585 Z" fill="#0A0908"/>
+  <path d="M 472 574 Q 520 530, 555 482" fill="none" stroke="#F2542D" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Upper left leaf -->
+  <path d="M 435 500 C 385 480, 355 425, 365 360 C 415 390, 435 440, 435 500 Z" fill="#0A0908"/>
+  <path d="M 428 488 Q 398 435, 378 385" fill="none" stroke="#F2542D" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Top hero leaf -->
+  <path d="M 452 495 C 430 430, 445 365, 492 315 C 515 375, 498 445, 452 495 Z" fill="#0A0908"/>
+  <path d="M 456 482 Q 470 410, 488 338" fill="none" stroke="#F2542D" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Upper right leaf -->
+  <path d="M 472 510 C 515 475, 545 425, 550 370 C 505 395, 478 448, 472 510 Z" fill="#0A0908"/>
+  <path d="M 480 496 Q 512 446, 536 392" fill="none" stroke="#F2542D" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

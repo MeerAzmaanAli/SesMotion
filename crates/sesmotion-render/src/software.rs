@@ -158,6 +158,7 @@ fn rasterize_op_direct(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8
             color,
             highlight_color,
             weight,
+            font_name,
         } => {
             rasterize_text(
                 canvas_w,
@@ -169,6 +170,7 @@ fn rasterize_op_direct(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8
                 *color,
                 *highlight_color,
                 *weight,
+                font_name.as_deref(),
             );
         }
         DrawShape::Image { rect, image, fit } => {
@@ -248,7 +250,10 @@ fn rasterize_text(
     color: Rgba8,
     highlight_color: Option<Rgba8>,
     weight: i64,
+    font_name: Option<&str>,
 ) {
+    use ab_glyph::{Font, PxScale, ScaleFont};
+    let ttf = font_name.and_then(|name| crate::fonts::resolve_font(name, weight));
     let glyph_h = (layout.font_size * 0.72).max(4.0);
     let bold_pad = if weight >= 600 { 0.15 } else { 0.0 };
 
@@ -280,6 +285,30 @@ fn rasterize_text(
             }
 
             if glyph.ch == ' ' {
+                continue;
+            }
+            if let Some(ref font) = ttf {
+                let scale = PxScale::from((layout.font_size * transform.scale).max(4.0) as f32);
+                let scaled = font.as_scaled(scale);
+                let base_y =
+                    rect.y + glyph.y + f64::from(scaled.ascent()) / transform.scale.max(0.01);
+                let (tx, ty) = forward_transform(gx, base_y, transform);
+                let positioned = font
+                    .glyph_id(glyph.ch)
+                    .with_scale_and_position(scale, ab_glyph::point(tx as f32, ty as f32));
+                if let Some(outlined) = font.outline_glyph(positioned) {
+                    let bounds = outlined.px_bounds();
+                    outlined.draw(|px, py, cov| {
+                        let cx = bounds.min.x.floor() as i32 + px as i32;
+                        let cy = bounds.min.y.floor() as i32 + py as i32;
+                        if cx >= 0 && cy >= 0 && (cx as u32) < canvas_w && (cy as u32) < canvas_h {
+                            let c = f64::from(cov.clamp(0.0, 1.0));
+                            if c > 0.0 {
+                                blend_pixel(rgba, canvas_w, cx as u32, cy as u32, color, c);
+                            }
+                        }
+                    });
+                }
                 continue;
             }
             let bitmap = glyph_5x7(glyph.ch);

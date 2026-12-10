@@ -1,0 +1,568 @@
+{
+  "version": 1,
+  "canvas": {
+    "ratio": "4:5",
+    "width": 1080,
+    "height": 1350,
+    "fps": 30,
+    "background": "$bg"
+  },
+  "theme": "warm",
+  "scenes": [
+    {
+      "id": "intro",
+      "duration": 4.0,
+      "items": [
+        {
+          "id": "bg_paper",
+          "type": "rect",
+          "props": {
+            "x": "50%",
+            "y": "50%",
+            "width": "100%",
+            "height": "100%",
+            "fill": "#E6D9CC"
+          }
+        },
+        {
+          "id": "ring_1",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "3.80%",
+            "height": "3.04%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.05,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "ring_2",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "7.60%",
+            "height": "6.08%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.1,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "ring_3",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "11.40%",
+            "height": "9.12%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.15,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "ring_4",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "15.20%",
+            "height": "12.16%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.2,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "ring_5",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "19.00%",
+            "height": "15.20%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.25,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "ring_6",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "22.80%",
+            "height": "18.24%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.3,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "ring_7",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "26.60%",
+            "height": "21.28%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.35,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "ring_8",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "30.40%",
+            "height": "24.32%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.4,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "ring_9",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "34.20%",
+            "height": "27.36%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.45,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "ring_10",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "38.00%",
+            "height": "30.40%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.5,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "ring_11",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "41.80%",
+            "height": "33.44%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.55,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "ring_12",
+          "type": "ellipse",
+          "props": {
+            "x": "30%",
+            "y": "29%",
+            "width": "45.60%",
+            "height": "36.48%",
+            "fill": "#00000000",
+            "stroke": "#F7F1EB",
+            "stroke_width": 2.5
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.6,
+              "dur": 0.65,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "sun_circle",
+          "type": "ellipse",
+          "props": {
+            "x": "64%",
+            "y": "34%",
+            "width": "64%",
+            "height": "51.2%",
+            "fill": "#F2542D"
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.25,
+              "dur": 0.85,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "vase_group",
+          "type": "group",
+          "props": {
+            "x": "50%",
+            "y": "50%",
+            "width": "100%",
+            "height": "100%"
+          },
+          "anims": [
+            {
+              "preset": "slide_up",
+              "at": 0.35,
+              "dur": 0.9,
+              "ease": "out_cubic"
+            }
+          ],
+          "children": [
+            {
+              "id": "vase_body_main",
+              "type": "ellipse",
+              "props": {
+                "x": "48%",
+                "y": "83%",
+                "width": "56%",
+                "height": "30%",
+                "fill": "#0A0908"
+              }
+            },
+            {
+              "id": "vase_lobe_right",
+              "type": "ellipse",
+              "props": {
+                "x": "58%",
+                "y": "81%",
+                "width": "38%",
+                "height": "26%",
+                "fill": "#0A0908"
+              }
+            },
+            {
+              "id": "vase_lobe_left",
+              "type": "ellipse",
+              "props": {
+                "x": "34%",
+                "y": "84%",
+                "width": "30%",
+                "height": "23%",
+                "fill": "#0A0908"
+              }
+            },
+            {
+              "id": "vase_neck",
+              "type": "rect",
+              "props": {
+                "x": "40%",
+                "y": "64%",
+                "width": "13%",
+                "height": "14%",
+                "fill": "#0A0908",
+                "corner_radius": 10.0
+              }
+            },
+            {
+              "id": "vase_lip",
+              "type": "ellipse",
+              "props": {
+                "x": "40%",
+                "y": "57.5%",
+                "width": "14%",
+                "height": "2.4%",
+                "fill": "#0A0908"
+              }
+            },
+            {
+              "id": "vase_hole",
+              "type": "ellipse",
+              "props": {
+                "x": "46%",
+                "y": "83.5%",
+                "width": "25%",
+                "height": "13.5%",
+                "fill": "#E6D9CC"
+              }
+            },
+            {
+              "id": "stem_main",
+              "type": "line",
+              "props": {
+                "x": "40.5%",
+                "y": "57%",
+                "x2": "2.5%",
+                "y2": "-23%",
+                "stroke": "#0A0908",
+                "stroke_width": 4.5
+              }
+            },
+            {
+              "id": "leaf_0",
+              "type": "ellipse",
+              "props": {
+                "x": "35%",
+                "y": "52%",
+                "width": "11%",
+                "height": "3.6%",
+                "fill": "#0A0908",
+                "rotation": 38.0
+              }
+            },
+            {
+              "id": "vein_0",
+              "type": "line",
+              "props": {
+                "x": "38.5%",
+                "y": "54.5%",
+                "x2": "-6.5%",
+                "y2": "-5.0%",
+                "stroke": "#F2542D",
+                "stroke_width": 2.5
+              }
+            },
+            {
+              "id": "leaf_1",
+              "type": "ellipse",
+              "props": {
+                "x": "48%",
+                "y": "50%",
+                "width": "12%",
+                "height": "3.8%",
+                "fill": "#0A0908",
+                "rotation": -36.0
+              }
+            },
+            {
+              "id": "vein_1",
+              "type": "line",
+              "props": {
+                "x": "43.5%",
+                "y": "53.0%",
+                "x2": "8.0%",
+                "y2": "-5.5%",
+                "stroke": "#F2542D",
+                "stroke_width": 2.5
+              }
+            },
+            {
+              "id": "leaf_2",
+              "type": "ellipse",
+              "props": {
+                "x": "36%",
+                "y": "44%",
+                "width": "12%",
+                "height": "3.8%",
+                "fill": "#0A0908",
+                "rotation": 46.0
+              }
+            },
+            {
+              "id": "vein_2",
+              "type": "line",
+              "props": {
+                "x": "39.5%",
+                "y": "47.0%",
+                "x2": "-6.5%",
+                "y2": "-6.0%",
+                "stroke": "#F2542D",
+                "stroke_width": 2.5
+              }
+            },
+            {
+              "id": "leaf_3",
+              "type": "ellipse",
+              "props": {
+                "x": "49%",
+                "y": "42%",
+                "width": "12.5%",
+                "height": "3.8%",
+                "fill": "#0A0908",
+                "rotation": -42.0
+              }
+            },
+            {
+              "id": "vein_3",
+              "type": "line",
+              "props": {
+                "x": "44.0%",
+                "y": "45.5%",
+                "x2": "8.5%",
+                "y2": "-6.5%",
+                "stroke": "#F2542D",
+                "stroke_width": 2.5
+              }
+            },
+            {
+              "id": "leaf_4",
+              "type": "ellipse",
+              "props": {
+                "x": "37%",
+                "y": "36%",
+                "width": "11.5%",
+                "height": "3.5%",
+                "fill": "#0A0908",
+                "rotation": 58.0
+              }
+            },
+            {
+              "id": "vein_4",
+              "type": "line",
+              "props": {
+                "x": "40.0%",
+                "y": "40.0%",
+                "x2": "-5.5%",
+                "y2": "-7.5%",
+                "stroke": "#F2542D",
+                "stroke_width": 2.5
+              }
+            },
+            {
+              "id": "leaf_5",
+              "type": "ellipse",
+              "props": {
+                "x": "43.5%",
+                "y": "30.5%",
+                "width": "13%",
+                "height": "3.8%",
+                "fill": "#0A0908",
+                "rotation": -78.0
+              }
+            },
+            {
+              "id": "vein_5",
+              "type": "line",
+              "props": {
+                "x": "42.5%",
+                "y": "35.5%",
+                "x2": "2.0%",
+                "y2": "-10.0%",
+                "stroke": "#F2542D",
+                "stroke_width": 2.5
+              }
+            },
+            {
+              "id": "leaf_6",
+              "type": "ellipse",
+              "props": {
+                "x": "49.5%",
+                "y": "33.5%",
+                "width": "11.5%",
+                "height": "3.5%",
+                "fill": "#0A0908",
+                "rotation": -54.0
+              }
+            },
+            {
+              "id": "vein_6",
+              "type": "line",
+              "props": {
+                "x": "46.0%",
+                "y": "37.5%",
+                "x2": "6.0%",
+                "y2": "-7.5%",
+                "stroke": "#F2542D",
+                "stroke_width": 2.5
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

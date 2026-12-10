@@ -173,6 +173,7 @@ pub fn lower_chart_ops(
                     color: label_color,
                     highlight_color: None,
                     weight: 400,
+                    font_name: None,
                 },
             });
         }
@@ -236,6 +237,7 @@ pub fn lower_chart_ops(
                             color: label_color,
                             highlight_color: None,
                             weight: 400,
+                            font_name: None,
                         },
                     });
                 }

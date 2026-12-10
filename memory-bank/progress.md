@@ -11,15 +11,16 @@
 - [x] P1-T2 — Typed property model, unit/color/anchor parsing, and `ItemRegistry::v1`.
 - [x] P1-T3 — Scene editing commands (`add`, `set`, `remove`, `move`, `group`) in `sesmotion-engine`.
 - [x] P1-T4 — Atomic transactions, rollback, snapshots, undo/redo, and `diff_trees` in `sesmotion-engine`.
+- [x] P1-T5 — `StructuredError` (code, path, message, hint) in `sesmotion-core` and `sesmotion-engine`.
 
 ## In Progress
-- [ ] Phase 1 — Scene core and commands (next: P1-T5 Structured errors with code, path, message and hint)
+- [ ] Phase 1 — Scene core and commands (next: P1-T6 JSON load and save with version field and migration stub)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] P1-T5 [S] Structured errors with code, path, message and hint.
+- [ ] P1-T6 [S] JSON load and save with a version field and a migration stub.
 
 ---
 
@@ -36,7 +37,7 @@ _Nothing yet._
 - [x] P1-T2 [M] Property model per item type: typed props, defaults, parsing of units, colors and anchors, built on an item type registry. The schema reserves z, pivot, camera, audio tracks and markers.
 - [x] P1-T3 [M] Commands add, set, remove, move, group.
 - [x] P1-T4 [L] Transactions: atomic batches with rollback, snapshots, undo and redo, diff.
-- [ ] P1-T5 [S] Structured errors with code, path, message and hint.
+- [x] P1-T5 [S] Structured errors with code, path, message and hint.
 - [ ] P1-T6 [S] JSON load and save with a version field and a migration stub.
 
 ### Phase 2: Static rendering (includes go or no-go spike)

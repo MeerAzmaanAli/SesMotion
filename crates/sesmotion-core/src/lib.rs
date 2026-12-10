@@ -1,9 +1,11 @@
 //! Core types, IDs, units, colors, time, property model, and scene schema for SesMotion.
 
+pub mod error;
 pub mod props;
 pub mod schema;
 pub mod tree;
 
+pub use error::StructuredError;
 pub use props::{
     parse_anchor, Color, ItemRegistry, PropError, PropKind, PropSpec, PropValue, Unit,
 };

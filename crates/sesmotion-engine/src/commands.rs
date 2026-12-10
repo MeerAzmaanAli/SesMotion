@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sesmotion_core::{
     is_valid_snake_case, Anchor, Animation, Item, ItemRegistry, ItemType, PropError, SceneTree,
-    TreeError,
+    StructuredError, TreeError,
 };
 use std::fmt;
 
@@ -119,6 +119,29 @@ impl From<TreeError> for CommandError {
 impl From<PropError> for CommandError {
     fn from(err: PropError) -> Self {
         Self::Prop(err)
+    }
+}
+
+impl CommandError {
+    /// Converts this [`CommandError`] into a [`StructuredError`] with code, path, message, and hint.
+    #[must_use]
+    pub fn to_structured(&self, item_id: &str) -> StructuredError {
+        match self {
+            Self::Tree(e) => StructuredError::from(e),
+            Self::Prop(e) => e.to_structured(item_id),
+            Self::EmptyGroup(id) => StructuredError::new(
+                "E_EMPTY_GROUP",
+                format!("items.{id}"),
+                self.to_string(),
+                "Pass at least one existing item id in `items`.",
+            ),
+            Self::DuplicateGroupMember { group, item } => StructuredError::new(
+                "E_DUPLICATE_GROUP_MEMBER",
+                format!("items.{group}"),
+                self.to_string(),
+                format!("Remove the duplicate reference to '{item}' from `items`."),
+            ),
+        }
     }
 }
 

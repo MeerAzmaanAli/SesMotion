@@ -24,4 +24,4 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P2-T5 [M] Images and SVG through resvg.
 - [x] P2-T6 [M] Shadow, blur and glow using offscreen layers and a separable Gaussian blur.
 - [x] P2-T7 [S] Single frame PNG export.
-- [ ] P2-T8 [M] Spike report: render three reference frames natively and compare text quality and blur speed against an HTML render. Record go or no-go for D-002 in DECISIONS.md.
+- [x] P2-T8 [M] Spike report: render three reference frames natively and compare text quality and blur speed against an HTML render. Record go or no-go for D-002 in DECISIONS.md.

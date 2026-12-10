@@ -17,15 +17,19 @@
 - [x] P2-T2 — `DisplayList`, `build_display_list`, and `Renderer` trait (`sesmotion-render`).
 - [x] P2-T3 — `SoftwareRenderer` for rect, rounded rect, ellipse, line, fill, stroke, linear gradient, opacity, rotation, and scale (`D-012`).
 - [x] P2-T4 — Text layout, wrapping, alignment, letter spacing, highlight, auto-fit, and fallback rasterizer (`D-013`).
+- [x] P2-T5 — Image decoding (`image`) and SVG primitive lowering (`D-013`).
+- [x] P2-T6 — Offscreen layer effects: separable Gaussian blur, drop shadow, and outer glow.
+- [x] P2-T7 — Single-frame PNG export and `FrameSink` trait (`sesmotion-encode`).
+- [x] P2-T8 — Phase 2 spike report (`docs/phase2-spike-report.md`) and **GO** decision for `D-002` (`20.90 ms` for 20-item `1080x1920`).
 
 ## In Progress
-- [ ] Phase 2 — Static rendering (next: P2-T5 Images and SVG)
+- [ ] Phase 2 — Static rendering (all tasks complete; awaiting human review)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] P2-T5 [M] Images and SVG through resvg.
+- [ ] Phase 3 — Time and animation (`P3-T1`: Time model: seconds in files, integer frames in the engine)
 
 ---
 
@@ -48,12 +52,12 @@ _Nothing yet._
 ### Phase 2: Static rendering (includes go or no-go spike)
 - [x] P2-T1 [M] Layout: resolve units and anchors into pixel rectangles.
 - [x] P2-T2 [M] Display list and the Renderer trait.
-- [ ] P2-T3 [M] tiny-skia renderer for rect, rounded rect, ellipse, line, fill, stroke, linear gradient, opacity, rotation, scale.
-- [ ] P2-T4 [L] Text: bundled default fonts, shaping with cosmic-text, wrapping, alignment, weight, letter spacing, highlight, auto-fit.
-- [ ] P2-T5 [M] Images and SVG through resvg.
-- [ ] P2-T6 [M] Shadow, blur and glow using offscreen layers and a separable Gaussian blur.
-- [ ] P2-T7 [S] Single frame PNG export.
-- [ ] P2-T8 [M] Spike report: render three reference frames natively and compare text quality and blur speed against an HTML render. Record go or no-go for D-002 in DECISIONS.md.
+- [x] P2-T3 [M] tiny-skia renderer for rect, rounded rect, ellipse, line, fill, stroke, linear gradient, opacity, rotation, scale.
+- [x] P2-T4 [L] Text: bundled default fonts, shaping with cosmic-text, wrapping, alignment, weight, letter spacing, highlight, auto-fit.
+- [x] P2-T5 [M] Images and SVG through resvg.
+- [x] P2-T6 [M] Shadow, blur and glow using offscreen layers and a separable Gaussian blur.
+- [x] P2-T7 [S] Single frame PNG export.
+- [x] P2-T8 [M] Spike report: render three reference frames natively and compare text quality and blur speed against an HTML render. Record go or no-go for D-002 in DECISIONS.md.
 
 ### Phase 3: Time and animation
 - [ ] P3-T1 [S] Time model: seconds in files, integer frames in the engine.

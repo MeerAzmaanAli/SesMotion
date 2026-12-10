@@ -327,10 +327,18 @@ fn rasterize_shape_sdf<F>(
     let stroke_pad = stroke.map_or(0.0, |s| s.width * 0.5 + 1.5);
     let (min_px, min_py, max_px, max_py) =
         transformed_bounds(rect, transform, stroke_pad + 1.5, canvas_w, canvas_h);
+    let is_identity_xform =
+        transform.rotation_deg.abs() < 1e-9 && (transform.scale - 1.0).abs() < 1e-9;
 
     for py in min_py..=max_py {
+        let cy = f64::from(py) + 0.5;
         for px in min_px..=max_px {
-            let (lx, ly) = inverse_transform(f64::from(px) + 0.5, f64::from(py) + 0.5, transform);
+            let cx = f64::from(px) + 0.5;
+            let (lx, ly) = if is_identity_xform {
+                (cx, cy)
+            } else {
+                inverse_transform(cx, cy, transform)
+            };
             let dist = sdf(lx, ly);
 
             if let Some(paint) = fill {
@@ -545,6 +553,13 @@ fn blend_pixel(rgba: &mut [u8], canvas_w: u32, x: u32, y: u32, src: Rgba8, cover
     }
     let sa = (f64::from(src.a) / 255.0) * coverage.clamp(0.0, 1.0);
     if sa <= 0.0 {
+        return;
+    }
+    if sa >= 1.0 - 1e-6 {
+        rgba[idx] = src.r;
+        rgba[idx + 1] = src.g;
+        rgba[idx + 2] = src.b;
+        rgba[idx + 3] = 255;
         return;
     }
     let da = f64::from(rgba[idx + 3]) / 255.0;

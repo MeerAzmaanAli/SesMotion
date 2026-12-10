@@ -13,15 +13,16 @@
 - [x] P1-T4 — Atomic transactions, rollback, snapshots, undo/redo, and `diff_trees` in `sesmotion-engine`.
 - [x] P1-T5 — `StructuredError` (code, path, message, hint) in `sesmotion-core` and `sesmotion-engine`.
 - [x] P1-T6 — Versioned JSON load/save and migration stub in `sesmotion-core`.
+- [x] P2-T1 — Layout unit and anchor resolution (`sesmotion-layout`).
 
 ## In Progress
-- [ ] Phase 1 — Scene core and commands (all tasks complete; awaiting human review)
+- [ ] Phase 2 — Static rendering (next: P2-T2 Display list and Renderer trait)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] Phase 2 — Static rendering (`P2-T1`: Layout: resolve units and anchors into pixel rectangles)
+- [ ] P2-T2 [M] Display list and the Renderer trait.
 
 ---
 
@@ -42,7 +43,7 @@ _Nothing yet._
 - [x] P1-T6 [S] JSON load and save with a version field and a migration stub.
 
 ### Phase 2: Static rendering (includes go or no-go spike)
-- [ ] P2-T1 [M] Layout: resolve units and anchors into pixel rectangles.
+- [x] P2-T1 [M] Layout: resolve units and anchors into pixel rectangles.
 - [ ] P2-T2 [M] Display list and the Renderer trait.
 - [ ] P2-T3 [M] tiny-skia renderer for rect, rounded rect, ellipse, line, fill, stroke, linear gradient, opacity, rotation, scale.
 - [ ] P2-T4 [L] Text: bundled default fonts, shaping with cosmic-text, wrapping, alignment, weight, letter spacing, highlight, auto-fit.

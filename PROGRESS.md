@@ -15,3 +15,8 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P1-T4 [L] Transactions: atomic batches with rollback, snapshots, undo and redo, diff.
 - [x] P1-T5 [S] Structured errors with code, path, message and hint.
 - [x] P1-T6 [S] JSON load and save with a version field and a migration stub.
+
+## Phase 2: Static rendering (includes go or no-go spike)
+- [x] P2-T1 [M] Layout: resolve units and anchors into pixel rectangles.
+- [ ] P2-T2 [M] Display list and the Renderer trait.
+- [ ] P2-T3 [M] tiny-skia renderer for rect, rounded rect, ellipse, line, fill, stroke, linear gradient, opacity, rotation, scale.

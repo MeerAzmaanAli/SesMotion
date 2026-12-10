@@ -1,1 +1,186 @@
 //! Unit and anchor resolution, auto-layout, and text measurement for SesMotion.
+
+use indexmap::IndexMap;
+use sesmotion_core::{
+    Anchor, ItemIndex, ItemRegistry, ItemType, PropError, PropValue, SceneTree, Unit,
+};
+
+/// Axis-aligned pixel rectangle (top-left origin).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RectPx {
+    /// Left edge in pixels.
+    pub x: f64,
+    /// Top edge in pixels.
+    pub y: f64,
+    /// Width in pixels.
+    pub width: f64,
+    /// Height in pixels.
+    pub height: f64,
+}
+
+/// Resolved 2D transform and opacity for an item.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Transform2D {
+    /// Anchor pivot X in canvas pixels.
+    pub x: f64,
+    /// Anchor pivot Y in canvas pixels.
+    pub y: f64,
+    /// Rotation in degrees (clockwise).
+    pub rotation_deg: f64,
+    /// Uniform scale factor.
+    pub scale: f64,
+    /// Effective opacity in `0.0..=1.0`.
+    pub opacity: f64,
+}
+
+/// Resolved layout box for a single item.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayoutBox {
+    /// Item ID.
+    pub id: String,
+    /// Resolved pixel rectangle.
+    pub rect: RectPx,
+    /// Resolved 2D transform.
+    pub transform: Transform2D,
+    /// Anchor used for positioning.
+    pub anchor: Anchor,
+}
+
+/// Returns the `(offset_x, offset_y)` within a `(width, height)` box for `anchor`.
+#[must_use]
+pub fn anchor_offset(anchor: Anchor, width: f64, height: f64) -> (f64, f64) {
+    match anchor {
+        Anchor::TopLeft => (0.0, 0.0),
+        Anchor::Top => (width * 0.5, 0.0),
+        Anchor::TopRight => (width, 0.0),
+        Anchor::Left => (0.0, height * 0.5),
+        Anchor::Center => (width * 0.5, height * 0.5),
+        Anchor::Right => (width, height * 0.5),
+        Anchor::BottomLeft => (0.0, height),
+        Anchor::Bottom => (width * 0.5, height),
+        Anchor::BottomRight => (width, height),
+    }
+}
+
+/// Resolves position/size units and an [`Anchor`] into a [`RectPx`] relative to `parent_rect`.
+#[must_use]
+pub fn resolve_item_box(
+    parent_rect: RectPx,
+    x: Unit,
+    y: Unit,
+    width: Unit,
+    height: Unit,
+    anchor: Anchor,
+) -> RectPx {
+    let px_w = width.resolve(parent_rect.width);
+    let px_h = height.resolve(parent_rect.height);
+    let anchor_x = parent_rect.x + x.resolve(parent_rect.width);
+    let anchor_y = parent_rect.y + y.resolve(parent_rect.height);
+    let (ox, oy) = anchor_offset(anchor, px_w, px_h);
+    RectPx {
+        x: anchor_x - ox,
+        y: anchor_y - oy,
+        width: px_w,
+        height: px_h,
+    }
+}
+
+/// Resolves all items in `tree` into [`LayoutBox`]es in deterministic z-order.
+///
+/// # Errors
+/// Returns [`PropError`] if any item has invalid property values.
+pub fn resolve_tree_layout(
+    tree: &SceneTree,
+    registry: &ItemRegistry,
+    canvas_width: u32,
+    canvas_height: u32,
+) -> Result<IndexMap<String, LayoutBox>, PropError> {
+    let root_rect = RectPx {
+        x: 0.0,
+        y: 0.0,
+        width: f64::from(canvas_width),
+        height: f64::from(canvas_height),
+    };
+    let mut out = IndexMap::with_capacity(tree.len());
+    for &root_idx in tree.roots() {
+        resolve_node(tree, registry, root_idx, root_rect, 1.0, &mut out)?;
+    }
+    Ok(out)
+}
+
+fn resolve_node(
+    tree: &SceneTree,
+    registry: &ItemRegistry,
+    idx: ItemIndex,
+    parent_rect: RectPx,
+    parent_opacity: f64,
+    out: &mut IndexMap<String, LayoutBox>,
+) -> Result<(), PropError> {
+    let Some(node) = tree.node(idx) else {
+        return Ok(());
+    };
+    let props = registry.resolve_props(node.item_type, &node.props)?;
+
+    let x = get_unit(&props, "x", Unit::Percent(50.0));
+    let y = get_unit(&props, "y", Unit::Percent(50.0));
+    let width = get_unit(&props, "width", Unit::Px(200.0));
+    let height = get_unit(
+        &props,
+        "height",
+        if node.item_type == ItemType::Text {
+            Unit::Px(64.0)
+        } else {
+            Unit::Px(200.0)
+        },
+    );
+    let anchor = get_anchor(&props, "anchor", Anchor::Center);
+    let rotation_deg = get_number(&props, "rotation", 0.0);
+    let scale = get_number(&props, "scale", 1.0);
+    let opacity = (parent_opacity * get_number(&props, "opacity", 1.0)).clamp(0.0, 1.0);
+
+    let rect = resolve_item_box(parent_rect, x, y, width, height, anchor);
+    let anchor_x = parent_rect.x + x.resolve(parent_rect.width);
+    let anchor_y = parent_rect.y + y.resolve(parent_rect.height);
+
+    out.insert(
+        node.id.clone(),
+        LayoutBox {
+            id: node.id.clone(),
+            rect,
+            transform: Transform2D {
+                x: anchor_x,
+                y: anchor_y,
+                rotation_deg,
+                scale,
+                opacity,
+            },
+            anchor,
+        },
+    );
+
+    for &child_idx in &node.children {
+        resolve_node(tree, registry, child_idx, rect, opacity, out)?;
+    }
+    Ok(())
+}
+
+fn get_unit(props: &IndexMap<String, PropValue>, key: &str, default: Unit) -> Unit {
+    match props.get(key) {
+        Some(PropValue::Unit(u)) => *u,
+        _ => default,
+    }
+}
+
+fn get_anchor(props: &IndexMap<String, PropValue>, key: &str, default: Anchor) -> Anchor {
+    match props.get(key) {
+        Some(PropValue::Anchor(a)) => *a,
+        _ => default,
+    }
+}
+
+fn get_number(props: &IndexMap<String, PropValue>, key: &str, default: f64) -> f64 {
+    match props.get(key) {
+        Some(PropValue::Number(n)) => *n,
+        _ => default,
+    }
+}

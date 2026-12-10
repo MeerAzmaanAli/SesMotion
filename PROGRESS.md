@@ -11,7 +11,7 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 ## Phase 1: Scene core and commands
 - [x] P1-T1 [M] Item arena tree with parent and child links, z-order, unique id enforcement.
 - [x] P1-T2 [M] Property model per item type: typed props, defaults, parsing of units, colors and anchors, built on an item type registry. The schema reserves z, pivot, camera, audio tracks and markers.
-- [ ] P1-T3 [M] Commands add, set, remove, move, group.
+- [x] P1-T3 [M] Commands add, set, remove, move, group.
 - [ ] P1-T4 [L] Transactions: atomic batches with rollback, snapshots, undo and redo, diff.
 - [ ] P1-T5 [S] Structured errors with code, path, message and hint.
 - [ ] P1-T6 [S] JSON load and save with a version field and a migration stub.

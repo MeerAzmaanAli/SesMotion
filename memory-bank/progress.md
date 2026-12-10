@@ -8,15 +8,17 @@
 - [x] P0-T3 — Root source-of-truth docs (`AGENTS.md`, `NAMING.md`, `DECISIONS.md`, `PROGRESS.md`).
 - [x] P0-T4 — Scene schema v1 (`sesmotion-core`), JSON Schema snapshot (`schemas/scene.v1.schema.json`), and round-trip tests.
 - [x] P1-T1 — Arena-backed `SceneTree` with parent/child links, z-order, and unique ID enforcement.
+- [x] P1-T2 — Typed property model, unit/color/anchor parsing, and `ItemRegistry::v1`.
+- [x] P1-T3 — Scene editing commands (`add`, `set`, `remove`, `move`, `group`) in `sesmotion-engine`.
 
 ## In Progress
-- [ ] Phase 1 — Scene core and commands (next: P1-T2 Property model & item type registry)
+- [ ] Phase 1 — Scene core and commands (next: P1-T4 Transactions, rollback, snapshots, undo/redo, diff)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] P1-T2 [M] Property model per item type: typed props, defaults, parsing of units, colors and anchors, built on an item type registry. The schema reserves z, pivot, camera, audio tracks and markers.
+- [ ] P1-T4 [L] Transactions: atomic batches with rollback, snapshots, undo and redo, diff.
 
 ---
 
@@ -30,8 +32,8 @@ _Nothing yet._
 
 ### Phase 1: Scene core and commands
 - [x] P1-T1 [M] Item arena tree with parent and child links, z-order, unique id enforcement.
-- [ ] P1-T2 [M] Property model per item type: typed props, defaults, parsing of units, colors and anchors, built on an item type registry. The schema reserves z, pivot, camera, audio tracks and markers.
-- [ ] P1-T3 [M] Commands add, set, remove, move, group.
+- [x] P1-T2 [M] Property model per item type: typed props, defaults, parsing of units, colors and anchors, built on an item type registry. The schema reserves z, pivot, camera, audio tracks and markers.
+- [x] P1-T3 [M] Commands add, set, remove, move, group.
 - [ ] P1-T4 [L] Transactions: atomic batches with rollback, snapshots, undo and redo, diff.
 - [ ] P1-T5 [S] Structured errors with code, path, message and hint.
 - [ ] P1-T6 [S] JSON load and save with a version field and a migration stub.

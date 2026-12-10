@@ -4,15 +4,17 @@
 
 ## Done
 - [x] P0-T1 — Cargo workspace with all 10 crates, pinned toolchain, rustfmt and clippy configuration.
+- [x] P0-T2 — CI on Linux, macOS and Windows: fmt, clippy, test.
+- [x] P0-T3 — Root source-of-truth docs (`AGENTS.md`, `NAMING.md`, `DECISIONS.md`, `PROGRESS.md`).
 
 ## In Progress
-- [ ] Phase 0 — Foundations (next: P0-T2 CI on Linux, macOS and Windows)
+- [ ] Phase 0 — Foundations (next: P0-T4 Scene schema v1)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] P0-T2 [S] CI on Linux, macOS and Windows: fmt, clippy, test.
+- [ ] P0-T4 [M] Scene schema v1 as Rust types with serde and generated JSON Schema; round-trip test.
 
 ---
 
@@ -20,8 +22,8 @@ _Nothing yet._
 
 ### Phase 0: Foundations
 - [x] P0-T1 [S] Cargo workspace with all crates empty, pinned toolchain, rustfmt and clippy configuration.
-- [ ] P0-T2 [S] CI on Linux, macOS and Windows: fmt, clippy, test.
-- [ ] P0-T3 [S] Create AGENTS.md, NAMING.md, DECISIONS.md (seeded with D-001 to D-011) and PROGRESS.md from this document.
+- [x] P0-T2 [S] CI on Linux, macOS and Windows: fmt, clippy, test.
+- [x] P0-T3 [S] Create AGENTS.md, NAMING.md, DECISIONS.md (seeded with D-001 to D-011) and PROGRESS.md from this document.
 - [ ] P0-T4 [M] Scene schema v1 as Rust types with serde and generated JSON Schema; round-trip test.
 
 ### Phase 1: Scene core and commands

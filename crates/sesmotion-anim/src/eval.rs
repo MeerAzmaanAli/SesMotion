@@ -44,21 +44,17 @@ pub fn evaluate(
         return Err(AnimError::Time(TimeError::InvalidSubframe(subframe)));
     }
 
-    let mut evaluated_items = Vec::with_capacity(scene.items.len());
     let mut props_by_id = IndexMap::new();
-
-    for item in &scene.items {
-        let eval_item = evaluate_item_recursive(
-            item,
-            scene.duration,
-            fps,
-            registry,
-            frame,
-            subframe,
-            &mut props_by_id,
-        )?;
-        evaluated_items.push(eval_item);
-    }
+    let evaluated_items = evaluate_items_slice(
+        &scene.items,
+        scene.duration,
+        fps,
+        registry,
+        frame,
+        subframe,
+        0.0,
+        &mut props_by_id,
+    )?;
 
     let tree = SceneTree::from_items(&evaluated_items).map_err(|e| {
         AnimError::IncompatibleInterpolation {
@@ -76,6 +72,44 @@ pub fn evaluate(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
+fn evaluate_items_slice(
+    items: &[Item],
+    scene_duration: f64,
+    fps: u32,
+    registry: &ItemRegistry,
+    frame: u64,
+    subframe: f64,
+    stagger_step_s: f64,
+    props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
+) -> Result<Vec<Item>, AnimError> {
+    let mut evaluated_items = Vec::with_capacity(items.len());
+    let mut prev_start_s = 0.0_f64;
+    let mut prev_end_s = 0.0_f64;
+
+    for (idx, item) in items.iter().enumerate() {
+        let extra_offset_s = (idx as f64) * stagger_step_s;
+        let (eval_item, next_start, next_end) = evaluate_item_recursive(
+            item,
+            scene_duration,
+            fps,
+            registry,
+            frame,
+            subframe,
+            extra_offset_s,
+            prev_start_s,
+            prev_end_s,
+            props_by_id,
+        )?;
+        prev_start_s = next_start;
+        prev_end_s = next_end;
+        evaluated_items.push(eval_item);
+    }
+
+    Ok(evaluated_items)
+}
+
+#[allow(clippy::too_many_arguments)]
 fn evaluate_item_recursive(
     item: &Item,
     scene_duration: f64,
@@ -83,17 +117,27 @@ fn evaluate_item_recursive(
     registry: &ItemRegistry,
     frame: u64,
     subframe: f64,
+    extra_offset_s: f64,
+    initial_prev_start_s: f64,
+    initial_prev_end_s: f64,
     props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
-) -> Result<Item, AnimError> {
+) -> Result<(Item, f64, f64), AnimError> {
     let mut resolved = registry.resolve_props(item.item_type, &item.props)?;
     let mut raw_props = item.props.clone();
     let specs = registry.props_for(item.item_type);
 
-    let mut prev_end_s = 0.0_f64;
-    let mut prev_start_s = 0.0_f64;
+    let mut prev_start_s = initial_prev_start_s;
+    let mut prev_end_s = initial_prev_end_s;
+    let mut child_stagger_s = 0.0_f64;
 
     for anim in &item.anims {
-        let (start_s, dur_s) = resolve_anim_timing(anim, prev_start_s, prev_end_s)?;
+        if let Some(stagger) = anim.stagger {
+            if stagger > 0.0 {
+                child_stagger_s = stagger;
+            }
+        }
+        let (base_start_s, dur_s) = resolve_anim_timing(anim, prev_start_s, prev_end_s)?;
+        let start_s = base_start_s + extra_offset_s;
         let end_s = start_s + dur_s;
         if end_s > scene_duration + 1e-9 || start_s < -1e-9 {
             return Err(AnimError::TimeOutOfScene {
@@ -131,28 +175,30 @@ fn evaluate_item_recursive(
 
     props_by_id.insert(item.id.clone(), resolved);
 
-    let mut children = Vec::with_capacity(item.children.len());
-    for child in &item.children {
-        children.push(evaluate_item_recursive(
-            child,
-            scene_duration,
-            fps,
-            registry,
-            frame,
-            subframe,
-            props_by_id,
-        )?);
-    }
+    let children = evaluate_items_slice(
+        &item.children,
+        scene_duration,
+        fps,
+        registry,
+        frame,
+        subframe,
+        child_stagger_s,
+        props_by_id,
+    )?;
 
-    Ok(Item {
-        id: item.id.clone(),
-        item_type: item.item_type,
-        props: raw_props,
-        z: item.z,
-        pivot: item.pivot,
-        anims: Vec::new(),
-        children,
-    })
+    Ok((
+        Item {
+            id: item.id.clone(),
+            item_type: item.item_type,
+            props: raw_props,
+            z: item.z,
+            pivot: item.pivot,
+            anims: Vec::new(),
+            children,
+        },
+        prev_start_s,
+        prev_end_s,
+    ))
 }
 
 fn resolve_anim_timing(

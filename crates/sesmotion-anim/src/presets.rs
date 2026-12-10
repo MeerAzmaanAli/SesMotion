@@ -1,4 +1,5 @@
-//! Ten built-in v1 animation presets (`fade_in`, `fade_out`, `slide_*`, `scale_pop`, `wipe`, `draw_on`, `bounce`).
+//! Ten built-in v1 animation presets (`fade_in`, `fade_out`, `slide_*`, `scale_pop`, `wipe`, `draw_on`, `bounce`)
+//! plus text reveal presets (`per_word`, `per_letter`, `typewriter`, `count_up`).
 
 use crate::eval::prop_value_to_json;
 use crate::keyframes::AnimError;
@@ -24,7 +25,7 @@ pub const PRESET_NAMES: [&str; 10] = [
 /// Applies a named animation preset at eased progress `t` (`0.0..=1.0`).
 ///
 /// # Errors
-/// Returns [`AnimError::UnknownPreset`] if `name` is not one of the ten v1 presets.
+/// Returns [`AnimError::UnknownPreset`] if `name` is not recognized.
 pub fn apply_preset(
     name: &str,
     t: f64,

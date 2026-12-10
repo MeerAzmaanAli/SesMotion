@@ -31,6 +31,7 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P3-T2 [M] Keyframe tracks and interpolation for numbers, colors and units.
 - [x] P3-T3 [S] Easing library and springs.
 - [x] P3-T4 [M] The pure evaluate(scene, frame, subframe) function.
+- [x] P3-T5 [M] Ten presets: fade_in, fade_out, slide_up, slide_down, slide_left, slide_right, scale_pop, wipe, draw_on, bounce.
 - [x] P3-T6 [M] Text reveals: per_word, per_letter, typewriter, count_up.
-- [ ] P3-T7 [M] Stagger and relative timing (after_previous, with_previous).
+- [x] P3-T7 [M] Stagger and relative timing (after_previous, with_previous).
 - [ ] P3-T8 [M] Scenes and the transitions cut, fade and slide.

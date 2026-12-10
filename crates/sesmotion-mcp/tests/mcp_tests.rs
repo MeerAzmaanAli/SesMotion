@@ -43,10 +43,10 @@ fn call_tool(server: &mut McpServer, id: u64, name: &str, args: Value) -> Value 
 }
 
 #[test]
-fn p5_t6_tool_definitions_stay_under_1200_tokens() {
+fn p5_t6_tool_definitions_stay_under_1500_tokens() {
     let defs = tool_definitions();
     let arr = defs.as_array().expect("tool definitions must be an array");
-    assert_eq!(arr.len(), 7, "expected exactly 7 MCP tools");
+    assert_eq!(arr.len(), 8, "expected exactly 8 MCP tools");
 
     let names: Vec<&str> = arr
         .iter()
@@ -54,14 +54,14 @@ fn p5_t6_tool_definitions_stay_under_1200_tokens() {
         .collect();
     assert_eq!(
         names,
-        vec!["spec", "apply", "get", "validate", "preview", "export", "history"]
+        vec!["spec", "apply", "get", "validate", "preview", "export", "history", "extend"]
     );
 
     let serialized = serde_json::to_string(&defs).expect("serialize tool definitions");
     let estimated = estimate_tokens(&serialized);
     assert!(
-        estimated < 1200,
-        "tool definitions exceeded 1,200 tokens: estimated {estimated} tokens ({} bytes)",
+        estimated < 1500,
+        "tool definitions exceeded 1,500 tokens: estimated {estimated} tokens ({} bytes)",
         serialized.len()
     );
 }
@@ -116,7 +116,7 @@ fn mcp_client_completes_three_scene_reel_and_errors_have_code_and_hint() {
             .as_array()
             .expect("tools array")
             .len(),
-        7
+        8
     );
 
     // 3. spec
@@ -326,4 +326,107 @@ fn mcp_client_completes_three_scene_reel_and_errors_have_code_and_hint() {
     assert!(err_bad_cmd["result"]["structuredContent"]["hint"]
         .as_str()
         .is_some_and(|s| !s.is_empty()));
+}
+
+#[test]
+fn p9_t5_extend_mcp_lifecycle_gates_registration_on_test() {
+    let mut server = McpServer::new();
+
+    // 1. Broken tool (off-canvas / invalid command) fails `test` and is NOT registered.
+    let bad_def = call_tool(
+        &mut server,
+        1,
+        "extend",
+        json!({
+            "action": "define",
+            "manifest": {
+                "name": "bad_tool",
+                "description": "Emits an invalid command",
+                "params": { "type": "object", "properties": {} },
+                "example": {},
+                "version": "0.1.0"
+            },
+            "script": "return [{ cmd: 'not_a_real_cmd' }];"
+        }),
+    );
+    assert_eq!(bad_def["result"]["isError"], false);
+    assert_eq!(bad_def["result"]["structuredContent"]["status"], "staged");
+
+    let bad_test = call_tool(
+        &mut server,
+        2,
+        "extend",
+        json!({ "action": "test", "name": "bad_tool" }),
+    );
+    assert_eq!(bad_test["result"]["isError"], true);
+
+    let list_after_bad = call_tool(&mut server, 3, "extend", json!({ "action": "list" }));
+    assert!(
+        !list_after_bad["result"]["structuredContent"]["tools"]
+            .as_array()
+            .expect("tools array")
+            .iter()
+            .any(|t| t["name"] == "bad_tool"),
+        "broken tool must not be registered"
+    );
+
+    // 2. Valid tool passes `define` -> `test`, registers, runs via `apply`, and can be removed.
+    let good_def = call_tool(
+        &mut server,
+        4,
+        "extend",
+        json!({
+            "action": "define",
+            "manifest": {
+                "name": "accent_bar",
+                "description": "Adds a centered accent bar",
+                "params": { "type": "object", "properties": { "color": { "type": "string" } } },
+                "example": { "color": "#3B82F6" },
+                "version": "0.1.0"
+            },
+            "script": r##"
+                const color = params.color || "#3B82F6";
+                return [cmd.add("bar_rect", "rect", { x: "50%", y: "50%", width: "40%", height: "4%", fill: color })];
+            "##
+        }),
+    );
+    assert_eq!(good_def["result"]["isError"], false);
+
+    let good_test = call_tool(
+        &mut server,
+        5,
+        "extend",
+        json!({ "action": "test", "name": "accent_bar" }),
+    );
+    assert_eq!(good_test["result"]["isError"], false);
+    assert_eq!(
+        good_test["result"]["structuredContent"]["status"],
+        "registered"
+    );
+
+    let list_after_good = call_tool(&mut server, 6, "extend", json!({ "action": "list" }));
+    assert!(list_after_good["result"]["structuredContent"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .any(|t| t["name"] == "accent_bar"));
+
+    let apply_tool = call_tool(
+        &mut server,
+        7,
+        "apply",
+        json!({
+            "commands": [{ "cmd": "tool", "name": "accent_bar", "args": { "color": "#22C55E" } }]
+        }),
+    );
+    assert_eq!(apply_tool["result"]["isError"], false);
+
+    let rm = call_tool(
+        &mut server,
+        8,
+        "extend",
+        json!({ "action": "remove", "name": "accent_bar" }),
+    );
+    assert_eq!(rm["result"]["isError"], false);
+    assert_eq!(rm["result"]["structuredContent"]["removed"], true);
 }

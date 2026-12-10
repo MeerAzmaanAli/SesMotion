@@ -173,6 +173,7 @@ pub struct ToolRegistry {
     personal_dir: Option<PathBuf>,
     project_tools: BTreeMap<String, ToolDefinition>,
     personal_tools: BTreeMap<String, ToolDefinition>,
+    staged_tools: BTreeMap<String, ToolDefinition>,
 }
 
 impl ToolRegistry {
@@ -195,12 +196,15 @@ impl ToolRegistry {
             personal_dir,
             project_tools: BTreeMap::new(),
             personal_tools: BTreeMap::new(),
+            staged_tools: BTreeMap::new(),
         };
         if let Some(dir) = reg.personal_dir.clone() {
-            reg.personal_tools = load_tools_from_dir(&dir, ToolScope::Personal)?;
+            reg.personal_tools = load_tools_from_dir(&dir, Some(ToolScope::Personal))?;
         }
         if let Some(dir) = reg.project_dir.clone() {
-            reg.project_tools = load_tools_from_dir(&dir, ToolScope::Project)?;
+            reg.project_tools = load_tools_from_dir(&dir, Some(ToolScope::Project))?;
+            let staged_dir = dir.join(".staged");
+            reg.staged_tools = load_tools_from_dir(&staged_dir, None)?;
         }
         Ok(reg)
     }
@@ -212,10 +216,56 @@ impl ToolRegistry {
     pub fn set_project_dir(&mut self, dir: Option<PathBuf>) -> Result<(), StructuredError> {
         self.project_dir = dir.clone();
         self.project_tools.clear();
+        self.staged_tools.clear();
         if let Some(path) = dir {
-            self.project_tools = load_tools_from_dir(&path, ToolScope::Project)?;
+            self.project_tools = load_tools_from_dir(&path, Some(ToolScope::Project))?;
+            let staged_dir = path.join(".staged");
+            self.staged_tools = load_tools_from_dir(&staged_dir, None)?;
         }
         Ok(())
+    }
+
+    /// Validates and stages a tool definition without registering it yet.
+    ///
+    /// A staged tool must pass `extend test` before it is promoted into the active registry.
+    ///
+    /// # Errors
+    /// Returns [`StructuredError`] if the manifest or script is invalid, or disk persistence fails.
+    pub fn stage(
+        &mut self,
+        mut def: ToolDefinition,
+        scope: ToolScope,
+    ) -> Result<(), StructuredError> {
+        validate_manifest(&def.manifest)?;
+        if def.script.trim().is_empty() {
+            return Err(StructuredError::new(
+                "E_EMPTY_TOOL_SCRIPT",
+                "tool.script",
+                "tool script must not be empty",
+                "Provide JavaScript source that returns an array of commands.",
+            ));
+        }
+        def.scope = scope;
+        if let Some(dir_path) = &self.project_dir {
+            save_tool_to_dir(&dir_path.join(".staged"), &def)?;
+        }
+        self.staged_tools.insert(def.manifest.name.clone(), def);
+        Ok(())
+    }
+
+    /// Looks up a staged (untested) tool definition by name.
+    #[must_use]
+    pub fn get_staged(&self, name: &str) -> Option<&ToolDefinition> {
+        self.staged_tools.get(name)
+    }
+
+    /// Removes a staged tool definition by name.
+    ///
+    /// # Errors
+    /// Returns [`StructuredError`] if deleting the staged file fails.
+    pub fn unstage(&mut self, name: &str) -> Result<bool, StructuredError> {
+        let staged_dir = self.project_dir.as_ref().map(|d| d.join(".staged"));
+        remove_from_scope(name, &mut self.staged_tools, staged_dir.as_deref())
     }
 
     /// Registers a validated tool in `scope` and persists it to disk if the scope directory is configured.
@@ -334,7 +384,7 @@ impl ToolRegistry {
 
 fn load_tools_from_dir(
     dir: &Path,
-    scope: ToolScope,
+    override_scope: Option<ToolScope>,
 ) -> Result<BTreeMap<String, ToolDefinition>, StructuredError> {
     let mut out = BTreeMap::new();
     if !dir.exists() {
@@ -378,7 +428,9 @@ fn load_tools_from_dir(
             )
         })?;
         validate_manifest(&def.manifest)?;
-        def.scope = scope;
+        if let Some(scope) = override_scope {
+            def.scope = scope;
+        }
         out.insert(def.manifest.name.clone(), def);
     }
     Ok(out)

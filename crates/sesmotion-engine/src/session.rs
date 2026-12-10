@@ -18,8 +18,8 @@ use sesmotion_encode::{
 };
 use sesmotion_render::{Rgba8, SoftwareRenderer};
 use sesmotion_script::{
-    default_personal_dir, project_tools_dir, CanvasView, SandboxLimits, SceneItemView, SceneView,
-    ToolRegistry,
+    default_personal_dir, project_tools_dir, validate_manifest, CanvasView, SandboxLimits,
+    SceneItemView, SceneView, ToolDefinition, ToolManifest, ToolRegistry, ToolScope,
 };
 pub use sesmotion_validate::{
     PlatformProfile, RuleId, RuleSeverity, ValidationConfig, ValidationIssue, ValidationSeverity,
@@ -54,6 +54,47 @@ pub enum HistoryAction {
         a: usize,
         /// Second snapshot index.
         b: usize,
+    },
+}
+
+/// Extension lifecycle action for [`Session::extend`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case")]
+pub enum ExtendAction {
+    /// Validate and stage a custom tool definition (must pass `test` before registration).
+    Define {
+        /// Tool manifest (`name`, `description`, `params`, `example`, `version`).
+        manifest: ToolManifest,
+        /// JavaScript source code.
+        script: String,
+        /// Storage scope (`project` or `personal`).
+        #[serde(default)]
+        scope: ToolScope,
+    },
+    /// Run the tool's `example` on a scratch scene and run `validate`; registers only if both pass.
+    Test {
+        /// Name of a previously staged (or registered) tool to test.
+        #[serde(default)]
+        name: Option<String>,
+        /// Optional inline manifest to test directly without staging first.
+        #[serde(default)]
+        manifest: Option<ToolManifest>,
+        /// Optional inline script to test directly without staging first.
+        #[serde(default)]
+        script: Option<String>,
+        /// Optional scope override when registering.
+        #[serde(default)]
+        scope: Option<ToolScope>,
+    },
+    /// List registered custom tools.
+    List,
+    /// Remove a custom tool by name.
+    Remove {
+        /// Tool name to remove.
+        name: String,
+        /// Optional scope (`project` or `personal`).
+        #[serde(default)]
+        scope: Option<ToolScope>,
     },
 }
 
@@ -761,6 +802,157 @@ impl Session {
     /// Returns a mutable reference to the session's macro store.
     pub fn macros_mut(&mut self) -> &mut MacroStore {
         &mut self.macros
+    }
+
+    /// Runs the `extend` lifecycle (`define`, `test`, `list`, `remove`) for custom scripted tools.
+    ///
+    /// # Errors
+    /// Returns [`StructuredError`] if manifest validation, script execution, or `validate` fails.
+    pub fn extend(&mut self, action: ExtendAction) -> Result<Value, StructuredError> {
+        match action {
+            ExtendAction::Define {
+                manifest,
+                script,
+                scope,
+            } => {
+                let name = manifest.name.clone();
+                let version = manifest.version.clone();
+                self.tool_registry.stage(
+                    ToolDefinition {
+                        manifest,
+                        script,
+                        scope,
+                    },
+                    scope,
+                )?;
+                Ok(json!({
+                    "status": "staged",
+                    "name": name,
+                    "version": version,
+                    "scope": scope,
+                }))
+            }
+            ExtendAction::Test {
+                name,
+                manifest,
+                script,
+                scope,
+            } => {
+                let mut def = match (manifest, script) {
+                    (Some(m), Some(s)) => ToolDefinition {
+                        manifest: m,
+                        script: s,
+                        scope: scope.unwrap_or(ToolScope::Project),
+                    },
+                    _ => {
+                        let tool_name = name.ok_or_else(|| {
+                            StructuredError::new(
+                                "E_MISSING_TOOL_NAME",
+                                "extend.test.name",
+                                "extend test requires `name` (or inline `manifest` and `script`)",
+                                "Pass `name` of a defined tool, or provide `manifest` and `script`.",
+                            )
+                        })?;
+                        self.tool_registry
+                            .get_staged(&tool_name)
+                            .cloned()
+                            .or_else(|| self.tool_registry.get(&tool_name).cloned())
+                            .ok_or_else(|| {
+                                StructuredError::new(
+                                    "E_UNKNOWN_TOOL",
+                                    format!("tool.{tool_name}"),
+                                    format!("tool '{tool_name}' is not staged or registered"),
+                                    "Call `extend define` first to stage the tool.",
+                                )
+                            })?
+                    }
+                };
+                if let Some(s) = scope {
+                    def.scope = s;
+                }
+                validate_manifest(&def.manifest)?;
+
+                let mut scratch = Session::new(
+                    self.project.canvas.ratio,
+                    self.project.canvas.fps,
+                    &self.project.theme,
+                );
+                scratch.tool_registry = ToolRegistry::in_memory();
+                scratch
+                    .tool_registry
+                    .register(def.clone(), ToolScope::Project)?;
+
+                let tool_name = def.manifest.name.clone();
+                let example = def.manifest.example.clone();
+                let apply_res = scratch.apply(
+                    None,
+                    &[Command::Tool {
+                        name: tool_name.clone(),
+                        args: example,
+                    }],
+                )?;
+                let issues = scratch.validate();
+                let errors: Vec<&ValidationIssue> = issues
+                    .iter()
+                    .filter(|i| matches!(i.severity, ValidationSeverity::Error))
+                    .collect();
+                if let Some(first) = errors.first() {
+                    return Err(StructuredError::new(
+                        "E_TOOL_TEST_VALIDATE_FAILED",
+                        format!("tool.{tool_name}.test"),
+                        format!(
+                            "tool '{tool_name}' failed validation with {} error(s): {}",
+                            errors.len(),
+                            first.message
+                        ),
+                        first.hint.clone(),
+                    ));
+                }
+
+                let target_scope = def.scope;
+                let version = def.manifest.version.clone();
+                self.tool_registry.register(def, target_scope)?;
+                let _ = self.tool_registry.unstage(&tool_name);
+                let items_created = apply_res
+                    .summary
+                    .scenes
+                    .first()
+                    .map_or(0, |s| s.item_ids.len());
+                Ok(json!({
+                    "status": "registered",
+                    "name": tool_name,
+                    "version": version,
+                    "scope": target_scope,
+                    "items_created": items_created,
+                    "issues": issues,
+                }))
+            }
+            ExtendAction::List => {
+                let tools: Vec<Value> = self
+                    .tool_registry
+                    .list()
+                    .into_iter()
+                    .map(|t| {
+                        json!({
+                            "name": t.manifest.name,
+                            "version": t.manifest.version,
+                            "description": t.manifest.description,
+                            "scope": t.scope,
+                            "params": t.manifest.params,
+                        })
+                    })
+                    .collect();
+                Ok(json!({ "tools": tools }))
+            }
+            ExtendAction::Remove { name, scope } => {
+                let removed_reg = self.tool_registry.remove(&name, scope)?;
+                let removed_staged = self.tool_registry.unstage(&name)?;
+                Ok(json!({
+                    "removed": removed_reg || removed_staged,
+                    "name": name,
+                }))
+            }
+        }
     }
 }
 

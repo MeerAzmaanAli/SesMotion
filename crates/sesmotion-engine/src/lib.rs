@@ -18,8 +18,8 @@ pub use sesmotion_script::{
     ToolManifest, ToolRegistry, ToolScope,
 };
 pub use session::{
-    default_theme_tokens, ApplyResult, ExportFormat, HistoryAction, ProjectSummary, SceneSummary,
-    Session, ValidationIssue, ValidationSeverity,
+    default_theme_tokens, ApplyResult, ExportFormat, ExtendAction, HistoryAction, ProjectSummary,
+    SceneSummary, Session, ValidationIssue, ValidationSeverity,
 };
 pub use spec::{build_spec, SpecOutput};
 pub use style::{

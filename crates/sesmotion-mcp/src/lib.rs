@@ -1,16 +1,17 @@
-//! MCP stdio server for SesMotion exposing the seven minimal agent tools.
+//! MCP stdio server for SesMotion exposing the eight minimal agent tools.
 
 use std::collections::HashMap;
 use std::path::Path;
 
 use serde_json::{json, Value};
 use sesmotion_engine::{
-    AspectRatio, Command, ExportFormat, HistoryAction, QualityPreset, Session, StructuredError,
+    project_tools_dir, AspectRatio, Command, ExportFormat, ExtendAction, HistoryAction,
+    QualityPreset, Session, StructuredError,
 };
 
 const PROTOCOL_VERSION: &str = "2024-11-05";
 
-/// Returns the seven minimal MCP tool definitions for `tools/list`.
+/// Returns the eight minimal MCP tool definitions for `tools/list`.
 #[must_use]
 pub fn tool_definitions() -> Value {
     json!([
@@ -93,6 +94,22 @@ pub fn tool_definitions() -> Value {
                 "properties": {
                     "project": { "type": "string" },
                     "action": { "type": "string", "enum": ["undo", "redo", "list"] }
+                }
+            }
+        },
+        {
+            "name": "extend",
+            "description": "Define, test, list, or remove custom tools.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["action"],
+                "properties": {
+                    "project": { "type": "string" },
+                    "action": { "type": "string", "enum": ["define", "test", "list", "remove"] },
+                    "name": { "type": "string" },
+                    "manifest": { "type": "object" },
+                    "script": { "type": "string" },
+                    "scope": { "type": "string", "enum": ["project", "personal"] }
                 }
             }
         }
@@ -191,7 +208,7 @@ impl McpServer {
                 -32602,
                 "MISSING_TOOL_NAME",
                 "tools/call requires params.name",
-                "Pass one of: spec, apply, get, validate, preview, export, history.",
+                "Pass one of: spec, apply, get, validate, preview, export, history, extend.",
             );
         };
         let args = params
@@ -410,11 +427,28 @@ impl McpServer {
                 }
                 Ok(result)
             }
+            "extend" => {
+                let mut extend_args = args.clone();
+                if let Some(obj) = extend_args.as_object_mut() {
+                    obj.remove("project");
+                }
+                let action: ExtendAction = serde_json::from_value(extend_args).map_err(|e| {
+                    StructuredError::new(
+                        "E_INVALID_EXTEND_ARGS",
+                        "arguments",
+                        format!("invalid extend arguments: {e}"),
+                        "Pass action ('define', 'test', 'list', or 'remove') with required fields.",
+                    )
+                })?;
+                let create_if_missing = matches!(action, ExtendAction::Define { .. });
+                let session = self.session_mut(project_key.as_deref(), create_if_missing)?;
+                session.extend(action)
+            }
             _ => Err(StructuredError::new(
                 "E_UNKNOWN_TOOL",
                 format!("tools.{name}"),
                 format!("unknown tool '{name}'"),
-                "Use one of: spec, apply, get, validate, preview, export, history.",
+                "Use one of: spec, apply, get, validate, preview, export, history, extend.",
             )),
         }
     }
@@ -432,7 +466,10 @@ impl McpServer {
             let session = if path.exists() {
                 Session::load(path)?
             } else if create_if_missing {
-                Session::new(AspectRatio::R9x16, 30, "default_dark")
+                let mut s = Session::new(AspectRatio::R9x16, 30, "default_dark");
+                s.tool_registry_mut()
+                    .set_project_dir(Some(project_tools_dir(path)))?;
+                s
             } else {
                 return Err(StructuredError::new(
                     "E_PROJECT_NOT_FOUND",

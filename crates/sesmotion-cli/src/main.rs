@@ -2,7 +2,8 @@
 
 use serde_json::json;
 use sesmotion_engine::{
-    AspectRatio, Command, ExportFormat, QualityPreset, Session, StructuredError,
+    AspectRatio, Command, ExportFormat, ExtendAction, QualityPreset, Session, StructuredError,
+    ToolManifest, ToolScope,
 };
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -30,7 +31,7 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
             "E_CLI_USAGE",
             "cli",
             "missing subcommand",
-            "Use one of: new, apply, get, validate, preview, export, spec, doctor.",
+            "Use one of: new, apply, get, validate, preview, export, extend, spec, doctor.",
         ));
     };
 
@@ -156,11 +157,97 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
                 "cache_hits": stats.cache_hits,
             }))
         }
+        "extend" => {
+            let sub_action = req_arg(args, 1, "extend <define|test|list|remove> <file> [flags]")?;
+            let path = PathBuf::from(req_arg(
+                args,
+                2,
+                "extend <define|test|list|remove> <file> [flags]",
+            )?);
+            let scope = match opt_flag(args, "--scope").as_deref() {
+                Some("personal") => Some(ToolScope::Personal),
+                Some("project") => Some(ToolScope::Project),
+                Some(other) => {
+                    return Err(StructuredError::new(
+                        "E_CLI_USAGE",
+                        "cli.extend.scope",
+                        format!("invalid scope '{other}'"),
+                        "Use `--scope project` or `--scope personal`.",
+                    ));
+                }
+                None => None,
+            };
+            let mut session = Session::load(&path)?;
+            let action = match sub_action {
+                "define" => {
+                    let manifest_raw =
+                        read_json_or_at_file(&opt_flag(args, "--manifest").ok_or_else(|| {
+                            StructuredError::new(
+                                "E_CLI_USAGE",
+                                "cli.extend.define",
+                                "missing --manifest <json-or-@file>",
+                                "Pass `--manifest '{...}'` or `--manifest @manifest.json`.",
+                            )
+                        })?)?;
+                    let manifest: ToolManifest =
+                        serde_json::from_str(&manifest_raw).map_err(|e| {
+                            StructuredError::new(
+                                "E_INVALID_JSON",
+                                "cli.extend.manifest",
+                                format!("invalid manifest JSON: {e}"),
+                                "Provide a valid ToolManifest JSON object.",
+                            )
+                        })?;
+                    let script =
+                        read_json_or_at_file(&opt_flag(args, "--script").ok_or_else(|| {
+                            StructuredError::new(
+                                "E_CLI_USAGE",
+                                "cli.extend.define",
+                                "missing --script <js-or-@file>",
+                                "Pass `--script '...'` or `--script @tool.js`.",
+                            )
+                        })?)?;
+                    ExtendAction::Define {
+                        manifest,
+                        script,
+                        scope: scope.unwrap_or(ToolScope::Project),
+                    }
+                }
+                "test" => ExtendAction::Test {
+                    name: opt_flag(args, "--name"),
+                    manifest: None,
+                    script: None,
+                    scope,
+                },
+                "list" => ExtendAction::List,
+                "remove" => ExtendAction::Remove {
+                    name: opt_flag(args, "--name").ok_or_else(|| {
+                        StructuredError::new(
+                            "E_CLI_USAGE",
+                            "cli.extend.remove",
+                            "missing --name <tool_name>",
+                            "Pass `--name <tool_name>`.",
+                        )
+                    })?,
+                    scope,
+                },
+                other => {
+                    return Err(StructuredError::new(
+                        "E_CLI_USAGE",
+                        "cli.extend",
+                        format!("unknown extend action '{other}'"),
+                        "Use one of: define, test, list, remove.",
+                    ));
+                }
+            };
+            let res = session.extend(action)?;
+            to_pretty(&res)
+        }
         other => Err(StructuredError::new(
             "E_CLI_USAGE",
             "cli",
             format!("unknown subcommand '{other}'"),
-            "Use one of: new, apply, get, validate, preview, export, spec, doctor.",
+            "Use one of: new, apply, get, validate, preview, export, extend, spec, doctor.",
         )),
     }
 }
@@ -178,6 +265,21 @@ fn req_arg<'a>(args: &'a [String], idx: usize, usage: &str) -> Result<&'a str, S
 
 fn opt_flag(args: &[String], flag: &str) -> Option<String> {
     args.windows(2).find(|w| w[0] == flag).map(|w| w[1].clone())
+}
+
+fn read_json_or_at_file(raw: &str) -> Result<String, StructuredError> {
+    if let Some(file) = raw.strip_prefix('@') {
+        std::fs::read_to_string(file).map_err(|e| {
+            StructuredError::new(
+                "E_IO_READ",
+                file,
+                e.to_string(),
+                "Verify the referenced file exists.",
+            )
+        })
+    } else {
+        Ok(raw.to_owned())
+    }
 }
 
 fn to_pretty<T: serde::Serialize>(val: &T) -> Result<String, StructuredError> {

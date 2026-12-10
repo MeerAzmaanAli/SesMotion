@@ -1,11 +1,14 @@
 //! Flat display list of draw operations built from a resolved scene tree.
 
+use crate::renderer::RenderError;
+use crate::svg::parse_svg_to_ops;
 use indexmap::IndexMap;
 use sesmotion_core::{Color, ItemRegistry, ItemType, PropError, PropValue, SceneTree, Unit};
 use sesmotion_layout::{
     layout_text, resolve_tree_layout, BuiltinFont, HighlightRange, RectPx, TextAlign, TextLayout,
     TextStyle, Transform2D,
 };
+use std::path::Path;
 
 /// Concrete 8-bit RGBA color.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,6 +97,66 @@ pub struct Stroke {
     pub width: f64,
 }
 
+/// Image fit mode within its target box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImageFit {
+    /// Scale to fit inside the box while preserving aspect ratio.
+    Contain,
+    /// Scale to cover the entire box while preserving aspect ratio.
+    Cover,
+    /// Stretch to fill the box.
+    Fill,
+}
+
+impl ImageFit {
+    /// Parses a `fit` property string.
+    #[must_use]
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "cover" => Self::Cover,
+            "fill" => Self::Fill,
+            _ => Self::Contain,
+        }
+    }
+}
+
+/// Decoded RGBA8 image asset.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImageData {
+    /// Image width in pixels.
+    pub width: u32,
+    /// Image height in pixels.
+    pub height: u32,
+    /// Straight RGBA8 pixel bytes.
+    pub rgba: Vec<u8>,
+}
+
+/// Decodes an image from encoded bytes (PNG, JPEG, WebP).
+///
+/// # Errors
+/// Returns [`RenderError::Unsupported`] if decoding fails.
+pub fn decode_image_bytes(bytes: &[u8]) -> Result<ImageData, RenderError> {
+    let img = image::load_from_memory(bytes)
+        .map_err(|e| RenderError::Unsupported(format!("image decode failed: {e}")))?;
+    let rgba8 = img.to_rgba8();
+    Ok(ImageData {
+        width: rgba8.width(),
+        height: rgba8.height(),
+        rgba: rgba8.into_raw(),
+    })
+}
+
+/// Loads and decodes an image file from disk.
+///
+/// # Errors
+/// Returns [`RenderError::Unsupported`] if reading or decoding fails.
+pub fn load_image_file(path: &Path) -> Result<ImageData, RenderError> {
+    let bytes = std::fs::read(path).map_err(|e| {
+        RenderError::Unsupported(format!("failed to read image '{}': {e}", path.display()))
+    })?;
+    decode_image_bytes(&bytes)
+}
+
 /// Primitive draw shape in a [`DisplayList`].
 #[derive(Debug, Clone, PartialEq)]
 pub enum DrawShape {
@@ -142,6 +205,15 @@ pub enum DrawShape {
         highlight_color: Option<Rgba8>,
         /// Font weight.
         weight: i64,
+    },
+    /// Decoded raster image.
+    Image {
+        /// Bounding box in pixels.
+        rect: RectPx,
+        /// Decoded image data.
+        image: ImageData,
+        /// Fit mode.
+        fit: ImageFit,
     },
 }
 
@@ -296,9 +368,40 @@ pub fn build_display_list(
                     },
                 });
             }
-            ItemType::Group | ItemType::Image | ItemType::Svg => {
-                // Groups are containers; image/svg rasterization handled below / in P2-T5.
+            ItemType::Image => {
+                let src = get_text(&props, "src", "");
+                if !src.is_empty() {
+                    if let Ok(image) = load_image_file(Path::new(&src)) {
+                        let fit = ImageFit::parse(&get_text(&props, "fit", "contain"));
+                        ops.push(DrawOp {
+                            item_id: node.id.clone(),
+                            transform: lbox.transform,
+                            shape: DrawShape::Image {
+                                rect: lbox.rect,
+                                image,
+                                fit,
+                            },
+                        });
+                    }
+                }
             }
+            ItemType::Svg => {
+                let src = get_text(&props, "src", "");
+                let svg_xml = if src.trim_start().starts_with('<') {
+                    Some(src)
+                } else if !src.is_empty() {
+                    std::fs::read_to_string(Path::new(&src)).ok()
+                } else {
+                    None
+                };
+                if let Some(xml) = svg_xml {
+                    if let Ok(svg_ops) = parse_svg_to_ops(&xml, &node.id, lbox.rect, lbox.transform)
+                    {
+                        ops.extend(svg_ops);
+                    }
+                }
+            }
+            ItemType::Group => {}
         }
     }
 

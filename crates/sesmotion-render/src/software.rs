@@ -1,7 +1,9 @@
 //! Deterministic pure-Rust software rasterizer implementing [`Renderer`].
 
 use crate::bitmap_font::glyph_5x7;
-use crate::display_list::{DisplayList, DrawOp, DrawShape, LinearGradient, Paint, Rgba8, Stroke};
+use crate::display_list::{
+    DisplayList, DrawOp, DrawShape, ImageData, ImageFit, LinearGradient, Paint, Rgba8, Stroke,
+};
 use crate::renderer::{FrameBuffer, RenderError, Renderer};
 use sesmotion_layout::{RectPx, TextLayout, Transform2D};
 
@@ -132,6 +134,69 @@ fn rasterize_op(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {
                 *highlight_color,
                 *weight,
             );
+        }
+        DrawShape::Image { rect, image, fit } => {
+            rasterize_image(canvas_w, canvas_h, rgba, &op.transform, *rect, image, *fit);
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn rasterize_image(
+    canvas_w: u32,
+    canvas_h: u32,
+    rgba: &mut [u8],
+    transform: &Transform2D,
+    rect: RectPx,
+    image: &ImageData,
+    fit: ImageFit,
+) {
+    if image.width == 0 || image.height == 0 || rect.width <= 0.0 || rect.height <= 0.0 {
+        return;
+    }
+    let img_w = f64::from(image.width);
+    let img_h = f64::from(image.height);
+    let (draw_w, draw_h) = match fit {
+        ImageFit::Fill => (rect.width, rect.height),
+        ImageFit::Contain => {
+            let s = (rect.width / img_w).min(rect.height / img_h);
+            (img_w * s, img_h * s)
+        }
+        ImageFit::Cover => {
+            let s = (rect.width / img_w).max(rect.height / img_h);
+            (img_w * s, img_h * s)
+        }
+    };
+    let draw_x = rect.x + (rect.width - draw_w) * 0.5;
+    let draw_y = rect.y + (rect.height - draw_h) * 0.5;
+
+    let (min_px, min_py, max_px, max_py) =
+        transformed_bounds(rect, transform, 1.5, canvas_w, canvas_h);
+
+    for py in min_py..=max_py {
+        for px in min_px..=max_px {
+            let (lx, ly) = inverse_transform(f64::from(px) + 0.5, f64::from(py) + 0.5, transform);
+            if lx < rect.x || lx >= rect.x + rect.width || ly < rect.y || ly >= rect.y + rect.height
+            {
+                continue;
+            }
+            if lx < draw_x || lx >= draw_x + draw_w || ly < draw_y || ly >= draw_y + draw_h {
+                continue;
+            }
+            let u = ((lx - draw_x) / draw_w).clamp(0.0, 1.0);
+            let v = ((ly - draw_y) / draw_h).clamp(0.0, 1.0);
+            let sx = ((u * (img_w - 1.0)).round() as u32).min(image.width - 1);
+            let sy = ((v * (img_h - 1.0)).round() as u32).min(image.height - 1);
+            let idx = ((sy as usize) * (image.width as usize) + (sx as usize)) * 4;
+            if idx + 3 < image.rgba.len() {
+                let c = Rgba8 {
+                    r: image.rgba[idx],
+                    g: image.rgba[idx + 1],
+                    b: image.rgba[idx + 2],
+                    a: image.rgba[idx + 3],
+                };
+                blend_pixel(rgba, canvas_w, px, py, c, transform.opacity);
+            }
         }
     }
 }

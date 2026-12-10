@@ -4,10 +4,12 @@ pub mod bitmap_font;
 pub mod display_list;
 pub mod renderer;
 pub mod software;
+pub mod svg;
 
 pub use display_list::{
-    build_display_list, DisplayList, DrawOp, DrawShape, GradientStop, LinearGradient, Paint, Rgba8,
-    Stroke,
+    build_display_list, decode_image_bytes, load_image_file, DisplayList, DrawOp, DrawShape,
+    GradientStop, ImageData, ImageFit, LinearGradient, Paint, Rgba8, Stroke,
 };
 pub use renderer::{FrameBuffer, RenderError, Renderer};
 pub use software::SoftwareRenderer;
+pub use svg::parse_svg_to_ops;

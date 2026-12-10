@@ -80,3 +80,10 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P9-T6 [S] List registered tools in the spec output as one line each; raise the token budget test to 1,500 tokens for all eight tools.
 - [x] P9-T7 [M] Five example tools kept as tests and documentation: particles, radial layout, data-driven bar chart, grid, staggered text wall.
 - [x] P9-T8 [S] Extend AGENTS.md and SKILL.md for the product: when to use a macro, when to script.
+
+## Phase 10: Evaluation and hardening
+- [x] P10-T1 [L] Agent evaluation suite of ten reel briefs, two of which need a custom tool, with the metrics from section 4.10.
+- [x] P10-T2 [M] Benchmarks for frame time, startup, export time and binary size.
+- [x] P10-T3 [S] Fuzz the JSON loader.
+- [x] P10-T4 [M] Example gallery and documentation.
+- [x] P10-T5 [M] Release builds for three operating systems and a v0.1 tag.

@@ -23,3 +23,21 @@ pub use renderer::{FrameBuffer, RenderError, Renderer};
 pub use software::SoftwareRenderer;
 pub use svg::parse_svg_to_ops;
 pub use video::{compute_video_source_time, decode_video_frame_ffmpeg};
+
+/// Renders a 3D scene into a 2D `FrameBuffer` layer for compositing (`P17-T3`).
+#[cfg(feature = "3d")]
+#[must_use]
+pub fn render_scene3d_layer(
+    width: u32,
+    height: u32,
+    camera: &sesmotion_3d::Camera3D,
+    lights: &[sesmotion_3d::Light3D],
+    meshes: &[sesmotion_3d::Mesh3D],
+) -> FrameBuffer {
+    let rgba = sesmotion_3d::render_scene3d(width, height, camera, lights, meshes);
+    FrameBuffer {
+        width: width.max(1),
+        height: height.max(1),
+        rgba,
+    }
+}

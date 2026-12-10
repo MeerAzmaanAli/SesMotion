@@ -391,6 +391,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "sesmotion-3d"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sesmotion-anim"
 version = "0.1.0"
 dependencies = [
@@ -476,6 +484,7 @@ dependencies = [
  "image",
  "indexmap",
  "serde_json",
+ "sesmotion-3d",
  "sesmotion-core",
  "sesmotion-layout",
 ]

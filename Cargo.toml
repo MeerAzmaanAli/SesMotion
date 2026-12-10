@@ -11,6 +11,7 @@ members = [
     "crates/sesmotion-engine",
     "crates/sesmotion-cli",
     "crates/sesmotion-mcp",
+    "crates/sesmotion-3d",
 ]
 
 [workspace.package]

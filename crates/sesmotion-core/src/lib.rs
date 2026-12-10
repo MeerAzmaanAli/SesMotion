@@ -16,7 +16,7 @@ pub use props::{
     parse_anchor, Color, ItemRegistry, PropError, PropKind, PropSpec, PropValue, Unit,
 };
 pub use schema::{
-    scene_schema_v1, Anchor, Animation, AspectRatio, AudioClip, AudioTrack, AudioTrackStub,
+    scene_schema_v1, Anchor, Animation, AspectRatio, AudioClip, AudioTrack, AudioTrackStub, Camera,
     CameraStub, Canvas, Item, ItemType, Keyframe, KeyframeTrack, Marker, MarkerStub, Project,
     Scene, TimingOffset, Transition, TransitionKind, SCHEMA_VERSION_V1,
 };

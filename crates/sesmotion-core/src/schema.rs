@@ -309,13 +309,34 @@ pub struct MarkerStub {
 /// Alias for [`MarkerStub`].
 pub type Marker = MarkerStub;
 
-/// Reserved stub for post-v1 per-scene camera (Phase 13).
+/// Per-scene 2.5D camera (`P13-T1`, `P13-T3`, `P13-T4`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct CameraStub {
-    /// Optional zoom factor.
+    /// Optional zoom factor (default `1.0`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zoom: Option<f64>,
+    /// Horizontal pan in pixels (default `0.0`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pan_x: Option<f64>,
+    /// Vertical pan in pixels (default `0.0`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pan_y: Option<f64>,
+    /// Camera rotation in degrees (default `0.0`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rotate: Option<f64>,
+    /// Depth-of-field focus `z` plane (default `0.0`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus_z: Option<f64>,
+    /// Depth-of-field blur strength in pixels per unit `|z - focus_z|` (default `0.0`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dof_strength: Option<f64>,
+    /// Optional camera preset (`"slow_push"`, `"drift"`, `"shake"`, `"whip_pan"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset: Option<String>,
 }
+
+/// Alias for [`CameraStub`].
+pub type Camera = CameraStub;
 
 /// Generate the JSON Schema for Scene schema v1 (`Project`).
 #[must_use]

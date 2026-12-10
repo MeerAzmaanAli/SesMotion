@@ -3,7 +3,9 @@
 use crate::{EncodeError, FrameSink};
 use indexmap::IndexMap;
 use rayon::prelude::*;
-use sesmotion_anim::{evaluate_project, total_project_frames, EvaluatedScene, TimelineSample};
+use sesmotion_anim::{
+    evaluate_project, project_depth_25d, total_project_frames, EvaluatedScene, TimelineSample,
+};
 use sesmotion_core::{Color, ItemRegistry, Project};
 use sesmotion_render::{blend_transition_frames, build_display_list, FrameBuffer, Renderer, Rgba8};
 
@@ -136,8 +138,26 @@ pub(crate) fn render_evaluated_scene(
     bg: Rgba8,
     theme: &IndexMap<String, Rgba8>,
 ) -> Result<FrameBuffer, EncodeError> {
-    let list = build_display_list(&eval.tree, registry, width, height, bg, theme)
+    let mut list = build_display_list(&eval.tree, registry, width, height, bg, theme)
         .map_err(|e| EncodeError::Encode(e.to_string()))?;
+    if let Some(cam) = &eval.camera {
+        let cw = f64::from(width);
+        let ch = f64::from(height);
+        for op in &mut list.ops {
+            let item_z = eval
+                .tree
+                .get(&op.item_id)
+                .and_then(|idx| eval.tree.node(idx))
+                .and_then(|n| n.z);
+            let (total_scale, nx, ny, extra_blur) =
+                project_depth_25d(item_z, cam, op.transform.x, op.transform.y, cw, ch);
+            op.transform.scale *= total_scale;
+            op.transform.x = nx;
+            op.transform.y = ny;
+            op.transform.rotation_deg += cam.rotate_deg;
+            op.effects.blur_radius += extra_blur;
+        }
+    }
     renderer
         .render(&list)
         .map_err(|e| EncodeError::Encode(e.to_string()))

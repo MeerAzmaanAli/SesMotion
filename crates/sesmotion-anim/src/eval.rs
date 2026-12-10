@@ -1,5 +1,6 @@
 //! Pure frame evaluation: `evaluate(scene, fps, registry, frame, subframe)`.
 
+use crate::camera::{evaluate_camera, ResolvedCamera};
 use crate::easing::Easing;
 use crate::keyframes::{evaluate_keyframe_track, AnimError};
 use crate::time::{seconds_to_frames, FrameRange, TimeError};
@@ -23,6 +24,8 @@ pub struct EvaluatedScene {
     pub tree: SceneTree,
     /// Resolved typed properties per item ID.
     pub props_by_id: IndexMap<String, IndexMap<String, PropValue>>,
+    /// Resolved per-scene 2.5D camera (`P13-T1`).
+    pub camera: Option<ResolvedCamera>,
 }
 
 /// Purely evaluates `scene` at `(frame, subframe)` using `fps` and `registry`.
@@ -82,12 +85,17 @@ pub fn evaluate_with_markers(
         }
     })?;
 
+    let total_frames = seconds_to_frames(scene.duration, fps)?.max(1);
+    let progress = (((frame as f64) + subframe) / (total_frames as f64)).clamp(0.0, 1.0);
+    let camera = evaluate_camera(scene.camera.as_ref(), progress);
+
     Ok(EvaluatedScene {
         scene_id: scene.id.clone(),
         frame,
         subframe,
         tree,
         props_by_id,
+        camera,
     })
 }
 

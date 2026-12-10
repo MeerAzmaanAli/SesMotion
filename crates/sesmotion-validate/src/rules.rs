@@ -62,6 +62,7 @@ pub fn validate_project(
         .unwrap_or((15, 17, 23));
 
     check_timing_and_gaps(project, registry, config, &mut issues);
+    check_camera_and_depth(project, canvas_rect, config, &mut issues);
 
     for (scene_idx, scene) in project.scenes.iter().enumerate() {
         check_transition_gap(project, scene_idx, scene, config, &mut issues);
@@ -99,6 +100,84 @@ fn push_rule(
             message,
             hint,
         });
+    }
+}
+
+fn check_camera_and_depth(
+    project: &Project,
+    canvas_rect: RectPx,
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    for scene in &project.scenes {
+        let Some(cam) = &scene.camera else {
+            continue;
+        };
+        let cam_zoom = cam.zoom.unwrap_or(1.0).max(0.05);
+        let cam_px = cam.pan_x.unwrap_or(0.0);
+        let cam_py = cam.pan_y.unwrap_or(0.0);
+        let mut prev_z: Option<f64> = None;
+
+        for item in &scene.items {
+            let z = item.z.unwrap_or(0.0);
+            if let Some(pz) = prev_z {
+                if z > pz + 1e-6 {
+                    push_rule(
+                        issues,
+                        config,
+                        RuleId::Overlap,
+                        ValidationSeverity::Warn,
+                        "W_DEPTH_ORDER_CONFLICT",
+                        format!("items.{}", item.id),
+                        format!(
+                            "item '{}' has z={z:.1} behind previous item z={pz:.1} in draw order",
+                            item.id
+                        ),
+                        "Order items back-to-front (descending `z`) so occlusion matches depth."
+                            .to_owned(),
+                    );
+                }
+            }
+            prev_z = Some(z);
+
+            let depth_scale = (1.0 / (1.0 + z * 0.002)).clamp(0.1, 4.0);
+            let raw_x = item
+                .props
+                .get("x")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(canvas_rect.width * 0.5);
+            let raw_y = item
+                .props
+                .get("y")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(canvas_rect.height * 0.5);
+            let proj_x = (raw_x - canvas_rect.width * 0.5) * cam_zoom * depth_scale
+                + canvas_rect.width * 0.5
+                - cam_px * depth_scale;
+            let proj_y = (raw_y - canvas_rect.height * 0.5) * cam_zoom * depth_scale
+                + canvas_rect.height * 0.5
+                - cam_py * depth_scale;
+            if proj_x < 0.0
+                || proj_x > canvas_rect.width
+                || proj_y < 0.0
+                || proj_y > canvas_rect.height
+            {
+                push_rule(
+                    issues,
+                    config,
+                    RuleId::OffCanvas,
+                    ValidationSeverity::Warn,
+                    "W_OUTSIDE_CAMERA_VIEW",
+                    format!("items.{}", item.id),
+                    format!(
+                        "item '{}' projects outside the camera view ({proj_x:.0}, {proj_y:.0})",
+                        item.id
+                    ),
+                    "Adjust `pan_x`/`pan_y`/`zoom` on the camera or move the item closer to center."
+                        .to_owned(),
+                );
+            }
+        }
     }
 }
 

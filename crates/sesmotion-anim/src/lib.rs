@@ -1,5 +1,6 @@
 //! Keyframes, easing, springs, presets, stagger, and pure frame evaluation for SesMotion.
 
+pub mod camera;
 pub mod captions;
 pub mod easing;
 pub mod eval;
@@ -9,6 +10,7 @@ pub mod presets;
 pub mod time;
 pub mod timeline;
 
+pub use camera::{evaluate_camera, project_depth_25d, ResolvedCamera, CAMERA_PRESET_NAMES};
 pub use captions::{
     build_caption_items, parse_srt_word_timings, parse_word_timings_json, CaptionStyle,
     WordTimestamp,

@@ -317,11 +317,58 @@
       }
     },
     "CameraStub": {
-      "description": "Reserved stub for post-v1 per-scene camera (Phase 13).",
+      "description": "Per-scene 2.5D camera (`P13-T1`, `P13-T3`, `P13-T4`).",
       "type": "object",
       "properties": {
+        "dof_strength": {
+          "description": "Depth-of-field blur strength in pixels per unit `|z - focus_z|` (default `0.0`).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "focus_z": {
+          "description": "Depth-of-field focus `z` plane (default `0.0`).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "pan_x": {
+          "description": "Horizontal pan in pixels (default `0.0`).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "pan_y": {
+          "description": "Vertical pan in pixels (default `0.0`).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "preset": {
+          "description": "Optional camera preset (`\"slow_push\"`, `\"drift\"`, `\"shake\"`, `\"whip_pan\"`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rotate": {
+          "description": "Camera rotation in degrees (default `0.0`).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
         "zoom": {
-          "description": "Optional zoom factor.",
+          "description": "Optional zoom factor (default `1.0`).",
           "type": [
             "number",
             "null"

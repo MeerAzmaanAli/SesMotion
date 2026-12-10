@@ -1,0 +1,2 @@
+# Clippy configuration for SesMotion
+msrv = "1.99.1"

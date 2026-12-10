@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sesmotion-core",
+    "crates/sesmotion-anim",
+    "crates/sesmotion-layout",
+    "crates/sesmotion-render",
+    "crates/sesmotion-encode",
+    "crates/sesmotion-validate",
+    "crates/sesmotion-script",
+    "crates/sesmotion-engine",
+    "crates/sesmotion-cli",
+    "crates/sesmotion-mcp",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.99.1"
+license = "MIT OR Apache-2.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

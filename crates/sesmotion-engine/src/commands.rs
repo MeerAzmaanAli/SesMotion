@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sesmotion_core::{
     is_valid_snake_case, Anchor, Animation, Item, ItemRegistry, ItemType, PropError, SceneTree,
-    StructuredError, TreeError,
+    StructuredError, Transition, TreeError,
 };
 use std::fmt;
 
@@ -74,6 +74,28 @@ pub enum Command {
         /// Optional z-order index for the new group.
         #[serde(default)]
         z_index: Option<usize>,
+    },
+    /// Appends an animation to an existing item.
+    Animate {
+        /// Target item ID.
+        id: String,
+        /// Animation preset or keyframe track.
+        anim: Animation,
+    },
+    /// Adds a new scene to the project.
+    SceneAdd {
+        /// Unique `snake_case` scene ID.
+        id: String,
+        /// Scene duration in seconds.
+        duration: f64,
+        /// Optional transition into the next scene.
+        #[serde(default)]
+        transition: Option<Transition>,
+    },
+    /// Switches the project theme.
+    ThemeSet {
+        /// Theme name (e.g. `"default_dark"`, `"default_light"`).
+        theme: String,
     },
 }
 
@@ -269,5 +291,15 @@ pub fn apply_command(
             }
             Ok(())
         }
+        Command::Animate { id, anim } => {
+            let idx = tree
+                .get(id)
+                .ok_or_else(|| TreeError::UnknownItem(id.clone()))?;
+            if let Some(node) = tree.node_mut(idx) {
+                node.anims.push(anim.clone());
+            }
+            Ok(())
+        }
+        Command::SceneAdd { .. } | Command::ThemeSet { .. } => Ok(()),
     }
 }

@@ -42,3 +42,12 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P4-T3 [S] PNG sequence and GIF export.
 - [x] P4-T4 [M] Scene-level frame cache keyed by content hash.
 - [x] P4-T5 [S] Draft and final quality presets, platform presets.
+
+## Phase 5: Agent interface
+- [x] P5-T1 [M] Session facade in sesmotion-engine as the single API for all front ends.
+- [ ] P5-T2 [M] CLI subcommands: new, apply, get, validate, preview, export, spec, doctor.
+- [ ] P5-T3 [L] MCP stdio server with the seven tools and minimal schemas.
+- [x] P5-T4 [M] spec output: schema, command grammar, presets, easings, theme tokens, examples.
+- [x] P5-T5 [M] preview with several frame times, contact sheet and a text description of the scene.
+- [ ] P5-T6 [S] Token budget test: tool definitions stay under 1,200 tokens.
+- [ ] P5-T7 [M] AGENTS.md, SKILL.md and llms.txt for the product itself, so other agents can use it.

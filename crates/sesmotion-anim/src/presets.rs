@@ -91,9 +91,105 @@ pub fn apply_preset(
             let factor = -(t * 3.0 * PI).sin().abs() * (1.0 - t);
             offset_unit(resolved, raw, "y", factor, 5.0, 40.0);
         }
+        "per_word" => {
+            let full = get_text(resolved, "text");
+            let out = reveal_per_word(&full, t);
+            set_prop(resolved, raw, "text", PropValue::Text(out));
+        }
+        "per_letter" => {
+            let full = get_text(resolved, "text");
+            let out = reveal_per_letter(&full, t);
+            set_prop(resolved, raw, "text", PropValue::Text(out));
+        }
+        "typewriter" => {
+            let full = get_text(resolved, "text");
+            let out = reveal_typewriter(&full, t);
+            set_prop(resolved, raw, "text", PropValue::Text(out));
+        }
+        "count_up" => {
+            let full = get_text(resolved, "text");
+            let out = reveal_count_up(&full, t);
+            set_prop(resolved, raw, "text", PropValue::Text(out));
+        }
         _ => return Err(AnimError::UnknownPreset(name.to_owned())),
     }
     Ok(())
+}
+
+fn get_text(resolved: &IndexMap<String, PropValue>, key: &str) -> String {
+    match resolved.get(key) {
+        Some(PropValue::Text(s)) => s.clone(),
+        _ => String::new(),
+    }
+}
+
+fn reveal_per_word(full: &str, t: f64) -> String {
+    let t = t.clamp(0.0, 1.0);
+    if t <= 0.0 {
+        return String::new();
+    }
+    if t >= 1.0 {
+        return full.to_owned();
+    }
+    let words: Vec<&str> = full.split_whitespace().collect();
+    let count = ((words.len() as f64) * t).ceil() as usize;
+    words[..count.min(words.len())].join(" ")
+}
+
+fn reveal_per_letter(full: &str, t: f64) -> String {
+    let t = t.clamp(0.0, 1.0);
+    if t <= 0.0 {
+        return String::new();
+    }
+    if t >= 1.0 {
+        return full.to_owned();
+    }
+    let total = full.chars().count();
+    let count = ((total as f64) * t).ceil() as usize;
+    full.chars().take(count.min(total)).collect()
+}
+
+fn reveal_typewriter(full: &str, t: f64) -> String {
+    let t = t.clamp(0.0, 1.0);
+    if t <= 0.0 {
+        return String::new();
+    }
+    if t >= 1.0 {
+        return full.to_owned();
+    }
+    let total = full.chars().count();
+    let count = ((total as f64) * t).floor() as usize;
+    let mut out: String = full.chars().take(count.min(total)).collect();
+    out.push('_');
+    out
+}
+
+fn reveal_count_up(full: &str, t: f64) -> String {
+    let t = t.clamp(0.0, 1.0);
+    let Some(start) = full.find(|c: char| c.is_ascii_digit() || c == '-') else {
+        return full.to_owned();
+    };
+    let mut end = start;
+    let bytes = full.as_bytes();
+    while end < bytes.len()
+        && (bytes[end].is_ascii_digit()
+            || bytes[end] == b'.'
+            || (end == start && bytes[end] == b'-'))
+    {
+        end += 1;
+    }
+    let num_str = &full[start..end];
+    let Ok(target) = num_str.parse::<f64>() else {
+        return full.to_owned();
+    };
+    let current = target * t;
+    let decimals = num_str.split_once('.').map_or(0, |(_, frac)| frac.len());
+    let formatted = if decimals == 0 {
+        format!("{}", current.round() as i64)
+    } else {
+        format!("{current:.decimals$}")
+    };
+    format!("{}{formatted}{}", &full[..start], &full[end..])
 }
 
 fn get_number(resolved: &IndexMap<String, PropValue>, key: &str, default: f64) -> f64 {

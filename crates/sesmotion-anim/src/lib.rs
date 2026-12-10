@@ -10,6 +10,7 @@ pub mod presets;
 pub mod rigging;
 pub mod time;
 pub mod timeline;
+pub mod tracking;
 
 pub use camera::{evaluate_camera, project_depth_25d, ResolvedCamera, CAMERA_PRESET_NAMES};
 pub use captions::{

@@ -5,5 +5,12 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
+[dependencies]
+image.workspace = true
+sesmotion-render = { path = "../sesmotion-render" }
+
+[dev-dependencies]
+sesmotion-layout = { path = "../sesmotion-layout" }
+
 [lints]
 workspace = true

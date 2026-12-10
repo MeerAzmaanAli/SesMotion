@@ -1,8 +1,12 @@
 //! Core types, IDs, units, colors, time, property model, and scene schema for SesMotion.
 
+pub mod props;
 pub mod schema;
 pub mod tree;
 
+pub use props::{
+    parse_anchor, Color, ItemRegistry, PropError, PropKind, PropSpec, PropValue, Unit,
+};
 pub use schema::{
     scene_schema_v1, Anchor, Animation, AspectRatio, AudioTrackStub, CameraStub, Canvas, Item,
     ItemType, Keyframe, KeyframeTrack, MarkerStub, Project, Scene, TimingOffset, Transition,

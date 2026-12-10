@@ -97,6 +97,14 @@ pub enum Command {
         /// Theme name (e.g. `"default_dark"`, `"default_light"`).
         theme: String,
     },
+    /// Invokes a registered custom scripted tool.
+    Tool {
+        /// Registered `snake_case` tool name.
+        name: String,
+        /// JSON object of tool arguments.
+        #[serde(default)]
+        args: Value,
+    },
 }
 
 /// Errors returned when executing a [`Command`].
@@ -300,6 +308,6 @@ pub fn apply_command(
             }
             Ok(())
         }
-        Command::SceneAdd { .. } | Command::ThemeSet { .. } => Ok(()),
+        Command::SceneAdd { .. } | Command::ThemeSet { .. } | Command::Tool { .. } => Ok(()),
     }
 }

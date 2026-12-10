@@ -444,6 +444,7 @@ dependencies = [
  "sesmotion-encode",
  "sesmotion-layout",
  "sesmotion-render",
+ "sesmotion-script",
  "sesmotion-validate",
 ]
 

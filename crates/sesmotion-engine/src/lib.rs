@@ -13,6 +13,10 @@ pub use macros::{builtin_component_macros, MacroDef, MacroParam, MacroStore};
 pub use preview::{render_preview, PreviewFrameSummary, PreviewResult};
 pub use sesmotion_core::{AspectRatio, StructuredError};
 pub use sesmotion_encode::QualityPreset;
+pub use sesmotion_script::{
+    default_personal_dir, project_tools_dir, SandboxLimits, SceneView, ToolDefinition,
+    ToolManifest, ToolRegistry, ToolScope,
+};
 pub use session::{
     default_theme_tokens, ApplyResult, ExportFormat, HistoryAction, ProjectSummary, SceneSummary,
     Session, ValidationIssue, ValidationSeverity,

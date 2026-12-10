@@ -17,6 +17,10 @@ use sesmotion_encode::{
     GifSink, PngSequenceSink, QualityPreset,
 };
 use sesmotion_render::{Rgba8, SoftwareRenderer};
+use sesmotion_script::{
+    default_personal_dir, project_tools_dir, CanvasView, SandboxLimits, SceneItemView, SceneView,
+    ToolRegistry,
+};
 pub use sesmotion_validate::{
     PlatformProfile, RuleId, RuleSeverity, ValidationConfig, ValidationIssue, ValidationSeverity,
 };
@@ -100,6 +104,7 @@ pub struct Session {
     cache: FrameCache,
     theme_tokens: IndexMap<String, Rgba8>,
     macros: MacroStore,
+    tool_registry: ToolRegistry,
 }
 
 impl Session {
@@ -131,10 +136,13 @@ impl Session {
             }],
             audio_tracks: Vec::new(),
             markers: Vec::new(),
+            tools: IndexMap::new(),
         };
         let registry = ItemRegistry::v1();
         let histories = vec![TransactionHistory::new(SceneTree::new(), registry.clone())];
         let theme_tokens = default_theme_tokens(theme);
+        let tool_registry = ToolRegistry::new(None, default_personal_dir())
+            .unwrap_or_else(|_| ToolRegistry::in_memory());
         Self {
             project,
             active_scene: 0,
@@ -143,6 +151,7 @@ impl Session {
             cache: FrameCache::new(),
             theme_tokens,
             macros: MacroStore::with_builtin_components(),
+            tool_registry,
         }
     }
 
@@ -159,6 +168,8 @@ impl Session {
             histories.push(TransactionHistory::new(tree, registry.clone()));
         }
         let theme_tokens = default_theme_tokens(&project.theme);
+        let tool_registry = ToolRegistry::new(None, default_personal_dir())
+            .unwrap_or_else(|_| ToolRegistry::in_memory());
         Ok(Self {
             project,
             active_scene: 0,
@@ -167,6 +178,7 @@ impl Session {
             cache: FrameCache::new(),
             theme_tokens,
             macros: MacroStore::with_builtin_components(),
+            tool_registry,
         })
     }
 
@@ -176,7 +188,11 @@ impl Session {
     /// Returns [`StructuredError`] on read or validation failure.
     pub fn load(path: &Path) -> Result<Self, StructuredError> {
         let project = load_project_file(path)?;
-        Self::from_project(project)
+        let mut session = Self::from_project(project)?;
+        session
+            .tool_registry
+            .set_project_dir(Some(project_tools_dir(path)))?;
+        Ok(session)
     }
 
     /// Saves the current project to disk.
@@ -197,6 +213,51 @@ impl Session {
     #[must_use]
     pub fn registry(&self) -> &ItemRegistry {
         &self.registry
+    }
+
+    /// Returns a reference to the custom [`ToolRegistry`].
+    #[must_use]
+    pub fn tool_registry(&self) -> &ToolRegistry {
+        &self.tool_registry
+    }
+
+    /// Returns a mutable reference to the custom [`ToolRegistry`].
+    pub fn tool_registry_mut(&mut self) -> &mut ToolRegistry {
+        &mut self.tool_registry
+    }
+
+    /// Builds a read-only [`SceneView`] of the active scene for scripted tools.
+    ///
+    /// # Errors
+    /// Returns [`StructuredError`] if there is no active scene.
+    pub fn scene_view(&self) -> Result<SceneView, StructuredError> {
+        let scene = self.project.scenes.get(self.active_scene).ok_or_else(|| {
+            StructuredError::new(
+                "E_UNKNOWN_SCENE",
+                "scenes",
+                "no active scene in project",
+                "Add a scene with `scene_add` first.",
+            )
+        })?;
+        let ratio = match self.project.canvas.ratio {
+            AspectRatio::R16x9 => "16:9",
+            AspectRatio::R9x16 => "9:16",
+            AspectRatio::R1x1 => "1:1",
+            AspectRatio::R4x5 => "4:5",
+        };
+        let mut items = Vec::new();
+        collect_scene_item_views(&scene.items, None, &mut items);
+        Ok(SceneView {
+            id: scene.id.clone(),
+            duration: scene.duration,
+            canvas: CanvasView {
+                width: self.project.canvas.width,
+                height: self.project.canvas.height,
+                fps: self.project.canvas.fps,
+                ratio: ratio.to_owned(),
+            },
+            items,
+        })
     }
 
     /// Returns the resolved theme token map.
@@ -340,6 +401,45 @@ impl Session {
                 Command::ThemeSet { theme } => {
                     self.project.theme = theme.clone();
                     self.theme_tokens = default_theme_tokens(theme);
+                }
+                Command::Tool { name, args } => {
+                    if !pending_tree_cmds.is_empty() {
+                        let d = self.flush_tree_cmds(&pending_tree_cmds)?;
+                        all_diffs.extend(d);
+                        pending_tree_cmds.clear();
+                    }
+                    let scene_view = self.scene_view()?;
+                    let (manifest, raw_cmds) = self.tool_registry.run_tool(
+                        name,
+                        args,
+                        &scene_view,
+                        SandboxLimits::default(),
+                    )?;
+                    let tool_name = manifest.name.clone();
+                    let tool_version = manifest.version.clone();
+                    let mut tool_cmds = Vec::with_capacity(raw_cmds.len());
+                    for (idx, raw) in raw_cmds.into_iter().enumerate() {
+                        let parsed: Command = serde_json::from_value(raw).map_err(|e| {
+                            StructuredError::new(
+                                "E_SCRIPT_INVALID_OUTPUT",
+                                format!("tool.{tool_name}.commands[{idx}]"),
+                                format!("tool '{tool_name}' emitted invalid command {idx}: {e}"),
+                                "Ensure the tool script returns valid SesMotion command objects.",
+                            )
+                        })?;
+                        if matches!(parsed, Command::Tool { .. }) {
+                            return Err(StructuredError::new(
+                                "E_SCRIPT_RECURSIVE_TOOL",
+                                format!("tool.{tool_name}.commands[{idx}]"),
+                                "custom tools cannot invoke other custom tools",
+                                "Emit primitive scene commands (`add`, `set`, `group`, `animate`, etc.).",
+                            ));
+                        }
+                        tool_cmds.push(parsed);
+                    }
+                    self.project.tools.insert(tool_name, tool_version);
+                    let sub_res = self.apply_inner(None, &tool_cmds)?;
+                    all_diffs.extend(sub_res.diff);
                 }
                 other => {
                     pending_tree_cmds.push(other.clone());
@@ -661,6 +761,32 @@ impl Session {
     /// Returns a mutable reference to the session's macro store.
     pub fn macros_mut(&mut self) -> &mut MacroStore {
         &mut self.macros
+    }
+}
+
+fn collect_scene_item_views(
+    items: &[sesmotion_core::Item],
+    parent: Option<&str>,
+    out: &mut Vec<SceneItemView>,
+) {
+    for item in items {
+        let item_type = match item.item_type {
+            sesmotion_core::ItemType::Text => "text",
+            sesmotion_core::ItemType::Rect => "rect",
+            sesmotion_core::ItemType::Ellipse => "ellipse",
+            sesmotion_core::ItemType::Line => "line",
+            sesmotion_core::ItemType::Image => "image",
+            sesmotion_core::ItemType::Svg => "svg",
+            sesmotion_core::ItemType::Group => "group",
+        };
+        out.push(SceneItemView {
+            id: item.id.clone(),
+            item_type: item_type.to_owned(),
+            parent: parent.map(str::to_owned),
+        });
+        if !item.children.is_empty() {
+            collect_scene_item_views(&item.children, Some(item.id.as_str()), out);
+        }
     }
 }
 

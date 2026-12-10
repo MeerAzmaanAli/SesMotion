@@ -38,6 +38,7 @@ fn two_scene_project(scene2_color: &str) -> Project {
             background: Some("#000000".to_owned()),
         },
         theme: "default_dark".to_owned(),
+        tools: Default::default(),
         scenes: vec![
             Scene {
                 id: "s1".to_owned(),

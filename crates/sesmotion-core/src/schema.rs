@@ -35,6 +35,9 @@ pub struct Project {
     /// Reserved for post-v1 timeline markers (Phase 11).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub markers: Vec<MarkerStub>,
+    /// Recorded custom tool versions (`tool_name` -> `version`) used in this project.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub tools: IndexMap<String, String>,
 }
 
 /// Supported v1 canvas aspect ratios.

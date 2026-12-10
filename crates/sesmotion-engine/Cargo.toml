@@ -14,6 +14,7 @@ sesmotion-core = { path = "../sesmotion-core" }
 sesmotion-encode = { path = "../sesmotion-encode" }
 sesmotion-layout = { path = "../sesmotion-layout" }
 sesmotion-render = { path = "../sesmotion-render" }
+sesmotion-script = { path = "../sesmotion-script" }
 sesmotion-validate = { path = "../sesmotion-validate" }
 
 [lints]

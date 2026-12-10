@@ -21,6 +21,7 @@ fn tiny_project() -> Project {
             background: Some("#000000".to_owned()),
         },
         theme: "default_dark".to_owned(),
+        tools: Default::default(),
         scenes: vec![Scene {
             id: "s1".to_owned(),
             duration: 0.3,

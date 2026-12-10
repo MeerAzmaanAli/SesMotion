@@ -42,6 +42,13 @@
       "default": "default_dark",
       "type": "string"
     },
+    "tools": {
+      "description": "Recorded custom tool versions (`tool_name` -> `version`) used in this project.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
     "version": {
       "description": "Schema version (must be `1` for v1).",
       "default": 1,

@@ -646,55 +646,5 @@ fn find_item_recursive<'a>(
 /// Returns built-in palette tokens for `theme`.
 #[must_use]
 pub fn default_theme_tokens(theme: &str) -> IndexMap<String, Rgba8> {
-    let mut map = IndexMap::new();
-    if theme == "default_light" {
-        map.insert(
-            "bg".to_owned(),
-            Rgba8 {
-                r: 248,
-                g: 250,
-                b: 252,
-                a: 255,
-            },
-        );
-        map.insert(
-            "text".to_owned(),
-            Rgba8 {
-                r: 15,
-                g: 23,
-                b: 42,
-                a: 255,
-            },
-        );
-        map.insert(
-            "accent".to_owned(),
-            Rgba8 {
-                r: 37,
-                g: 99,
-                b: 235,
-                a: 255,
-            },
-        );
-    } else {
-        map.insert(
-            "bg".to_owned(),
-            Rgba8 {
-                r: 15,
-                g: 23,
-                b: 42,
-                a: 255,
-            },
-        );
-        map.insert("text".to_owned(), Rgba8::WHITE);
-        map.insert(
-            "accent".to_owned(),
-            Rgba8 {
-                r: 56,
-                g: 189,
-                b: 248,
-                a: 255,
-            },
-        );
-    }
-    map
+    crate::style::theme_spec(theme).palette
 }

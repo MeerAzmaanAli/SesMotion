@@ -36,13 +36,13 @@
 - [x] P4-T5 — `QualityPreset` (`Draft`/`Final`) and `PlatformPreset` (`Reels`/`YouTube`/`Square`/`InstagramFeed`).
 
 ## In Progress
-- [ ] Phase 6 — Validation (all tasks complete; awaiting human review)
+- [ ] Phase 7 — Style system and components (all tasks complete; awaiting human review)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] Phase 7 — Style system and components (`P7-T1`: Theme tokens for palette, fonts, sizes, default easing and durations)
+- [ ] Phase 8 — Effects polish (`P8-T1`: Masks and clipping)
 
 ---
 
@@ -105,11 +105,11 @@ _Nothing yet._
 - [x] P6-T4 [S] Fix hints for every rule.
 
 ### Phase 7: Style system and components
-- [ ] P7-T1 [M] Theme tokens for palette, fonts, sizes, default easing and durations.
-- [ ] P7-T2 [S] Theme switching.
-- [ ] P7-T3 [M] Components title_card, lower_third, stat_card and callout as parameterized item groups.
-- [ ] P7-T4 [S] Bundled font set with licence check.
-- [ ] P7-T5 [S] Sample brand kit.
+- [x] P7-T1 [M] Theme tokens for palette, fonts, sizes, default easing and durations.
+- [x] P7-T2 [S] Theme switching.
+- [x] P7-T3 [M] Components title_card, lower_third, stat_card and callout as parameterized item groups.
+- [x] P7-T4 [S] Bundled font set with licence check.
+- [x] P7-T5 [S] Sample brand kit.
 
 ### Phase 8: Effects polish
 - [ ] P8-T1 [M] Masks and clipping.

@@ -1,5 +1,6 @@
 //! Compact `spec` output: schema, command grammar, presets, easings, theme tokens, and examples (`P5-T4`).
 
+use crate::style::{component_specs, ComponentSpec};
 use serde::{Deserialize, Serialize};
 use sesmotion_anim::PRESET_NAMES;
 
@@ -22,6 +23,8 @@ pub struct SpecOutput {
     pub themes: Vec<&'static str>,
     /// Theme color tokens.
     pub theme_tokens: Vec<&'static str>,
+    /// Built-in parameterized components (`P7-T3`).
+    pub components: Vec<ComponentSpec>,
     /// Minimal command example.
     pub example: &'static str,
 }
@@ -60,8 +63,17 @@ pub fn build_spec() -> SpecOutput {
             "spring",
             "cubic_bezier(x1,y1,x2,y2)",
         ],
-        themes: vec!["default_dark", "default_light"],
-        theme_tokens: vec!["$bg", "$text", "$accent"],
+        themes: vec!["default_dark", "default_light", "sample_brand"],
+        theme_tokens: vec![
+            "$bg",
+            "$surface",
+            "$fg",
+            "$text",
+            "$muted",
+            "$accent",
+            "$accent_fg",
+        ],
+        components: component_specs(),
         example: r#"[{"cmd":"add","id":"title","type":"text","props":{"text":"Hello","x":"50%","y":"40%","size":72}}]"#,
     }
 }

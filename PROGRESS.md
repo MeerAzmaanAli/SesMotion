@@ -57,3 +57,10 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P6-T2 [M] Rules: off canvas and safe zone, overlap, contrast, minimum size, overflow.
 - [x] P6-T3 [S] Rules: timing outside scene, timeline gaps, missing assets.
 - [x] P6-T4 [S] Fix hints for every rule.
+
+## Phase 7: Style system and components
+- [x] P7-T1 [M] Theme tokens for palette, fonts, sizes, default easing and durations.
+- [x] P7-T2 [S] Theme switching.
+- [x] P7-T3 [M] Components title_card, lower_third, stat_card and callout as parameterized item groups.
+- [x] P7-T4 [S] Bundled font set with licence check.
+- [x] P7-T5 [S] Sample brand kit.

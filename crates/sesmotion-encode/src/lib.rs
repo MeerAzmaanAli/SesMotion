@@ -2,11 +2,13 @@
 
 pub mod ffmpeg;
 pub mod pipeline;
+pub mod sequences;
 
 pub use ffmpeg::{check_ffmpeg, DoctorReport, FfmpegPipeSink};
 pub use pipeline::{
     export_project, fnv1a_64, render_project_frame, resolve_background, ExportProgress, ExportStats,
 };
+pub use sequences::{GifSink, PngSequenceSink};
 
 use image::{ImageBuffer, ImageFormat, Rgba};
 use sesmotion_render::FrameBuffer;

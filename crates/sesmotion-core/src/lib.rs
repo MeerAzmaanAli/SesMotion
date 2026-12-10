@@ -1,11 +1,13 @@
 //! Core types, IDs, units, colors, time, property model, and scene schema for SesMotion.
 
+pub mod data;
 pub mod error;
 pub mod io;
 pub mod props;
 pub mod schema;
 pub mod tree;
 
+pub use data::{fnv1a_64_bytes, load_data_source, parse_csv_str, parse_json_data_str, DataTable};
 pub use error::StructuredError;
 pub use io::{
     load_project_file, load_project_str, migrate_project_value, save_project_file, save_project_str,

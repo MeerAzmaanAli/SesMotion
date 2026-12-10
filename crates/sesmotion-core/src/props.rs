@@ -391,6 +391,8 @@ impl ItemRegistry {
         specs.insert(ItemTypeKey(ItemType::Image), image_props());
         specs.insert(ItemTypeKey(ItemType::Svg), svg_props());
         specs.insert(ItemTypeKey(ItemType::Group), group_props());
+        specs.insert(ItemTypeKey(ItemType::Chart), chart_props());
+        specs.insert(ItemTypeKey(ItemType::Map), map_props());
         Self { specs }
     }
 
@@ -768,6 +770,130 @@ fn group_props() -> Vec<PropSpec> {
             name: "clip",
             kind: PropKind::Bool,
             default: PropValue::Bool(false),
+        },
+    ]);
+    props
+}
+
+fn chart_props() -> Vec<PropSpec> {
+    let mut props = common_transform_props();
+    props.extend([
+        PropSpec {
+            name: "width",
+            kind: PropKind::Unit,
+            default: PropValue::Unit(Unit::Percent(60.0)),
+        },
+        PropSpec {
+            name: "height",
+            kind: PropKind::Unit,
+            default: PropValue::Unit(Unit::Percent(50.0)),
+        },
+        PropSpec {
+            name: "chart_type",
+            kind: PropKind::Text,
+            default: PropValue::Text("bar".to_owned()),
+        },
+        PropSpec {
+            name: "data_src",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "data",
+            kind: PropKind::Text,
+            default: PropValue::Text("[]".to_owned()),
+        },
+        PropSpec {
+            name: "fill",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Token("accent".to_owned())),
+        },
+        PropSpec {
+            name: "label_color",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Token("fg".to_owned())),
+        },
+        PropSpec {
+            name: "label_size",
+            kind: PropKind::Number,
+            default: PropValue::Number(22.0),
+        },
+        PropSpec {
+            name: "bar_gap",
+            kind: PropKind::Number,
+            default: PropValue::Number(16.0),
+        },
+        PropSpec {
+            name: "progress",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.0),
+        },
+    ]);
+    props
+}
+
+fn map_props() -> Vec<PropSpec> {
+    let mut props = common_transform_props();
+    props.extend([
+        PropSpec {
+            name: "width",
+            kind: PropKind::Unit,
+            default: PropValue::Unit(Unit::Percent(70.0)),
+        },
+        PropSpec {
+            name: "height",
+            kind: PropKind::Unit,
+            default: PropValue::Unit(Unit::Percent(70.0)),
+        },
+        PropSpec {
+            name: "geojson",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "svg_src",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "highlight",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "fill",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Token("surface".to_owned())),
+        },
+        PropSpec {
+            name: "highlight_fill",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Token("accent".to_owned())),
+        },
+        PropSpec {
+            name: "stroke",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Token("fg".to_owned())),
+        },
+        PropSpec {
+            name: "zoom",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.0),
+        },
+        PropSpec {
+            name: "pan_x",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "pan_y",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "labels",
+            kind: PropKind::Bool,
+            default: PropValue::Bool(true),
         },
     ]);
     props

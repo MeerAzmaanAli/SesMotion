@@ -501,6 +501,47 @@ fn check_min_size(
                 ),
             );
         }
+    } else if item_type == ItemType::Chart {
+        let label_size = match resolved.and_then(|m| m.get("label_size")) {
+            Some(PropValue::Number(n)) => *n,
+            _ => 22.0,
+        };
+        if label_size < config.min_text_size_px {
+            push_rule(
+                issues,
+                config,
+                RuleId::MinSize,
+                ValidationSeverity::Warn,
+                "W_CHART_UNREADABLE_LABEL",
+                format!("items.{id}.props.label_size"),
+                format!(
+                    "chart '{id}' label_size {label_size:.1}px is below minimum {:.1}px",
+                    config.min_text_size_px
+                ),
+                format!(
+                    "Increase `label_size` on '{id}' to at least {:.0}.",
+                    config.min_text_size_px
+                ),
+            );
+        }
+        let bar_gap = match resolved.and_then(|m| m.get("bar_gap")) {
+            Some(PropValue::Number(n)) => *n,
+            _ => 16.0,
+        };
+        if bar_gap < 0.0 {
+            push_rule(
+                issues,
+                config,
+                RuleId::Overlap,
+                ValidationSeverity::Warn,
+                "W_CHART_OVERLAPPING_BARS",
+                format!("items.{id}.props.bar_gap"),
+                format!(
+                    "chart '{id}' has negative bar_gap ({bar_gap:.1}px), causing overlapping bars"
+                ),
+                "Set `bar_gap` to >= 0 (e.g. 12.0).".to_owned(),
+            );
+        }
     } else if rect.width < config.min_shape_size_px || rect.height < config.min_shape_size_px {
         push_rule(
             issues,

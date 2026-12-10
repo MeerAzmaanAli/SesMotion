@@ -131,6 +131,10 @@ pub enum ItemType {
     Svg,
     /// Container group with child items.
     Group,
+    /// Data-driven chart item (`bar`, `line`, `pie`, `donut`, `counter`, `progress_ring`) (`P12-T2`).
+    Chart,
+    /// GeoJSON or SVG region map item (`P12-T4`).
+    Map,
 }
 
 /// Anchor point for item positioning.

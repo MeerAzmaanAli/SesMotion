@@ -84,7 +84,21 @@ pub fn scene_content_hash(
         buf.extend_from_slice(k.as_bytes());
         buf.extend_from_slice(&[v.r, v.g, v.b, v.a]);
     }
+    hash_scene_data_sources(&scene.items, &mut buf);
     Ok(fnv1a_64(&buf))
+}
+
+fn hash_scene_data_sources(items: &[sesmotion_core::Item], buf: &mut Vec<u8>) {
+    for item in items {
+        if let Some(src) = item.props.get("data_src").and_then(|v| v.as_str()) {
+            if !src.trim().is_empty() {
+                if let Ok(bytes) = std::fs::read(src.trim()) {
+                    buf.extend_from_slice(&bytes);
+                }
+            }
+        }
+        hash_scene_data_sources(&item.children, buf);
+    }
 }
 
 /// Exports `project` using `cache` so unchanged scenes are not re-rendered.

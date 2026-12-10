@@ -1,8 +1,10 @@
 //! Display list, Renderer trait, rasterizer, and layer effects for SesMotion.
 
 pub mod bitmap_font;
+pub mod charts;
 pub mod display_list;
 pub mod effects;
+pub mod map;
 pub mod renderer;
 pub mod software;
 pub mod svg;

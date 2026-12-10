@@ -384,5 +384,120 @@ pub fn builtin_component_macros() -> Vec<MacroDef> {
                 }),
             ],
         },
+        MacroDef {
+            name: "scoreboard".to_owned(),
+            description: "Two-team scoreboard card with scores and title".to_owned(),
+            params: vec![
+                MacroParam {
+                    name: "id_prefix".to_owned(),
+                    default: Some(json!("score")),
+                },
+                MacroParam {
+                    name: "team_a".to_owned(),
+                    default: Some(json!("HOME")),
+                },
+                MacroParam {
+                    name: "score_a".to_owned(),
+                    default: Some(json!("3")),
+                },
+                MacroParam {
+                    name: "team_b".to_owned(),
+                    default: Some(json!("AWAY")),
+                },
+                MacroParam {
+                    name: "score_b".to_owned(),
+                    default: Some(json!("2")),
+                },
+            ],
+            commands: vec![
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_group",
+                    "type": "group",
+                    "props": { "x": "50%", "y": "20%", "width": "70%", "height": "18%" }
+                }),
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_bg",
+                    "type": "rect",
+                    "parent": "{{id_prefix}}_group",
+                    "props": { "x": "50%", "y": "50%", "width": "100%", "height": "100%", "fill": "$surface", "corner_radius": 12.0 }
+                }),
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_a",
+                    "type": "text",
+                    "parent": "{{id_prefix}}_group",
+                    "props": { "x": "28%", "y": "50%", "width": "40%", "height": 56.0, "text": "{{team_a}} {{score_a}}", "size": 32.0, "fill": "$fg" }
+                }),
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_b",
+                    "type": "text",
+                    "parent": "{{id_prefix}}_group",
+                    "props": { "x": "72%", "y": "50%", "width": "40%", "height": 56.0, "text": "{{team_b}} {{score_b}}", "size": 32.0, "fill": "$accent" }
+                }),
+            ],
+        },
+        MacroDef {
+            name: "ranking_race".to_owned(),
+            description: "Data-driven horizontal/vertical ranking race chart".to_owned(),
+            params: vec![
+                MacroParam {
+                    name: "id_prefix".to_owned(),
+                    default: Some(json!("race")),
+                },
+                MacroParam {
+                    name: "data_src".to_owned(),
+                    default: Some(json!("")),
+                },
+            ],
+            commands: vec![json!({
+                "cmd": "add",
+                "id": "{{id_prefix}}_chart",
+                "type": "chart",
+                "props": { "x": "50%", "y": "50%", "width": "78%", "height": "60%", "chart_type": "bar", "data_src": "{{data_src}}" },
+                "anims": [{ "preset": "grow", "at": 0.0, "dur": 1.0, "ease": "out_cubic" }]
+            })],
+        },
+        MacroDef {
+            name: "timeline".to_owned(),
+            description: "Horizontal milestone timeline with start and end labels".to_owned(),
+            params: vec![
+                MacroParam {
+                    name: "id_prefix".to_owned(),
+                    default: Some(json!("tl")),
+                },
+                MacroParam {
+                    name: "start_label".to_owned(),
+                    default: Some(json!("2024")),
+                },
+                MacroParam {
+                    name: "end_label".to_owned(),
+                    default: Some(json!("2026")),
+                },
+            ],
+            commands: vec![
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_line",
+                    "type": "line",
+                    "props": { "x": "18%", "y": "50%", "x2": "64%", "y2": "0%", "stroke": "$accent", "stroke_width": 6.0 },
+                    "anims": [{ "preset": "draw_on", "at": 0.0, "dur": 0.8, "ease": "out_cubic" }]
+                }),
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_start",
+                    "type": "text",
+                    "props": { "x": "18%", "y": "62%", "width": "20%", "height": 48.0, "text": "{{start_label}}", "size": 26.0, "fill": "$fg" }
+                }),
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_end",
+                    "type": "text",
+                    "props": { "x": "82%", "y": "62%", "width": "20%", "height": 48.0, "text": "{{end_label}}", "size": 26.0, "fill": "$accent" }
+                }),
+            ],
+        },
     ]
 }

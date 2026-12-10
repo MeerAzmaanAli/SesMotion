@@ -1,6 +1,8 @@
 //! Flat display list of draw operations built from a resolved scene tree.
 
+use crate::charts::{lower_chart_ops, resolve_chart_data};
 use crate::effects::{GlowSpec, LayerEffects, ShadowSpec};
+use crate::map::parse_geojson_to_ops;
 use crate::renderer::RenderError;
 use crate::svg::parse_svg_to_ops;
 use indexmap::IndexMap;
@@ -411,6 +413,66 @@ pub fn build_display_list(
                 }
             }
             ItemType::Group => {}
+            ItemType::Chart => {
+                let chart_type = get_text(&props, "chart_type", "bar");
+                let data = resolve_chart_data(&props);
+                let fill = resolve_color(&props, "fill", theme).unwrap_or(Rgba8::WHITE);
+                let label_color =
+                    resolve_color(&props, "label_color", theme).unwrap_or(Rgba8::WHITE);
+                let label_size = get_number(&props, "label_size", 22.0);
+                let bar_gap = get_number(&props, "bar_gap", 16.0);
+                let progress = get_number(&props, "progress", 1.0);
+                ops.extend(lower_chart_ops(
+                    &node.id,
+                    &chart_type,
+                    &data,
+                    lbox.rect,
+                    lbox.transform,
+                    fill,
+                    label_color,
+                    label_size,
+                    bar_gap,
+                    progress,
+                    &effects,
+                ));
+            }
+            ItemType::Map => {
+                let geojson = get_text(&props, "geojson", "");
+                let svg_src = get_text(&props, "svg_src", "");
+                let highlight = get_text(&props, "highlight", "");
+                let fill = resolve_color(&props, "fill", theme).unwrap_or(Rgba8::WHITE);
+                let highlight_fill =
+                    resolve_color(&props, "highlight_fill", theme).unwrap_or(Rgba8::WHITE);
+                let stroke = resolve_color(&props, "stroke", theme).unwrap_or(Rgba8::WHITE);
+                let zoom = get_number(&props, "zoom", 1.0);
+                let pan_x = get_number(&props, "pan_x", 0.0);
+                let pan_y = get_number(&props, "pan_y", 0.0);
+                let show_labels = get_bool(&props, "labels", true);
+                if !geojson.trim().is_empty() {
+                    ops.extend(parse_geojson_to_ops(
+                        &geojson,
+                        &node.id,
+                        lbox.rect,
+                        lbox.transform,
+                        &highlight,
+                        fill,
+                        highlight_fill,
+                        stroke,
+                        zoom,
+                        pan_x,
+                        pan_y,
+                        show_labels,
+                    ));
+                } else if !svg_src.trim().is_empty() {
+                    if let Ok(xml) = std::fs::read_to_string(Path::new(&svg_src)) {
+                        if let Ok(svg_ops) =
+                            parse_svg_to_ops(&xml, &node.id, lbox.rect, lbox.transform)
+                        {
+                            ops.extend(svg_ops);
+                        }
+                    }
+                }
+            }
         }
     }
 

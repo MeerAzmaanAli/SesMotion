@@ -486,6 +486,20 @@
           "enum": [
             "group"
           ]
+        },
+        {
+          "description": "Data-driven chart item (`bar`, `line`, `pie`, `donut`, `counter`, `progress_ring`) (`P12-T2`).",
+          "type": "string",
+          "enum": [
+            "chart"
+          ]
+        },
+        {
+          "description": "GeoJSON or SVG region map item (`P12-T4`).",
+          "type": "string",
+          "enum": [
+            "map"
+          ]
         }
       ]
     },

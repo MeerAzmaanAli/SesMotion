@@ -25,6 +25,9 @@ pub const PRESET_NAMES: [&str; 10] = [
 /// Kinetic marker-driven text presets (`P11-T4`).
 pub const KINETIC_PRESET_NAMES: [&str; 3] = ["pop_on_beat", "word_highlight", "scale_on_stress"];
 
+/// Chart animation presets (`P12-T3`).
+pub const CHART_PRESET_NAMES: [&str; 2] = ["grow", "stagger_by_category"];
+
 /// Applies a named animation preset at eased progress `t` (`0.0..=1.0`).
 ///
 /// # Errors
@@ -164,6 +167,14 @@ pub fn apply_preset(
                 raw,
                 "opacity",
                 PropValue::Number(if t <= 0.0 || t >= 1.0 { 0.0 } else { base_op }),
+            );
+        }
+        "grow" | "stagger_by_category" => {
+            set_prop(
+                resolved,
+                raw,
+                "progress",
+                PropValue::Number(t.clamp(0.0, 1.0)),
             );
         }
         _ => return Err(AnimError::UnknownPreset(name.to_owned())),

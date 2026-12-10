@@ -1,19 +1,19 @@
 # Active Context
 
 **Last updated:** 2026-12-10
-**Current phase:** Phase 1 — Scene core and commands (in progress)
-**Currently building:** Phase 1 (`P1-T1`–`P1-T3` complete; `P1-T4` next)
+**Current phase:** Phase 1 — Scene core and commands (all tasks complete; awaiting human review)
+**Currently building:** Phase 1 complete (`P1-T1` through `P1-T6`)
 
 ## What the agent is working on
-Completed `P1-T1`, `P1-T2`, and `P1-T3`. Ready to continue with `P1-T4` (Transactions: atomic batches with rollback, snapshots, undo and redo, diff).
+Completed all Phase 1 tasks (`P1-T1` through `P1-T6`). Ready for human review of Phase 1 Definition of Done before starting Phase 2.
 
 ## Recent changes (last session)
-- `P1-T1`: Implemented arena-backed `SceneTree` in [tree.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-core/src/tree.rs) with parent/child links, z-order, and unique `snake_case` ID enforcement, plus tests in [tree_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-core/tests/tree_tests.rs).
-- `P1-T2`: Implemented typed property model (`Unit`, `Color`, `Anchor`, `PropValue`, `ItemRegistry::v1`) in [props.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-core/src/props.rs) and tests in [props_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-core/tests/props_tests.rs).
-- `P1-T3`: Implemented `Command` (`add`, `set`, `remove`, `move`, `group`) and `apply_command` in [commands.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/src/commands.rs) and tests in [commands_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/tests/commands_tests.rs).
+- `P1-T4`: Implemented `TransactionHistory`, atomic `apply_batch` rollback, snapshots, `undo`/`redo`, and `diff_trees` in [transaction.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/src/transaction.rs), plus tests (including 500-step deterministic random command sequence test) in [transaction_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/tests/transaction_tests.rs).
+- `P1-T5`: Implemented `StructuredError` (`code`, `path`, `message`, `hint`) in [error.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-core/src/error.rs) and `CommandError::to_structured`, plus tests in [error_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-core/tests/error_tests.rs).
+- `P1-T6`: Implemented `load_project_str`, `load_project_file`, `save_project_str`, `save_project_file`, and `migrate_project_value` in [io.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-core/src/io.rs), plus tests in [io_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-core/tests/io_tests.rs).
 
 ## Known issues / blockers
-- Local `cargo` network access hits `SEC_E_UNTRUSTED_ROOT`; `--offline` works using the local Cargo cache.
+- `proptest` is not in the offline Cargo cache (network `crates.io` hits `SEC_E_UNTRUSTED_ROOT`); deterministic PRNG random-sequence test covers the property invariant offline.
 
 ## Next immediate task
-Start `P1-T4 [L]` as defined in `docs/dev-plan.md`: Transactions: atomic batches with rollback, snapshots, undo and redo, diff.
+Human review of Phase 1, then start Phase 2 (`P2-T1`: Layout: resolve units and anchors into pixel rectangles).

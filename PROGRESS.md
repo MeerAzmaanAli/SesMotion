@@ -14,4 +14,4 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P1-T3 [M] Commands add, set, remove, move, group.
 - [x] P1-T4 [L] Transactions: atomic batches with rollback, snapshots, undo and redo, diff.
 - [x] P1-T5 [S] Structured errors with code, path, message and hint.
-- [ ] P1-T6 [S] JSON load and save with a version field and a migration stub.
+- [x] P1-T6 [S] JSON load and save with a version field and a migration stub.

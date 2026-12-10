@@ -12,15 +12,16 @@
 - [x] P1-T3 — Scene editing commands (`add`, `set`, `remove`, `move`, `group`) in `sesmotion-engine`.
 - [x] P1-T4 — Atomic transactions, rollback, snapshots, undo/redo, and `diff_trees` in `sesmotion-engine`.
 - [x] P1-T5 — `StructuredError` (code, path, message, hint) in `sesmotion-core` and `sesmotion-engine`.
+- [x] P1-T6 — Versioned JSON load/save and migration stub in `sesmotion-core`.
 
 ## In Progress
-- [ ] Phase 1 — Scene core and commands (next: P1-T6 JSON load and save with version field and migration stub)
+- [ ] Phase 1 — Scene core and commands (all tasks complete; awaiting human review)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] P1-T6 [S] JSON load and save with a version field and a migration stub.
+- [ ] Phase 2 — Static rendering (`P2-T1`: Layout: resolve units and anchors into pixel rectangles)
 
 ---
 
@@ -38,7 +39,7 @@ _Nothing yet._
 - [x] P1-T3 [M] Commands add, set, remove, move, group.
 - [x] P1-T4 [L] Transactions: atomic batches with rollback, snapshots, undo and redo, diff.
 - [x] P1-T5 [S] Structured errors with code, path, message and hint.
-- [ ] P1-T6 [S] JSON load and save with a version field and a migration stub.
+- [x] P1-T6 [S] JSON load and save with a version field and a migration stub.
 
 ### Phase 2: Static rendering (includes go or no-go spike)
 - [ ] P2-T1 [M] Layout: resolve units and anchors into pixel rectangles.

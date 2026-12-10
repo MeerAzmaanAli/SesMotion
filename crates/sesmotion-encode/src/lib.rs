@@ -1,8 +1,11 @@
 //! Frame sink trait, FFmpeg pipe encoder, PNG sequence, and GIF export for SesMotion.
 
+pub mod cache;
 pub mod ffmpeg;
 pub mod pipeline;
 pub mod sequences;
+
+pub use cache::{export_project_cached, scene_content_hash, FrameCache, SceneCacheKey};
 
 pub use ffmpeg::{check_ffmpeg, DoctorReport, FfmpegPipeSink};
 pub use pipeline::{

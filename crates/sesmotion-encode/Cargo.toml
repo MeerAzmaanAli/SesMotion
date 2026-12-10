@@ -9,6 +9,7 @@ license.workspace = true
 image.workspace = true
 indexmap.workspace = true
 rayon.workspace = true
+serde_json.workspace = true
 sesmotion-anim = { path = "../sesmotion-anim" }
 sesmotion-core = { path = "../sesmotion-core" }
 sesmotion-layout = { path = "../sesmotion-layout" }

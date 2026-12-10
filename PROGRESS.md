@@ -64,3 +64,9 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P7-T3 [M] Components title_card, lower_third, stat_card and callout as parameterized item groups.
 - [x] P7-T4 [S] Bundled font set with licence check.
 - [x] P7-T5 [S] Sample brand kit.
+
+## Phase 8: Effects polish
+- [x] P8-T1 [M] Masks and clipping.
+- [x] P8-T2 [S] Blend modes: multiply, screen, overlay.
+- [x] P8-T3 [M] Simple motion paths (line and bezier) and loops.
+- [x] P8-T4 [S] Tune glow and shadow quality against performance targets.

@@ -1,20 +1,18 @@
 # Active Context
 
 **Last updated:** 2026-12-10
-**Current phase:** Phase 7 — Style system and components (all tasks complete; awaiting human review)
-**Currently building:** Phase 7 complete (`P7-T1` through `P7-T5`)
+**Current phase:** Phase 8 — Effects polish (all tasks complete; awaiting human review)
+**Currently building:** Phase 8 complete (`P8-T1` through `P8-T4`)
 
 ## What the agent is working on
-Completed all Phase 7 tasks (`P7-T1` through `P7-T5`). Ready for human review of Phase 7 Definition of Done before starting Phase 8.
+Completed all Phase 8 tasks (`P8-T1` through `P8-T4`). Ready for human review of Phase 8 Definition of Done before starting Phase 9.
 
 ## Recent changes (last session)
-- `P7-T1`, `P7-T2`, `P7-T5`: Implemented `ThemeSpec` (palette, fonts, sizes, motion tokens), `default_dark`/`default_light`/`sample_brand` themes, and theme switching in [style.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/src/style.rs) and [session.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/src/session.rs).
-- `P7-T3`: Implemented parameterized components (`title_card`, `lower_third`, `stat_card`, `callout`) in [style.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/src/style.rs) and surfaced them in [spec.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/src/spec.rs).
-- `P7-T4`: Implemented `bundled_fonts()` and `verify_bundled_font_licences()` in [style.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/src/style.rs).
-- Verified with [style_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/tests/style_tests.rs) across `16:9` and `9:16` in both `default_dark` and `default_light`.
+- `P8-T1`, `P8-T2`, `P8-T4`: Implemented `ClipRect`, `MaskMode`, `apply_clip_rect`, `apply_alpha_mask`, `BlendMode` (`Normal`, `Multiply`, `Screen`, `Overlay`), `composite_with_blend`, and tuned `gaussian_kernel_1d` cap in [effects.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-render/src/effects.rs), with tests in [effects_polish_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-render/tests/effects_polish_tests.rs).
+- `P8-T3`: Implemented `MotionPath` (`Line`, `CubicBezier`), `LoopMode` (`Once`, `Loop`, `PingPong`), and `apply_loop` in [paths.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-anim/src/paths.rs), with tests in [paths_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-anim/tests/paths_tests.rs).
 
 ## Known issues / blockers
 - `tiny-skia`, `cosmic-text`, `resvg`, `clap`, and `proptest` are not in the offline Cargo cache (`crates.io` blocked by `SEC_E_UNTRUSTED_ROOT`).
 
 ## Next immediate task
-Human review of Phase 7, then start Phase 8 (`P8-T1`: Masks and clipping).
+Human review of Phase 8, then start Phase 9 (`P9-T1`: Macros: define, store and run a named parameterized command batch).

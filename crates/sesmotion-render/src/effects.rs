@@ -48,7 +48,7 @@ impl LayerEffects {
 /// Computes a normalized 1D Gaussian kernel for `radius` (length `2 * half + 1`).
 #[must_use]
 pub fn gaussian_kernel_1d(radius: f64) -> Vec<f64> {
-    let half = (radius.ceil() as usize).clamp(1, 64);
+    let half = (radius.ceil() as usize).clamp(1, 24);
     let sigma = (radius / 2.0).max(0.5);
     let two_sigma_sq = 2.0 * sigma * sigma;
     let mut kernel = Vec::with_capacity(half * 2 + 1);
@@ -247,5 +247,126 @@ pub fn blend_transition_frames(
         width: w,
         height: h,
         rgba: out,
+    }
+}
+
+/// Axis-aligned clipping rectangle in pixels (`P8-T1`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClipRect {
+    /// Left edge in pixels.
+    pub x: u32,
+    /// Top edge in pixels.
+    pub y: u32,
+    /// Width in pixels.
+    pub width: u32,
+    /// Height in pixels.
+    pub height: u32,
+}
+
+/// Alpha mask compositing mode (`P8-T1`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MaskMode {
+    /// Keep pixels where mask alpha is non-zero.
+    Alpha,
+    /// Keep pixels where mask alpha is zero (inverted).
+    InvertedAlpha,
+}
+
+/// Clips `layer` in-place to `clip`, zeroing pixels outside the rectangle (`P8-T1`).
+pub fn apply_clip_rect(layer: &mut FrameBuffer, clip: ClipRect) {
+    let x1 = clip.x.saturating_add(clip.width).min(layer.width);
+    let y1 = clip.y.saturating_add(clip.height).min(layer.height);
+    for py in 0..layer.height {
+        for px in 0..layer.width {
+            if px < clip.x || px >= x1 || py < clip.y || py >= y1 {
+                let idx = ((py * layer.width + px) * 4) as usize;
+                layer.rgba[idx] = 0;
+                layer.rgba[idx + 1] = 0;
+                layer.rgba[idx + 2] = 0;
+                layer.rgba[idx + 3] = 0;
+            }
+        }
+    }
+}
+
+/// Applies `mask`'s alpha channel to `layer` in-place (`P8-T1`).
+pub fn apply_alpha_mask(layer: &mut FrameBuffer, mask: &FrameBuffer, mode: MaskMode) {
+    let w = layer.width.min(mask.width);
+    let h = layer.height.min(mask.height);
+    for py in 0..h {
+        for px in 0..w {
+            let l_idx = ((py * layer.width + px) * 4) as usize;
+            let m_idx = ((py * mask.width + px) * 4) as usize;
+            let m_a = match mode {
+                MaskMode::Alpha => mask.rgba[m_idx + 3],
+                MaskMode::InvertedAlpha => 255 - mask.rgba[m_idx + 3],
+            };
+            let factor = u16::from(m_a);
+            layer.rgba[l_idx] = ((u16::from(layer.rgba[l_idx]) * factor) / 255) as u8;
+            layer.rgba[l_idx + 1] = ((u16::from(layer.rgba[l_idx + 1]) * factor) / 255) as u8;
+            layer.rgba[l_idx + 2] = ((u16::from(layer.rgba[l_idx + 2]) * factor) / 255) as u8;
+            layer.rgba[l_idx + 3] = ((u16::from(layer.rgba[l_idx + 3]) * factor) / 255) as u8;
+        }
+    }
+}
+
+/// Layer blend mode (`P8-T2`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BlendMode {
+    /// Standard Porter-Duff `over`.
+    #[default]
+    Normal,
+    /// Multiply (`fg * bg`).
+    Multiply,
+    /// Screen (`1 - (1 - fg) * (1 - bg)`).
+    Screen,
+    /// Overlay (multiply on darks, screen on lights).
+    Overlay,
+}
+
+#[inline]
+fn blend_channel(fg: u8, bg: u8, mode: BlendMode) -> u8 {
+    let f = f64::from(fg) / 255.0;
+    let b = f64::from(bg) / 255.0;
+    let out = match mode {
+        BlendMode::Normal => f,
+        BlendMode::Multiply => f * b,
+        BlendMode::Screen => 1.0 - (1.0 - f) * (1.0 - b),
+        BlendMode::Overlay => {
+            if b < 0.5 {
+                2.0 * f * b
+            } else {
+                1.0 - 2.0 * (1.0 - f) * (1.0 - b)
+            }
+        }
+    };
+    (out.clamp(0.0, 1.0) * 255.0).round() as u8
+}
+
+/// Composites `src` over `dst` using `mode` (`P8-T2`).
+pub fn composite_with_blend(dst: &mut FrameBuffer, src: &FrameBuffer, mode: BlendMode) {
+    if mode == BlendMode::Normal {
+        composite_rgba_over(&mut dst.rgba, dst.width, dst.height, &src.rgba, 0, 0);
+        return;
+    }
+    let w = dst.width.min(src.width);
+    let h = dst.height.min(src.height);
+    for py in 0..h {
+        for px in 0..w {
+            let d_idx = ((py * dst.width + px) * 4) as usize;
+            let s_idx = ((py * src.width + px) * 4) as usize;
+            let sa = f64::from(src.rgba[s_idx + 3]) / 255.0;
+            if sa <= 0.0 {
+                continue;
+            }
+            for c in 0..3 {
+                let blended = blend_channel(src.rgba[s_idx + c], dst.rgba[d_idx + c], mode);
+                let out = f64::from(blended) * sa + f64::from(dst.rgba[d_idx + c]) * (1.0 - sa);
+                dst.rgba[d_idx + c] = out.round().clamp(0.0, 255.0) as u8;
+            }
+            let da = f64::from(dst.rgba[d_idx + 3]) / 255.0;
+            let out_a = (sa + da * (1.0 - sa)).clamp(0.0, 1.0);
+            dst.rgba[d_idx + 3] = (out_a * 255.0).round() as u8;
+        }
     }
 }

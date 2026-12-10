@@ -36,13 +36,13 @@
 - [x] P4-T5 — `QualityPreset` (`Draft`/`Final`) and `PlatformPreset` (`Reels`/`YouTube`/`Square`/`InstagramFeed`).
 
 ## In Progress
-- [ ] Phase 7 — Style system and components (all tasks complete; awaiting human review)
+- [ ] Phase 8 — Effects polish (all tasks complete; awaiting human review)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] Phase 8 — Effects polish (`P8-T1`: Masks and clipping)
+- [ ] Phase 9 — Extension system (`P9-T1`: Macros: define, store and run a named parameterized command batch)
 
 ---
 
@@ -112,10 +112,10 @@ _Nothing yet._
 - [x] P7-T5 [S] Sample brand kit.
 
 ### Phase 8: Effects polish
-- [ ] P8-T1 [M] Masks and clipping.
-- [ ] P8-T2 [S] Blend modes: multiply, screen, overlay.
-- [ ] P8-T3 [M] Simple motion paths (line and bezier) and loops.
-- [ ] P8-T4 [S] Tune glow and shadow quality against performance targets.
+- [x] P8-T1 [M] Masks and clipping.
+- [x] P8-T2 [S] Blend modes: multiply, screen, overlay.
+- [x] P8-T3 [M] Simple motion paths (line and bezier) and loops.
+- [x] P8-T4 [S] Tune glow and shadow quality against performance targets.
 
 ### Phase 9: Extension system
 - [ ] P9-T1 [M] Macros: define, store and run a named parameterized command batch; rebuild the four components as macros.

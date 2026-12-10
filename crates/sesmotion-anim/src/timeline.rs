@@ -1,7 +1,7 @@
 //! Multi-scene timeline resolution and transitions (`cut`, `fade`, `slide`).
 
 use crate::easing::Easing;
-use crate::eval::{evaluate, EvaluatedScene};
+use crate::eval::{evaluate_with_markers, EvaluatedScene};
 use crate::keyframes::AnimError;
 use crate::time::{seconds_to_frames, TimeError};
 use sesmotion_core::{ItemRegistry, Project, TransitionKind};
@@ -59,6 +59,7 @@ pub fn evaluate_project(
     }
 
     let mut cursor = 0_u64;
+    let mut time_offset_s = 0.0_f64;
     for (idx, scene) in project.scenes.iter().enumerate() {
         let scene_frames = seconds_to_frames(scene.duration, fps)?;
         let scene_end = cursor.saturating_add(scene_frames);
@@ -77,10 +78,26 @@ pub fn evaluate_project(
                         let raw_p = (((local_frame - trans_start) as f64) + subframe)
                             / (trans_frames as f64);
                         let progress = Easing::OutCubic.sample(raw_p.clamp(0.0, 1.0));
-                        let from = evaluate(scene, fps, registry, local_frame, subframe)?;
+                        let from = evaluate_with_markers(
+                            scene,
+                            fps,
+                            registry,
+                            local_frame,
+                            subframe,
+                            &project.markers,
+                            time_offset_s,
+                        )?;
                         let to_local = local_frame - trans_start;
-                        let to =
-                            evaluate(&project.scenes[idx + 1], fps, registry, to_local, subframe)?;
+                        let next_offset = time_offset_s + scene.duration;
+                        let to = evaluate_with_markers(
+                            &project.scenes[idx + 1],
+                            fps,
+                            registry,
+                            to_local,
+                            subframe,
+                            &project.markers,
+                            next_offset,
+                        )?;
                         return Ok(TimelineSample::Transition {
                             kind: trans.kind,
                             from: Box::new(from),
@@ -91,10 +108,19 @@ pub fn evaluate_project(
                 }
             }
 
-            let eval = evaluate(scene, fps, registry, local_frame, subframe)?;
+            let eval = evaluate_with_markers(
+                scene,
+                fps,
+                registry,
+                local_frame,
+                subframe,
+                &project.markers,
+                time_offset_s,
+            )?;
             return Ok(TimelineSample::Single(Box::new(eval)));
         }
         cursor = scene_end;
+        time_offset_s += scene.duration;
     }
 
     unreachable!("last scene branch always returns")

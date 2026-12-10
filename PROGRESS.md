@@ -87,3 +87,10 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P10-T3 [S] Fuzz the JSON loader.
 - [x] P10-T4 [M] Example gallery and documentation.
 - [x] P10-T5 [M] Release builds for three operating systems and a v0.1 tag.
+
+## Phase 11: Audio and kinetic typography
+- [x] P11-T1 [M] Audio tracks in the project model: clips with start, offset, volume and fades; mixdown and mux through FFmpeg.
+- [x] P11-T2 [M] Beat markers computed from a music file, plus manual markers; items can start at a marker.
+- [x] P11-T3 [L] Word timing: import word timestamps from an SRT or JSON file and drive caption items from them.
+- [x] P11-T4 [M] Kinetic text presets driven by markers: pop on beat, word-by-word highlight, scale on stress.
+- [x] P11-T5 [S] Ducking: lower the music under a voiceover.

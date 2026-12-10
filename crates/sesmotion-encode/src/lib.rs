@@ -1,11 +1,16 @@
 //! Frame sink trait, FFmpeg pipe encoder, PNG sequence, and GIF export for SesMotion.
 
+pub mod audio;
 pub mod cache;
 pub mod ffmpeg;
 pub mod pipeline;
 pub mod presets;
 pub mod sequences;
 
+pub use audio::{
+    compute_beat_markers_from_wav, detect_beat_markers, mix_audio_tracks, mux_audio_into_mp4,
+    read_wav_mono, write_wav_mono, DEFAULT_SAMPLE_RATE,
+};
 pub use cache::{export_project_cached, scene_content_hash, FrameCache, SceneCacheKey};
 pub use ffmpeg::{check_ffmpeg, DoctorReport, FfmpegPipeSink};
 pub use pipeline::{

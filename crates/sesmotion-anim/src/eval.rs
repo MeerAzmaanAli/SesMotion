@@ -6,8 +6,8 @@ use crate::time::{seconds_to_frames, FrameRange, TimeError};
 use indexmap::IndexMap;
 use serde_json::{json, Value};
 use sesmotion_core::{
-    Anchor, Animation, Color, Item, ItemRegistry, PropError, PropValue, Scene, SceneTree,
-    TimingOffset, Unit,
+    Anchor, Animation, Color, Item, ItemRegistry, MarkerStub, PropError, PropValue, Scene,
+    SceneTree, TimingOffset, Unit,
 };
 
 /// Result of evaluating a [`Scene`] at a specific `(frame, subframe)`.
@@ -37,6 +37,23 @@ pub fn evaluate(
     frame: u64,
     subframe: f64,
 ) -> Result<EvaluatedScene, AnimError> {
+    evaluate_with_markers(scene, fps, registry, frame, subframe, &[], 0.0)
+}
+
+/// Purely evaluates `scene` at `(frame, subframe)` with timeline `markers` and `scene_offset_s`.
+///
+/// # Errors
+/// Returns [`AnimError`] on invalid `fps`/`subframe`, out-of-scene animation timing,
+/// invalid properties, or unknown presets/easings.
+pub fn evaluate_with_markers(
+    scene: &Scene,
+    fps: u32,
+    registry: &ItemRegistry,
+    frame: u64,
+    subframe: f64,
+    markers: &[MarkerStub],
+    scene_offset_s: f64,
+) -> Result<EvaluatedScene, AnimError> {
     if fps == 0 {
         return Err(AnimError::Time(TimeError::InvalidFps(fps)));
     }
@@ -53,6 +70,8 @@ pub fn evaluate(
         frame,
         subframe,
         0.0,
+        markers,
+        scene_offset_s,
         &mut props_by_id,
     )?;
 
@@ -81,6 +100,8 @@ fn evaluate_items_slice(
     frame: u64,
     subframe: f64,
     stagger_step_s: f64,
+    markers: &[MarkerStub],
+    scene_offset_s: f64,
     props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
 ) -> Result<Vec<Item>, AnimError> {
     let mut evaluated_items = Vec::with_capacity(items.len());
@@ -99,6 +120,8 @@ fn evaluate_items_slice(
             extra_offset_s,
             prev_start_s,
             prev_end_s,
+            markers,
+            scene_offset_s,
             props_by_id,
         )?;
         prev_start_s = next_start;
@@ -120,6 +143,8 @@ fn evaluate_item_recursive(
     extra_offset_s: f64,
     initial_prev_start_s: f64,
     initial_prev_end_s: f64,
+    markers: &[MarkerStub],
+    scene_offset_s: f64,
     props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
 ) -> Result<(Item, f64, f64), AnimError> {
     let mut resolved = registry.resolve_props(item.item_type, &item.props)?;
@@ -136,7 +161,8 @@ fn evaluate_item_recursive(
                 child_stagger_s = stagger;
             }
         }
-        let (base_start_s, dur_s) = resolve_anim_timing(anim, prev_start_s, prev_end_s)?;
+        let (base_start_s, dur_s) =
+            resolve_anim_timing(anim, prev_start_s, prev_end_s, markers, scene_offset_s)?;
         let start_s = base_start_s + extra_offset_s;
         let end_s = start_s + dur_s;
         if end_s > scene_duration + 1e-9 || start_s < -1e-9 {
@@ -183,6 +209,8 @@ fn evaluate_item_recursive(
         frame,
         subframe,
         child_stagger_s,
+        markers,
+        scene_offset_s,
         props_by_id,
     )?;
 
@@ -205,6 +233,8 @@ fn resolve_anim_timing(
     anim: &Animation,
     prev_start_s: f64,
     prev_end_s: f64,
+    markers: &[MarkerStub],
+    scene_offset_s: f64,
 ) -> Result<(f64, f64), AnimError> {
     let dur_s = anim.dur.unwrap_or(0.5);
     if !dur_s.is_finite() || dur_s < 0.0 {
@@ -215,11 +245,23 @@ fn resolve_anim_timing(
     let start_s = match &anim.at {
         None => 0.0,
         Some(TimingOffset::Seconds(s)) => *s,
-        Some(TimingOffset::Relative(kw)) => match kw.trim() {
-            "after_previous" => prev_end_s,
-            "with_previous" => prev_start_s,
-            _ => 0.0,
-        },
+        Some(TimingOffset::Relative(kw)) => {
+            let trimmed = kw.trim();
+            match trimmed {
+                "after_previous" => prev_end_s,
+                "with_previous" => prev_start_s,
+                other => {
+                    if let Some(marker_name) = other.strip_prefix('@') {
+                        markers
+                            .iter()
+                            .find(|m| m.name == marker_name)
+                            .map_or(0.0, |m| (m.at - scene_offset_s).max(0.0))
+                    } else {
+                        0.0
+                    }
+                }
+            }
+        }
     };
     if !start_s.is_finite() || start_s < 0.0 {
         return Err(AnimError::Time(TimeError::NegativeOrNonFiniteSeconds(

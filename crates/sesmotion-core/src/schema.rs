@@ -236,21 +236,74 @@ pub struct Keyframe {
     pub ease: Option<String>,
 }
 
-/// Reserved stub for post-v1 audio tracks (Phase 11).
+fn default_one() -> f64 {
+    1.0
+}
+
+/// An audio clip placed on an [`AudioTrackStub`] (`P11-T1`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct AudioClip {
+    /// Path to the source audio file (e.g. `.wav`).
+    pub src: String,
+    /// Timeline start time in seconds.
+    #[serde(default)]
+    pub start: f64,
+    /// Source file offset in seconds.
+    #[serde(default)]
+    pub offset: f64,
+    /// Optional clip duration in seconds (defaults to full source length).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dur: Option<f64>,
+    /// Linear clip gain (`1.0` = 0 dB).
+    #[serde(default = "default_one")]
+    pub volume: f64,
+    /// Fade-in duration in seconds.
+    #[serde(default)]
+    pub fade_in: f64,
+    /// Fade-out duration in seconds.
+    #[serde(default)]
+    pub fade_out: f64,
+}
+
+/// Audio track in a [`Project`] (`P11-T1`, `P11-T5`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct AudioTrackStub {
     /// Audio track identifier.
     pub id: String,
+    /// Optional track role (e.g., `"music"`, `"voiceover"`, `"sfx"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
+    /// Linear track volume (`1.0` = 0 dB).
+    #[serde(default = "default_one")]
+    pub volume: f64,
+    /// Optional track ID or role under which this track ducks (`P11-T5`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duck_under: Option<String>,
+    /// Ducking attenuation in dB (defaults to `-12.0` dB when `duck_under` is set).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duck_db: Option<f64>,
+    /// Ordered audio clips on this track.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub clips: Vec<AudioClip>,
 }
 
-/// Reserved stub for post-v1 timeline markers (Phase 11).
+/// Alias for [`AudioTrackStub`].
+pub type AudioTrack = AudioTrackStub;
+
+/// Timeline marker (`beat`, `manual`, or `word`) (`P11-T2`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct MarkerStub {
-    /// Marker name.
+    /// Marker name (referenced via `at: "@<name>"`).
     pub name: String,
     /// Time in seconds.
     pub at: f64,
+    /// Optional marker kind (`"beat"`, `"manual"`, `"word"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
 }
+
+/// Alias for [`MarkerStub`].
+pub type Marker = MarkerStub;
 
 /// Reserved stub for post-v1 per-scene camera (Phase 13).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

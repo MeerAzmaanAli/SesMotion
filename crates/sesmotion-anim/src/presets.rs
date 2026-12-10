@@ -22,6 +22,9 @@ pub const PRESET_NAMES: [&str; 10] = [
     "bounce",
 ];
 
+/// Kinetic marker-driven text presets (`P11-T4`).
+pub const KINETIC_PRESET_NAMES: [&str; 3] = ["pop_on_beat", "word_highlight", "scale_on_stress"];
+
 /// Applies a named animation preset at eased progress `t` (`0.0..=1.0`).
 ///
 /// # Errors
@@ -111,6 +114,57 @@ pub fn apply_preset(
             let full = get_text(resolved, "text");
             let out = reveal_count_up(&full, t);
             set_prop(resolved, raw, "text", PropValue::Text(out));
+        }
+        "pop_on_beat" => {
+            let base_scale = get_number(resolved, "scale", 1.0);
+            let pulse = 1.0 + 0.28 * (1.0 - t) * (t * PI).sin();
+            set_prop(
+                resolved,
+                raw,
+                "scale",
+                PropValue::Number(base_scale * pulse),
+            );
+            let base_op = get_number(resolved, "opacity", 1.0);
+            set_prop(
+                resolved,
+                raw,
+                "opacity",
+                PropValue::Number((base_op * t * 3.0).min(base_op)),
+            );
+        }
+        "word_highlight" => {
+            let base_scale = get_number(resolved, "scale", 1.0);
+            let pulse = 1.0 + 0.12 * (t * PI).sin();
+            set_prop(
+                resolved,
+                raw,
+                "scale",
+                PropValue::Number(base_scale * pulse),
+            );
+            let base_op = get_number(resolved, "opacity", 1.0);
+            set_prop(
+                resolved,
+                raw,
+                "opacity",
+                PropValue::Number(if t <= 0.0 || t >= 1.0 { 0.0 } else { base_op }),
+            );
+        }
+        "scale_on_stress" => {
+            let base_scale = get_number(resolved, "scale", 1.0);
+            let pulse = 1.0 + 0.35 * (t * PI).sin();
+            set_prop(
+                resolved,
+                raw,
+                "scale",
+                PropValue::Number(base_scale * pulse),
+            );
+            let base_op = get_number(resolved, "opacity", 1.0);
+            set_prop(
+                resolved,
+                raw,
+                "opacity",
+                PropValue::Number(if t <= 0.0 || t >= 1.0 { 0.0 } else { base_op }),
+            );
         }
         _ => return Err(AnimError::UnknownPreset(name.to_owned())),
     }

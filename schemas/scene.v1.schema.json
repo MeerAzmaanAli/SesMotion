@@ -217,16 +217,102 @@
         }
       ]
     },
+    "AudioClip": {
+      "description": "An audio clip placed on an [`AudioTrackStub`] (`P11-T1`).",
+      "type": "object",
+      "required": [
+        "src"
+      ],
+      "properties": {
+        "dur": {
+          "description": "Optional clip duration in seconds (defaults to full source length).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "fade_in": {
+          "description": "Fade-in duration in seconds.",
+          "default": 0.0,
+          "type": "number",
+          "format": "double"
+        },
+        "fade_out": {
+          "description": "Fade-out duration in seconds.",
+          "default": 0.0,
+          "type": "number",
+          "format": "double"
+        },
+        "offset": {
+          "description": "Source file offset in seconds.",
+          "default": 0.0,
+          "type": "number",
+          "format": "double"
+        },
+        "src": {
+          "description": "Path to the source audio file (e.g. `.wav`).",
+          "type": "string"
+        },
+        "start": {
+          "description": "Timeline start time in seconds.",
+          "default": 0.0,
+          "type": "number",
+          "format": "double"
+        },
+        "volume": {
+          "description": "Linear clip gain (`1.0` = 0 dB).",
+          "default": 1.0,
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
     "AudioTrackStub": {
-      "description": "Reserved stub for post-v1 audio tracks (Phase 11).",
+      "description": "Audio track in a [`Project`] (`P11-T1`, `P11-T5`).",
       "type": "object",
       "required": [
         "id"
       ],
       "properties": {
+        "clips": {
+          "description": "Ordered audio clips on this track.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AudioClip"
+          }
+        },
+        "duck_db": {
+          "description": "Ducking attenuation in dB (defaults to `-12.0` dB when `duck_under` is set).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "duck_under": {
+          "description": "Optional track ID or role under which this track ducks (`P11-T5`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "id": {
           "description": "Audio track identifier.",
           "type": "string"
+        },
+        "role": {
+          "description": "Optional track role (e.g., `\"music\"`, `\"voiceover\"`, `\"sfx\"`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "volume": {
+          "description": "Linear track volume (`1.0` = 0 dB).",
+          "default": 1.0,
+          "type": "number",
+          "format": "double"
         }
       }
     },
@@ -450,7 +536,7 @@
       }
     },
     "MarkerStub": {
-      "description": "Reserved stub for post-v1 timeline markers (Phase 11).",
+      "description": "Timeline marker (`beat`, `manual`, or `word`) (`P11-T2`).",
       "type": "object",
       "required": [
         "at",
@@ -462,8 +548,15 @@
           "type": "number",
           "format": "double"
         },
+        "kind": {
+          "description": "Optional marker kind (`\"beat\"`, `\"manual\"`, `\"word\"`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "name": {
-          "description": "Marker name.",
+          "description": "Marker name (referenced via `at: \"@<name>\"`).",
           "type": "string"
         }
       }

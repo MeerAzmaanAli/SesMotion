@@ -13,8 +13,9 @@ use sesmotion_core::{
     ItemRegistry, Project, Scene, SceneTree, StructuredError, SCHEMA_VERSION_V1,
 };
 use sesmotion_encode::{
-    check_ffmpeg, export_project_cached, DoctorReport, ExportStats, FfmpegPipeSink, FrameCache,
-    GifSink, PngSequenceSink, QualityPreset,
+    check_ffmpeg, export_project_cached, mix_audio_tracks, mux_audio_into_mp4, write_wav_mono,
+    DoctorReport, ExportStats, FfmpegPipeSink, FrameCache, GifSink, PngSequenceSink, QualityPreset,
+    DEFAULT_SAMPLE_RATE,
 };
 use sesmotion_render::{Rgba8, SoftwareRenderer};
 use sesmotion_script::{
@@ -699,8 +700,18 @@ impl Session {
 
         let res = match format {
             ExportFormat::Mp4 => {
+                let has_audio = self
+                    .project
+                    .audio_tracks
+                    .iter()
+                    .any(|t| !t.clips.is_empty());
+                let video_target = if has_audio {
+                    output_path.with_extension("video_tmp.mp4")
+                } else {
+                    output_path.to_path_buf()
+                };
                 let mut sink = FfmpegPipeSink::spawn(
-                    output_path,
+                    &video_target,
                     w,
                     h,
                     self.project.canvas.fps,
@@ -715,7 +726,7 @@ impl Session {
                         "Run `sesmotion doctor` to verify FFmpeg is installed.",
                     )
                 })?;
-                export_project_cached(
+                let stats = export_project_cached(
                     &self.project,
                     &self.registry,
                     &SoftwareRenderer,
@@ -724,7 +735,48 @@ impl Session {
                     &mut self.cache,
                     settings.resolution_scale,
                     None,
-                )
+                );
+                if has_audio {
+                    if let Ok(ref _s) = stats {
+                        let total_dur: f64 = self.project.scenes.iter().map(|s| s.duration).sum();
+                        let samples = mix_audio_tracks(
+                            &self.project.audio_tracks,
+                            total_dur,
+                            DEFAULT_SAMPLE_RATE,
+                        )
+                        .map_err(|e| {
+                            StructuredError::new(
+                                "E_EXPORT_FAILED",
+                                output_path.display().to_string(),
+                                e.to_string(),
+                                "Check audio clip paths and WAV format.",
+                            )
+                        })?;
+                        let wav_tmp = output_path.with_extension("mix_tmp.wav");
+                        write_wav_mono(&wav_tmp, DEFAULT_SAMPLE_RATE, &samples).map_err(|e| {
+                            StructuredError::new(
+                                "E_EXPORT_FAILED",
+                                wav_tmp.display().to_string(),
+                                e.to_string(),
+                                "Check temporary WAV write permissions.",
+                            )
+                        })?;
+                        let mux_res = mux_audio_into_mp4(&video_target, &wav_tmp, output_path);
+                        let _ = std::fs::remove_file(&video_target);
+                        let _ = std::fs::remove_file(&wav_tmp);
+                        mux_res.map_err(|e| {
+                            StructuredError::new(
+                                "E_EXPORT_FAILED",
+                                output_path.display().to_string(),
+                                e.to_string(),
+                                "Verify FFmpeg supports AAC audio muxing.",
+                            )
+                        })?;
+                    } else {
+                        let _ = std::fs::remove_file(&video_target);
+                    }
+                }
+                stats
             }
             ExportFormat::PngSequence => {
                 let mut sink = PngSequenceSink::new(output_path.to_path_buf());

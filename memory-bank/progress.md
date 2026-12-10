@@ -7,15 +7,16 @@
 - [x] P0-T2 — CI on Linux, macOS and Windows: fmt, clippy, test.
 - [x] P0-T3 — Root source-of-truth docs (`AGENTS.md`, `NAMING.md`, `DECISIONS.md`, `PROGRESS.md`).
 - [x] P0-T4 — Scene schema v1 (`sesmotion-core`), JSON Schema snapshot (`schemas/scene.v1.schema.json`), and round-trip tests.
+- [x] P1-T1 — Arena-backed `SceneTree` with parent/child links, z-order, and unique ID enforcement.
 
 ## In Progress
-- [ ] Phase 0 — Foundations (all tasks complete; awaiting human review & remote CI run)
+- [ ] Phase 1 — Scene core and commands (next: P1-T2 Property model & item type registry)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] Phase 1 — Scene core and commands (`P1-T1`: Item arena tree with parent and child links, z-order, unique id enforcement)
+- [ ] P1-T2 [M] Property model per item type: typed props, defaults, parsing of units, colors and anchors, built on an item type registry. The schema reserves z, pivot, camera, audio tracks and markers.
 
 ---
 
@@ -28,7 +29,7 @@ _Nothing yet._
 - [x] P0-T4 [M] Scene schema v1 as Rust types with serde and generated JSON Schema; round-trip test.
 
 ### Phase 1: Scene core and commands
-- [ ] P1-T1 [M] Item arena tree with parent and child links, z-order, unique id enforcement.
+- [x] P1-T1 [M] Item arena tree with parent and child links, z-order, unique id enforcement.
 - [ ] P1-T2 [M] Property model per item type: typed props, defaults, parsing of units, colors and anchors, built on an item type registry. The schema reserves z, pivot, camera, audio tracks and markers.
 - [ ] P1-T3 [M] Commands add, set, remove, move, group.
 - [ ] P1-T4 [L] Transactions: atomic batches with rollback, snapshots, undo and redo, diff.

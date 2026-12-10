@@ -466,6 +466,46 @@ fn common_transform_props() -> Vec<PropSpec> {
             kind: PropKind::Number,
             default: PropValue::Number(1.0),
         },
+        PropSpec {
+            name: "blur",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "shadow_blur",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "shadow_x",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "shadow_y",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "shadow_color",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 160,
+            }),
+        },
+        PropSpec {
+            name: "glow_blur",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "glow_color",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Token("accent".to_owned())),
+        },
     ]
 }
 

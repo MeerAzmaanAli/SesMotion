@@ -1,6 +1,7 @@
 //! Lightweight SVG subset parser lowering basic SVG shapes into [`DrawOp`]s.
 
 use crate::display_list::{DrawOp, DrawShape, Paint, Rgba8, Stroke};
+use crate::effects::LayerEffects;
 use crate::renderer::RenderError;
 use sesmotion_core::Color;
 use sesmotion_layout::{RectPx, Transform2D};
@@ -59,6 +60,7 @@ pub fn parse_svg_to_ops(
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
                 transform,
+                effects: LayerEffects::default(),
                 shape: DrawShape::Rect {
                     rect: RectPx {
                         x: target.x + (x - vb_x) * sx,
@@ -80,6 +82,7 @@ pub fn parse_svg_to_ops(
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
                 transform,
+                effects: LayerEffects::default(),
                 shape: DrawShape::Ellipse {
                     rect: RectPx {
                         x: target.x + (cx - r - vb_x) * sx,
@@ -101,6 +104,7 @@ pub fn parse_svg_to_ops(
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
                 transform,
+                effects: LayerEffects::default(),
                 shape: DrawShape::Ellipse {
                     rect: RectPx {
                         x: target.x + (cx - rx - vb_x) * sx,
@@ -124,6 +128,7 @@ pub fn parse_svg_to_ops(
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
                 transform,
+                effects: LayerEffects::default(),
                 shape: DrawShape::Line {
                     x1: target.x + (x1 - vb_x) * sx,
                     y1: target.y + (y1 - vb_y) * sy,

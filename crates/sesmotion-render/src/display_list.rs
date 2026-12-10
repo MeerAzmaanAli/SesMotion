@@ -1,5 +1,6 @@
 //! Flat display list of draw operations built from a resolved scene tree.
 
+use crate::effects::{GlowSpec, LayerEffects, ShadowSpec};
 use crate::renderer::RenderError;
 use crate::svg::parse_svg_to_ops;
 use indexmap::IndexMap;
@@ -226,6 +227,8 @@ pub struct DrawOp {
     pub transform: Transform2D,
     /// Primitive shape to draw.
     pub shape: DrawShape,
+    /// Optional offscreen layer effects (shadow, blur, glow).
+    pub effects: LayerEffects,
 }
 
 /// Flat, ordered list of draw operations for one frame.
@@ -265,6 +268,7 @@ pub fn build_display_list(
         };
         let props = registry.resolve_props(node.item_type, &node.props)?;
 
+        let effects = resolve_effects(&props, theme);
         match node.item_type {
             ItemType::Rect => {
                 let fill = resolve_color(&props, "fill", theme).map(Paint::Solid);
@@ -273,6 +277,7 @@ pub fn build_display_list(
                 ops.push(DrawOp {
                     item_id: node.id.clone(),
                     transform: lbox.transform,
+                    effects,
                     shape: DrawShape::Rect {
                         rect: lbox.rect,
                         corner_radius,
@@ -287,6 +292,7 @@ pub fn build_display_list(
                 ops.push(DrawOp {
                     item_id: node.id.clone(),
                     transform: lbox.transform,
+                    effects,
                     shape: DrawShape::Ellipse {
                         rect: lbox.rect,
                         fill,
@@ -308,6 +314,7 @@ pub fn build_display_list(
                 ops.push(DrawOp {
                     item_id: node.id.clone(),
                     transform: lbox.transform,
+                    effects,
                     shape: DrawShape::Line {
                         x1: lbox.transform.x,
                         y1: lbox.transform.y,
@@ -359,6 +366,7 @@ pub fn build_display_list(
                 ops.push(DrawOp {
                     item_id: node.id.clone(),
                     transform: lbox.transform,
+                    effects,
                     shape: DrawShape::Text {
                         rect: lbox.rect,
                         layout,
@@ -376,6 +384,7 @@ pub fn build_display_list(
                         ops.push(DrawOp {
                             item_id: node.id.clone(),
                             transform: lbox.transform,
+                            effects,
                             shape: DrawShape::Image {
                                 rect: lbox.rect,
                                 image,
@@ -411,6 +420,42 @@ pub fn build_display_list(
         background,
         ops,
     })
+}
+
+fn resolve_effects(
+    props: &IndexMap<String, PropValue>,
+    theme: &IndexMap<String, Rgba8>,
+) -> LayerEffects {
+    let blur_radius = get_number(props, "blur", 0.0).max(0.0);
+    let shadow_blur = get_number(props, "shadow_blur", 0.0).max(0.0);
+    let shadow_x = get_number(props, "shadow_x", 0.0);
+    let shadow_y = get_number(props, "shadow_y", 0.0);
+    let shadow = if shadow_blur > 0.0 || shadow_x != 0.0 || shadow_y != 0.0 {
+        resolve_color(props, "shadow_color", theme).map(|color| ShadowSpec {
+            offset_x: shadow_x,
+            offset_y: shadow_y,
+            blur: shadow_blur,
+            color,
+        })
+    } else {
+        None
+    };
+
+    let glow_blur = get_number(props, "glow_blur", 0.0).max(0.0);
+    let glow = if glow_blur > 0.0 {
+        resolve_color(props, "glow_color", theme).map(|color| GlowSpec {
+            blur: glow_blur,
+            color,
+        })
+    } else {
+        None
+    };
+
+    LayerEffects {
+        blur_radius,
+        shadow,
+        glow,
+    }
 }
 
 fn resolve_color(

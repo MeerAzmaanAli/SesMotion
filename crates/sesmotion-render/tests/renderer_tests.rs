@@ -2,8 +2,8 @@
 
 use sesmotion_layout::{RectPx, Transform2D};
 use sesmotion_render::{
-    DisplayList, DrawOp, DrawShape, GradientStop, LinearGradient, Paint, Renderer, Rgba8,
-    SoftwareRenderer, Stroke,
+    DisplayList, DrawOp, DrawShape, GradientStop, LayerEffects, LinearGradient, Paint, Renderer,
+    Rgba8, SoftwareRenderer, Stroke,
 };
 
 fn default_transform(x: f64, y: f64) -> Transform2D {
@@ -27,6 +27,7 @@ fn renders_rect_rounded_rect_ellipse_line_and_is_deterministic(
             DrawOp {
                 item_id: "grad_rect".to_owned(),
                 transform: default_transform(35.0, 35.0),
+                effects: LayerEffects::default(),
                 shape: DrawShape::Rect {
                     rect: RectPx {
                         x: 10.0,
@@ -73,6 +74,7 @@ fn renders_rect_rounded_rect_ellipse_line_and_is_deterministic(
                     scale: 1.0,
                     opacity: 0.5,
                 },
+                effects: LayerEffects::default(),
                 shape: DrawShape::Ellipse {
                     rect: RectPx {
                         x: 65.0,
@@ -92,6 +94,7 @@ fn renders_rect_rounded_rect_ellipse_line_and_is_deterministic(
             DrawOp {
                 item_id: "diag_line".to_owned(),
                 transform: default_transform(10.0, 100.0),
+                effects: LayerEffects::default(),
                 shape: DrawShape::Line {
                     x1: 10.0,
                     y1: 100.0,

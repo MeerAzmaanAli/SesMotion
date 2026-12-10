@@ -3,8 +3,8 @@
 use image::{ImageBuffer, Rgba};
 use sesmotion_layout::{RectPx, Transform2D};
 use sesmotion_render::{
-    decode_image_bytes, parse_svg_to_ops, DisplayList, DrawOp, DrawShape, ImageFit, Renderer,
-    Rgba8, SoftwareRenderer,
+    decode_image_bytes, parse_svg_to_ops, DisplayList, DrawOp, DrawShape, ImageFit, LayerEffects,
+    Renderer, Rgba8, SoftwareRenderer,
 };
 use std::io::Cursor;
 
@@ -44,6 +44,7 @@ fn decodes_and_renders_png_image() -> Result<(), Box<dyn std::error::Error>> {
                 image: decoded,
                 fit: ImageFit::Contain,
             },
+            effects: LayerEffects::default(),
         }],
     };
 

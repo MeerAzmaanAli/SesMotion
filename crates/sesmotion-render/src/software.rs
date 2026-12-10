@@ -4,6 +4,7 @@ use crate::bitmap_font::glyph_5x7;
 use crate::display_list::{
     DisplayList, DrawOp, DrawShape, ImageData, ImageFit, LinearGradient, Paint, Rgba8, Stroke,
 };
+use crate::effects::{composite_rgba_over, gaussian_blur_rgba, tint_alpha_mask};
 use crate::renderer::{FrameBuffer, RenderError, Renderer};
 use sesmotion_layout::{RectPx, TextLayout, Transform2D};
 
@@ -56,6 +57,41 @@ fn rasterize_op(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {
     if op.transform.opacity <= 0.0 || op.transform.scale <= 0.0 {
         return;
     }
+    if op.effects.is_empty() {
+        rasterize_op_direct(op, canvas_w, canvas_h, rgba);
+        return;
+    }
+
+    let mut offscreen = vec![0_u8; rgba.len()];
+    rasterize_op_direct(op, canvas_w, canvas_h, &mut offscreen);
+
+    if let Some(shadow) = op.effects.shadow {
+        let mut sh = tint_alpha_mask(&offscreen, shadow.color);
+        gaussian_blur_rgba(&mut sh, canvas_w, canvas_h, shadow.blur);
+        composite_rgba_over(
+            rgba,
+            canvas_w,
+            canvas_h,
+            &sh,
+            shadow.offset_x.round() as i32,
+            shadow.offset_y.round() as i32,
+        );
+    }
+
+    if let Some(glow) = op.effects.glow {
+        let mut gl = tint_alpha_mask(&offscreen, glow.color);
+        gaussian_blur_rgba(&mut gl, canvas_w, canvas_h, glow.blur);
+        composite_rgba_over(rgba, canvas_w, canvas_h, &gl, 0, 0);
+    }
+
+    if op.effects.blur_radius > 0.0 {
+        gaussian_blur_rgba(&mut offscreen, canvas_w, canvas_h, op.effects.blur_radius);
+    }
+
+    composite_rgba_over(rgba, canvas_w, canvas_h, &offscreen, 0, 0);
+}
+
+fn rasterize_op_direct(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {
     match &op.shape {
         DrawShape::Rect {
             rect,

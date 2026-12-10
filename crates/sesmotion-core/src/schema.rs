@@ -160,6 +160,8 @@ pub enum ItemType {
     Chart,
     /// GeoJSON or SVG region map item (`P12-T4`).
     Map,
+    /// Video clip item (`P16-T1`).
+    Video,
 }
 
 /// Anchor point for item positioning.

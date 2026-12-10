@@ -1025,6 +1025,7 @@ fn collect_scene_item_views(
             sesmotion_core::ItemType::Group => "group",
             sesmotion_core::ItemType::Chart => "chart",
             sesmotion_core::ItemType::Map => "map",
+            sesmotion_core::ItemType::Video => "video",
         };
         out.push(SceneItemView {
             id: item.id.clone(),

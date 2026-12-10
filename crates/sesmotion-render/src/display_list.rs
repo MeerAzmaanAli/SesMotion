@@ -473,6 +473,39 @@ pub fn build_display_list(
                     }
                 }
             }
+            ItemType::Video => {
+                let src = get_text(&props, "src", "");
+                let trim_start = get_number(&props, "trim_start", 0.0);
+                let trim_end = get_number(&props, "trim_end", 0.0);
+                let speed = get_number(&props, "speed", 1.0);
+                let local_time = get_number(&props, "time", 0.0);
+                let source_time = crate::video::compute_video_source_time(
+                    local_time, trim_start, trim_end, speed,
+                );
+                let w = lbox.rect.width.round().max(1.0) as u32;
+                let h = lbox.rect.height.round().max(1.0) as u32;
+                if !src.is_empty() {
+                    if let Ok(rgba) =
+                        crate::video::decode_video_frame_ffmpeg(Path::new(&src), source_time, w, h)
+                    {
+                        let fit = ImageFit::parse(&get_text(&props, "fit", "contain"));
+                        ops.push(DrawOp {
+                            item_id: node.id.clone(),
+                            transform: lbox.transform,
+                            effects,
+                            shape: DrawShape::Image {
+                                rect: lbox.rect,
+                                image: ImageData {
+                                    width: w,
+                                    height: h,
+                                    rgba,
+                                },
+                                fit,
+                            },
+                        });
+                    }
+                }
+            }
         }
     }
 

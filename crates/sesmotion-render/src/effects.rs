@@ -290,6 +290,85 @@ pub fn apply_clip_rect(layer: &mut FrameBuffer, clip: ClipRect) {
 }
 
 /// Applies `mask`'s alpha channel to `layer` in-place (`P8-T1`).
+/// Checks whether the first and last frames match within `tolerance` per channel (`P16-T4`).
+pub fn check_seamless_loop(
+    first: &FrameBuffer,
+    last: &FrameBuffer,
+    tolerance: u8,
+) -> Result<(), String> {
+    if first.width != last.width || first.height != last.height {
+        return Err(format!(
+            "frame dimensions differ: {}x{} vs {}x{}",
+            first.width, first.height, last.width, last.height
+        ));
+    }
+    let mut max_diff = 0u8;
+    for (&a, &b) in first.rgba.iter().zip(last.rgba.iter()) {
+        let diff = a.abs_diff(b);
+        if diff > max_diff {
+            max_diff = diff;
+        }
+        if diff > tolerance {
+            return Err(format!(
+                "seamless loop check failed: pixel channel delta {diff} exceeds tolerance {tolerance}"
+            ));
+        }
+    }
+    let _ = max_diff;
+    Ok(())
+}
+
+/// Matte mode for item-to-item alpha and luma mattes (`P16-T2`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MatteMode {
+    /// Use matte alpha channel.
+    Alpha,
+    /// Use inverted matte alpha channel.
+    InvertedAlpha,
+    /// Use matte luminance.
+    Luma,
+    /// Use inverted matte luminance.
+    InvertedLuma,
+}
+
+impl MatteMode {
+    /// Parses a matte mode string (`alpha`, `inverted_alpha`, `luma`, `inverted_luma`).
+    #[must_use]
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "inverted_alpha" => Self::InvertedAlpha,
+            "luma" => Self::Luma,
+            "inverted_luma" => Self::InvertedLuma,
+            _ => Self::Alpha,
+        }
+    }
+}
+
+/// Applies an alpha or luma matte from `matte` onto `layer` in-place (`P16-T2`).
+pub fn apply_matte(layer: &mut FrameBuffer, matte: &FrameBuffer, mode: MatteMode) {
+    let w = layer.width.min(matte.width);
+    let h = layer.height.min(matte.height);
+    for py in 0..h {
+        for px in 0..w {
+            let l_idx = ((py * layer.width + px) * 4) as usize;
+            let m_idx = ((py * matte.width + px) * 4) as usize;
+            let mr = matte.rgba[m_idx] as f32 / 255.0;
+            let mg = matte.rgba[m_idx + 1] as f32 / 255.0;
+            let mb = matte.rgba[m_idx + 2] as f32 / 255.0;
+            let ma = matte.rgba[m_idx + 3] as f32 / 255.0;
+            let factor = match mode {
+                MatteMode::Alpha => ma,
+                MatteMode::InvertedAlpha => 1.0 - ma,
+                MatteMode::Luma => (0.2126 * mr + 0.7152 * mg + 0.0722 * mb) * ma,
+                MatteMode::InvertedLuma => 1.0 - (0.2126 * mr + 0.7152 * mg + 0.0722 * mb) * ma,
+            }
+            .clamp(0.0, 1.0);
+            layer.rgba[l_idx + 3] = (layer.rgba[l_idx + 3] as f32 * factor).round() as u8;
+        }
+    }
+}
+
+/// Applies an alpha mask to `layer` in-place.
 pub fn apply_alpha_mask(layer: &mut FrameBuffer, mask: &FrameBuffer, mode: MaskMode) {
     let w = layer.width.min(mask.width);
     let h = layer.height.min(mask.height);

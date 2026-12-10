@@ -499,5 +499,140 @@ pub fn builtin_component_macros() -> Vec<MacroDef> {
                 }),
             ],
         },
+        MacroDef {
+            name: "button_press".to_owned(),
+            description: "UI button with scale-down press and rebound animation".to_owned(),
+            params: vec![
+                MacroParam {
+                    name: "id_prefix".to_owned(),
+                    default: Some(json!("btn")),
+                },
+                MacroParam {
+                    name: "label".to_owned(),
+                    default: Some(json!("Continue")),
+                },
+            ],
+            commands: vec![
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_group",
+                    "type": "group",
+                    "props": { "x": "50%", "y": "50%", "width": "36%", "height": "10%" },
+                    "anims": [{ "preset": "scale_pop", "at": 0.0, "dur": 0.35, "ease": "out_back" }]
+                }),
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_bg",
+                    "type": "rect",
+                    "parent": "{{id_prefix}}_group",
+                    "props": { "x": "50%", "y": "50%", "width": "100%", "height": "100%", "fill": "$accent", "corner_radius": 16.0 }
+                }),
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_label",
+                    "type": "text",
+                    "parent": "{{id_prefix}}_group",
+                    "props": { "x": "50%", "y": "50%", "width": "90%", "height": "70%", "text": "{{label}}", "size": 28.0, "fill": "$bg", "align": "center" }
+                }),
+            ],
+        },
+        MacroDef {
+            name: "toggle".to_owned(),
+            description: "Animated UI toggle switch track and knob".to_owned(),
+            params: vec![MacroParam {
+                name: "id_prefix".to_owned(),
+                default: Some(json!("toggle")),
+            }],
+            commands: vec![
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_track",
+                    "type": "rect",
+                    "props": { "x": "50%", "y": "50%", "width": "14%", "height": "8%", "fill": "$accent", "corner_radius": 999.0 }
+                }),
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_knob",
+                    "type": "ellipse",
+                    "props": { "x": "53%", "y": "50%", "width": "6%", "height": "6%", "fill": "$bg" },
+                    "anims": [{ "preset": "slide_right", "at": 0.0, "dur": 0.3, "ease": "out_cubic" }]
+                }),
+            ],
+        },
+        MacroDef {
+            name: "loading_spinner".to_owned(),
+            description: "Looping UI loading spinner ring".to_owned(),
+            params: vec![MacroParam {
+                name: "id_prefix".to_owned(),
+                default: Some(json!("spinner")),
+            }],
+            commands: vec![json!({
+                "cmd": "add",
+                "id": "{{id_prefix}}_ring",
+                "type": "ellipse",
+                "props": { "x": "50%", "y": "50%", "width": "12%", "height": "12%", "stroke": "$accent", "stroke_width": 6.0 },
+                "anims": [{ "preset": "draw_on", "at": 0.0, "dur": 1.0, "ease": "linear" }]
+            })],
+        },
+        MacroDef {
+            name: "screen_transition".to_owned(),
+            description: "Full-screen UI panel slide transition".to_owned(),
+            params: vec![MacroParam {
+                name: "id_prefix".to_owned(),
+                default: Some(json!("screen")),
+            }],
+            commands: vec![json!({
+                "cmd": "add",
+                "id": "{{id_prefix}}_panel",
+                "type": "rect",
+                "props": { "x": "50%", "y": "50%", "width": "100%", "height": "100%", "fill": "$surface" },
+                "anims": [{ "preset": "slide_left", "at": 0.0, "dur": 0.45, "ease": "out_cubic" }]
+            })],
+        },
+        MacroDef {
+            name: "list_stagger".to_owned(),
+            description: "Staggered UI list rows".to_owned(),
+            params: vec![
+                MacroParam {
+                    name: "id_prefix".to_owned(),
+                    default: Some(json!("list")),
+                },
+                MacroParam {
+                    name: "item1".to_owned(),
+                    default: Some(json!("First item")),
+                },
+                MacroParam {
+                    name: "item2".to_owned(),
+                    default: Some(json!("Second item")),
+                },
+                MacroParam {
+                    name: "item3".to_owned(),
+                    default: Some(json!("Third item")),
+                },
+            ],
+            commands: vec![
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_row1",
+                    "type": "rect",
+                    "props": { "x": "50%", "y": "35%", "width": "72%", "height": "10%", "fill": "$surface", "corner_radius": 12.0 },
+                    "anims": [{ "preset": "slide_up", "at": 0.0, "dur": 0.35, "ease": "out_cubic" }]
+                }),
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_row2",
+                    "type": "rect",
+                    "props": { "x": "50%", "y": "50%", "width": "72%", "height": "10%", "fill": "$surface", "corner_radius": 12.0 },
+                    "anims": [{ "preset": "slide_up", "at": 0.1, "dur": 0.35, "ease": "out_cubic" }]
+                }),
+                json!({
+                    "cmd": "add",
+                    "id": "{{id_prefix}}_row3",
+                    "type": "rect",
+                    "props": { "x": "50%", "y": "65%", "width": "72%", "height": "10%", "fill": "$surface", "corner_radius": 12.0 },
+                    "anims": [{ "preset": "slide_up", "at": 0.2, "dur": 0.35, "ease": "out_cubic" }]
+                }),
+            ],
+        },
     ]
 }

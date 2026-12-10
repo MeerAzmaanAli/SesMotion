@@ -393,6 +393,7 @@ impl ItemRegistry {
         specs.insert(ItemTypeKey(ItemType::Group), group_props());
         specs.insert(ItemTypeKey(ItemType::Chart), chart_props());
         specs.insert(ItemTypeKey(ItemType::Map), map_props());
+        specs.insert(ItemTypeKey(ItemType::Video), video_props());
         Self { specs }
     }
 
@@ -731,6 +732,33 @@ fn image_props() -> Vec<PropSpec> {
             name: "fit",
             kind: PropKind::Text,
             default: PropValue::Text("contain".to_owned()),
+        },
+    ]);
+    props
+}
+
+fn video_props() -> Vec<PropSpec> {
+    let mut props = image_props();
+    props.extend([
+        PropSpec {
+            name: "trim_start",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "trim_end",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "speed",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.0),
+        },
+        PropSpec {
+            name: "mute",
+            kind: PropKind::Bool,
+            default: PropValue::Bool(false),
         },
     ]);
     props

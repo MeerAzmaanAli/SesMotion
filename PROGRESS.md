@@ -28,5 +28,6 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 
 ## Phase 3: Time and animation
 - [x] P3-T1 [S] Time model: seconds in files, integer frames in the engine.
-- [ ] P3-T2 [M] Keyframe tracks and interpolation for numbers, colors and units.
-- [ ] P3-T3 [S] Easing library and springs.
+- [x] P3-T2 [M] Keyframe tracks and interpolation for numbers, colors and units.
+- [x] P3-T3 [S] Easing library and springs.
+- [ ] P3-T4 [M] The pure evaluate(scene, frame, subframe) function.

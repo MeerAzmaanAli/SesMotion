@@ -21,15 +21,18 @@
 - [x] P2-T6 — Offscreen layer effects: separable Gaussian blur, drop shadow, and outer glow.
 - [x] P2-T7 — Single-frame PNG export and `FrameSink` trait (`sesmotion-encode`).
 - [x] P2-T8 — Phase 2 spike report (`docs/phase2-spike-report.md`) and **GO** decision for `D-002` (`20.90 ms` for 20-item `1080x1920`).
+- [x] P3-T1 — Time model: seconds in files, integer frames in the engine (`sesmotion-anim`).
+- [x] P3-T2 — Keyframe tracks and interpolation for numbers, colors, and units (`sesmotion-anim`).
+- [x] P3-T3 — Easing library (`linear`, `quad`, `cubic`, `expo`, `back`, `cubic_bezier`) and damped springs (`sesmotion-anim`).
 
 ## In Progress
-- [ ] Phase 2 — Static rendering (all tasks complete; awaiting human review)
+- [ ] Phase 3 — Time and animation (next: P3-T4 Pure `evaluate(scene, frame, subframe)` function)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] Phase 3 — Time and animation (`P3-T1`: Time model: seconds in files, integer frames in the engine)
+- [ ] P3-T4 [M] The pure evaluate(scene, frame, subframe) function.
 
 ---
 
@@ -60,9 +63,9 @@ _Nothing yet._
 - [x] P2-T8 [M] Spike report: render three reference frames natively and compare text quality and blur speed against an HTML render. Record go or no-go for D-002 in DECISIONS.md.
 
 ### Phase 3: Time and animation
-- [ ] P3-T1 [S] Time model: seconds in files, integer frames in the engine.
-- [ ] P3-T2 [M] Keyframe tracks and interpolation for numbers, colors and units.
-- [ ] P3-T3 [S] Easing library and springs.
+- [x] P3-T1 [S] Time model: seconds in files, integer frames in the engine.
+- [x] P3-T2 [M] Keyframe tracks and interpolation for numbers, colors and units.
+- [x] P3-T3 [S] Easing library and springs.
 - [ ] P3-T4 [M] The pure evaluate(scene, frame, subframe) function.
 - [ ] P3-T5 [M] Ten presets: fade_in, fade_out, slide_up, slide_down, slide_left, slide_right, scale_pop, wipe, draw_on, bounce.
 - [ ] P3-T6 [M] Text reveals: per_word, per_letter, typewriter, count_up.

@@ -1,20 +1,19 @@
 # Active Context
 
 **Last updated:** 2026-12-10
-**Current phase:** Phase 2 — Static rendering (all tasks complete; awaiting human review)
-**Currently building:** Phase 2 complete (`P2-T1` through `P2-T8`)
+**Current phase:** Phase 3 — Time and animation (in progress)
+**Currently building:** Phase 3 (`P3-T1`–`P3-T3` complete; `P3-T4` next)
 
 ## What the agent is working on
-Completed all Phase 2 tasks (`P2-T1` through `P2-T8`). Ready for human review of Phase 2 Definition of Done before starting Phase 3.
+Completed `P3-T1`, `P3-T2`, and `P3-T3` in `sesmotion-anim`. Next up is `P3-T4` (Pure `evaluate(scene, frame, subframe)` function).
 
 ## Recent changes (last session)
-- `P2-T6`: Implemented separable Gaussian blur, drop shadow, and outer glow (`LayerEffects`, `ShadowSpec`, `GlowSpec`, `gaussian_blur_rgba`) in [effects.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-render/src/effects.rs), wired into [display_list.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-render/src/display_list.rs) and [software.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-render/src/software.rs), with tests in [effects_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-render/tests/effects_tests.rs).
-- `P2-T7`: Implemented `encode_png_bytes`, `export_png_file`, `FrameSink`, and `SinglePngSink` in [sesmotion-encode/src/lib.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-encode/src/lib.rs) with round-trip tests in [png_export_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-encode/tests/png_export_tests.rs).
-- `P2-T8`: Added spike benchmark & determinism test in [spike_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-render/tests/spike_tests.rs), wrote [phase2-spike-report.md](file:///d:/Meer%20Games/SesMotion/docs/phase2-spike-report.md), and logged **GO** for `D-002` (`20.90 ms` for 20-item `1080x1920` in release).
+- `P3-T1`: Implemented `seconds_to_frames`, `frames_to_seconds`, `FrameRange`, and `TimeError` in [time.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-anim/src/time.rs), with tests in [time_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-anim/tests/time_tests.rs).
+- `P3-T2`: Implemented `evaluate_keyframe_track`, `interpolate_number`, `interpolate_color`, `interpolate_unit`, `interpolate_prop_value`, and `AnimError` in [keyframes.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-anim/src/keyframes.rs), with tests in [keyframe_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-anim/tests/keyframe_tests.rs).
+- `P3-T3`: Implemented `Easing`, `SpringParams`, `EasingError` (`linear`, `in`/`out`/`in_out` `quad`/`cubic`/`expo`, `in_back`, `out_back`, `cubic_bezier`, `spring`) in [easing.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-anim/src/easing.rs), with endpoint & spring tests in [easing_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-anim/tests/easing_tests.rs).
 
 ## Known issues / blockers
-- `tiny-skia`, `cosmic-text`, and `resvg` are not in the offline Cargo cache (`crates.io` blocked by `SEC_E_UNTRUSTED_ROOT`); `D-012` and `D-013` document the offline-compatible implementations behind the existing abstractions.
-- Full-canvas blur (`255.01 ms` on `540x960`) will be optimized in `P8-T4` via tight bounds / downsampled blur layers.
+- `tiny-skia`, `cosmic-text`, `resvg`, and `proptest` are not in the offline Cargo cache (`crates.io` blocked by `SEC_E_UNTRUSTED_ROOT`).
 
 ## Next immediate task
-Human review of Phase 2, then start Phase 3 (`P3-T1`: Time model: seconds in files, integer frames in the engine).
+Start `P3-T4 [M]` as defined in `docs/dev-plan.md`: The pure `evaluate(scene, frame, subframe)` function.

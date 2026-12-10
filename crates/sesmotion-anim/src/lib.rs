@@ -5,6 +5,7 @@ pub mod eval;
 pub mod keyframes;
 pub mod presets;
 pub mod time;
+pub mod timeline;
 
 pub use easing::{Easing, EasingError, SpringParams};
 pub use eval::{evaluate, prop_value_to_json, EvaluatedScene};
@@ -14,3 +15,4 @@ pub use keyframes::{
 };
 pub use presets::{apply_preset, PRESET_NAMES};
 pub use time::{frames_to_seconds, seconds_to_frames, FrameRange, TimeError};
+pub use timeline::{evaluate_project, total_project_frames, TimelineSample};

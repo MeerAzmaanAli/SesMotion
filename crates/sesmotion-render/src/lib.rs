@@ -12,8 +12,8 @@ pub use display_list::{
     GradientStop, ImageData, ImageFit, LinearGradient, Paint, Rgba8, Stroke,
 };
 pub use effects::{
-    composite_rgba_over, gaussian_blur_rgba, gaussian_kernel_1d, tint_alpha_mask, GlowSpec,
-    LayerEffects, ShadowSpec,
+    blend_transition_frames, composite_rgba_over, gaussian_blur_rgba, gaussian_kernel_1d,
+    tint_alpha_mask, GlowSpec, LayerEffects, ShadowSpec,
 };
 pub use renderer::{FrameBuffer, RenderError, Renderer};
 pub use software::SoftwareRenderer;

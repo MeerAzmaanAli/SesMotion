@@ -1,6 +1,8 @@
 //! Offscreen layer effects: separable Gaussian blur, drop shadow, and outer glow.
 
 use crate::display_list::Rgba8;
+use crate::renderer::FrameBuffer;
+use sesmotion_core::TransitionKind;
 
 /// Drop shadow specification.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -191,5 +193,59 @@ pub fn composite_rgba_over(
             }
             dst[d_idx + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
         }
+    }
+}
+
+/// Blends two [`FrameBuffer`]s according to `kind` (`Cut`, `Fade`, `Slide`) at `progress` (`0.0..=1.0`).
+#[must_use]
+pub fn blend_transition_frames(
+    from: &FrameBuffer,
+    to: &FrameBuffer,
+    kind: TransitionKind,
+    progress: f64,
+) -> FrameBuffer {
+    let p = progress.clamp(0.0, 1.0);
+    if from.width != to.width || from.height != to.height || kind == TransitionKind::Cut {
+        return if p < 0.5 { from.clone() } else { to.clone() };
+    }
+    let w = from.width;
+    let h = from.height;
+    let mut out = vec![0_u8; from.rgba.len()];
+
+    match kind {
+        TransitionKind::Cut => return if p < 0.5 { from.clone() } else { to.clone() },
+        TransitionKind::Fade => {
+            for ((dst, &a), &b) in out.iter_mut().zip(&from.rgba).zip(&to.rgba) {
+                let v = f64::from(a) * (1.0 - p) + f64::from(b) * p;
+                *dst = v.round().clamp(0.0, 255.0) as u8;
+            }
+        }
+        TransitionKind::Slide => {
+            let shift = (f64::from(w) * p).round() as i32;
+            let wi = w as i32;
+            for y in 0..(h as usize) {
+                for x in 0..(w as usize) {
+                    let xi = x as i32;
+                    let src_x_to = xi - (wi - shift);
+                    let d_idx = (y * (w as usize) + x) * 4;
+                    if src_x_to >= 0 && src_x_to < wi {
+                        let s_idx = (y * (w as usize) + (src_x_to as usize)) * 4;
+                        out[d_idx..d_idx + 4].copy_from_slice(&to.rgba[s_idx..s_idx + 4]);
+                    } else {
+                        let src_x_from = xi + shift;
+                        if src_x_from >= 0 && src_x_from < wi {
+                            let s_idx = (y * (w as usize) + (src_x_from as usize)) * 4;
+                            out[d_idx..d_idx + 4].copy_from_slice(&from.rgba[s_idx..s_idx + 4]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    FrameBuffer {
+        width: w,
+        height: h,
+        rgba: out,
     }
 }

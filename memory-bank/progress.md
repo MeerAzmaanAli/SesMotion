@@ -26,15 +26,18 @@
 - [x] P3-T3 — Easing library (`linear`, `quad`, `cubic`, `expo`, `back`, `cubic_bezier`) and damped springs (`sesmotion-anim`).
 - [x] P3-T4 — Pure `evaluate(scene, frame, subframe)` function with out-of-scene timing checks (`sesmotion-anim`).
 - [x] P3-T5 — Ten animation presets (`fade_in`, `fade_out`, `slide_*`, `scale_pop`, `wipe`, `draw_on`, `bounce`).
+- [x] P3-T6 — Text reveals (`per_word`, `per_letter`, `typewriter`, `count_up`).
+- [x] P3-T7 — Stagger and relative timing (`after_previous`, `with_previous`).
+- [x] P3-T8 — Multi-scene timeline (`evaluate_project`) and `cut`/`fade`/`slide` transitions.
 
 ## In Progress
-- [ ] Phase 3 — Time and animation (next: P3-T6 Text reveals)
+- [ ] Phase 3 — Time and animation (all tasks complete; awaiting human review)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] P3-T6 [M] Text reveals: per_word, per_letter, typewriter, count_up.
+- [ ] Phase 4 — Export pipeline (`P4-T1`: Parallel frame loop with ordered delivery to the encoder)
 
 ---
 
@@ -70,9 +73,9 @@ _Nothing yet._
 - [x] P3-T3 [S] Easing library and springs.
 - [x] P3-T4 [M] The pure evaluate(scene, frame, subframe) function.
 - [x] P3-T5 [M] Ten presets: fade_in, fade_out, slide_up, slide_down, slide_left, slide_right, scale_pop, wipe, draw_on, bounce.
-- [ ] P3-T6 [M] Text reveals: per_word, per_letter, typewriter, count_up.
-- [ ] P3-T7 [M] Stagger and relative timing (after_previous, with_previous).
-- [ ] P3-T8 [M] Scenes and the transitions cut, fade and slide.
+- [x] P3-T6 [M] Text reveals: per_word, per_letter, typewriter, count_up.
+- [x] P3-T7 [M] Stagger and relative timing (after_previous, with_previous).
+- [x] P3-T8 [M] Scenes and the transitions cut, fade and slide.
 
 ### Phase 4: Export pipeline
 - [ ] P4-T1 [M] Parallel frame loop with ordered delivery to the encoder.

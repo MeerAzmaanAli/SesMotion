@@ -481,6 +481,11 @@ dependencies = [
 [[package]]
 name = "sesmotion-script"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sesmotion-core",
+]
 
 [[package]]
 name = "sesmotion-validate"

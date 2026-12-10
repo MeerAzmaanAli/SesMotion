@@ -1,6 +1,7 @@
 //! Session facade, commands, transactions, undo, snapshots, diff, and frame cache for SesMotion.
 
 pub mod commands;
+pub mod macros;
 pub mod preview;
 pub mod session;
 pub mod spec;
@@ -8,6 +9,7 @@ pub mod style;
 pub mod transaction;
 
 pub use commands::{apply_command, Command, CommandError};
+pub use macros::{builtin_component_macros, MacroDef, MacroParam, MacroStore};
 pub use preview::{render_preview, PreviewFrameSummary, PreviewResult};
 pub use sesmotion_core::{AspectRatio, StructuredError};
 pub use sesmotion_encode::QualityPreset;

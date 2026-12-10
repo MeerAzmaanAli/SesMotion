@@ -1,6 +1,7 @@
 //! Single [`Session`] facade in `sesmotion-engine` for CLI, MCP, and library callers.
 
 use crate::commands::Command;
+use crate::macros::{MacroDef, MacroStore};
 use crate::preview::{render_preview, PreviewResult};
 use crate::spec::{build_spec, SpecOutput};
 use crate::transaction::{DiffEntry, TransactionHistory};
@@ -98,6 +99,7 @@ pub struct Session {
     registry: ItemRegistry,
     cache: FrameCache,
     theme_tokens: IndexMap<String, Rgba8>,
+    macros: MacroStore,
 }
 
 impl Session {
@@ -140,6 +142,7 @@ impl Session {
             registry,
             cache: FrameCache::new(),
             theme_tokens,
+            macros: MacroStore::with_builtin_components(),
         }
     }
 
@@ -163,6 +166,7 @@ impl Session {
             registry,
             cache: FrameCache::new(),
             theme_tokens,
+            macros: MacroStore::with_builtin_components(),
         })
     }
 
@@ -625,6 +629,38 @@ impl Session {
                 "Check project scenes and output path.",
             )
         })
+    }
+
+    /// Defines or replaces a named, parameterized macro in this session.
+    ///
+    /// # Errors
+    /// Returns [`StructuredError`] if the macro definition is invalid.
+    pub fn define_macro(&mut self, def: MacroDef) -> Result<(), StructuredError> {
+        self.macros.define(def)
+    }
+
+    /// Expands and applies a named macro with `args` in a single atomic transaction.
+    ///
+    /// # Errors
+    /// Returns [`StructuredError`] if expansion or command application fails.
+    pub fn run_macro(
+        &mut self,
+        name: &str,
+        args: &serde_json::Map<String, serde_json::Value>,
+    ) -> Result<ApplyResult, StructuredError> {
+        let commands = self.macros.expand(name, args)?;
+        self.apply(None, &commands)
+    }
+
+    /// Returns a reference to the session's macro store.
+    #[must_use]
+    pub fn macros(&self) -> &MacroStore {
+        &self.macros
+    }
+
+    /// Returns a mutable reference to the session's macro store.
+    pub fn macros_mut(&mut self) -> &mut MacroStore {
+        &mut self.macros
     }
 }
 

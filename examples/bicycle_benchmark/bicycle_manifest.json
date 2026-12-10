@@ -1,0 +1,12 @@
+{
+  "name": "bicycle_rig",
+  "description": "Procedurally builds an abstract bicycle with spoked rotating wheels and frame",
+  "params": {
+    "type": "object",
+    "properties": {
+      "spokes": { "type": "integer" }
+    }
+  },
+  "example": { "spokes": 8 },
+  "version": "0.1.0"
+}

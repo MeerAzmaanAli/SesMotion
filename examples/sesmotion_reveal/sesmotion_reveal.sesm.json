@@ -1,0 +1,410 @@
+{
+  "version": 1,
+  "canvas": {
+    "ratio": "16:9",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "$bg"
+  },
+  "theme": "default_dark",
+  "scenes": [
+    {
+      "id": "intro",
+      "duration": 3.0,
+      "items": [
+        {
+          "id": "intro_card",
+          "type": "rect",
+          "props": {
+            "x": "50%",
+            "y": "50%",
+            "width": "82%",
+            "height": "66%",
+            "fill": "$surface",
+            "corner_radius": 24
+          },
+          "anims": [
+            {
+              "preset": "fade_in",
+              "at": 0.0,
+              "dur": 0.45,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "intro_orb",
+          "type": "ellipse",
+          "props": {
+            "x": "50%",
+            "y": "25%",
+            "width": 52,
+            "height": 52,
+            "fill": "$accent"
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.1,
+              "dur": 0.5,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "intro_rule",
+          "type": "line",
+          "props": {
+            "x": "35%",
+            "y": "35%",
+            "x2": "30%",
+            "y2": "0%",
+            "stroke": "$accent",
+            "stroke_width": 5
+          },
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.25,
+              "dur": 0.55,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "intro_title",
+          "type": "text",
+          "props": {
+            "x": "50%",
+            "y": "49%",
+            "width": "74%",
+            "height": 100,
+            "text": "SesMotion",
+            "size": 72,
+            "fill": "$fg"
+          },
+          "anims": [
+            {
+              "preset": "per_letter",
+              "at": 0.35,
+              "dur": 0.9,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "intro_subtitle",
+          "type": "text",
+          "props": {
+            "x": "50%",
+            "y": "68%",
+            "width": "74%",
+            "height": 80,
+            "text": "Motion Graphics as Code",
+            "size": 28,
+            "fill": "$muted"
+          },
+          "anims": [
+            {
+              "preset": "slide_up",
+              "at": 1.15,
+              "dur": 0.55,
+              "ease": "out_cubic"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pillars",
+      "duration": 3.0,
+      "transition": {
+        "kind": "slide",
+        "dur": 0.35
+      },
+      "items": [
+        {
+          "id": "pillars_heading",
+          "type": "text",
+          "props": {
+            "x": "50%",
+            "y": "18%",
+            "width": "86%",
+            "height": 72,
+            "text": "Built for Agents",
+            "size": 44,
+            "fill": "$fg"
+          },
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.0,
+              "dur": 0.6,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "pillar_1_bg",
+          "type": "rect",
+          "props": {
+            "x": "22%",
+            "y": "58%",
+            "width": "24%",
+            "height": "44%",
+            "fill": "$surface",
+            "corner_radius": 16
+          },
+          "anims": [
+            {
+              "preset": "slide_up",
+              "at": 0.25,
+              "dur": 0.45,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "pillar_1_title",
+          "type": "text",
+          "props": {
+            "x": "22%",
+            "y": "47%",
+            "width": "22%",
+            "height": 56,
+            "text": "JSON",
+            "size": 26,
+            "fill": "$accent"
+          },
+          "anims": [
+            {
+              "preset": "fade_in",
+              "at": 0.4,
+              "dur": 0.35,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "pillar_1_sub",
+          "type": "text",
+          "props": {
+            "x": "22%",
+            "y": "66%",
+            "width": "22%",
+            "height": 56,
+            "text": "Atomic",
+            "size": 22,
+            "fill": "$muted"
+          },
+          "anims": [
+            {
+              "preset": "fade_in",
+              "at": 0.5,
+              "dur": 0.35,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "pillar_2_bg",
+          "type": "rect",
+          "props": {
+            "x": "50%",
+            "y": "58%",
+            "width": "24%",
+            "height": "44%",
+            "fill": "$surface",
+            "corner_radius": 16
+          },
+          "anims": [
+            {
+              "preset": "slide_up",
+              "at": 0.45,
+              "dur": 0.45,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "pillar_2_title",
+          "type": "text",
+          "props": {
+            "x": "50%",
+            "y": "47%",
+            "width": "22%",
+            "height": 56,
+            "text": "MCP",
+            "size": 26,
+            "fill": "$accent"
+          },
+          "anims": [
+            {
+              "preset": "fade_in",
+              "at": 0.6,
+              "dur": 0.35,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "pillar_2_sub",
+          "type": "text",
+          "props": {
+            "x": "50%",
+            "y": "66%",
+            "width": "22%",
+            "height": 56,
+            "text": "8 Tools",
+            "size": 22,
+            "fill": "$muted"
+          },
+          "anims": [
+            {
+              "preset": "fade_in",
+              "at": 0.7,
+              "dur": 0.35,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "pillar_3_bg",
+          "type": "rect",
+          "props": {
+            "x": "78%",
+            "y": "58%",
+            "width": "24%",
+            "height": "44%",
+            "fill": "$surface",
+            "corner_radius": 16
+          },
+          "anims": [
+            {
+              "preset": "slide_up",
+              "at": 0.65,
+              "dur": 0.45,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "pillar_3_title",
+          "type": "text",
+          "props": {
+            "x": "78%",
+            "y": "47%",
+            "width": "22%",
+            "height": 56,
+            "text": "JS SDK",
+            "size": 26,
+            "fill": "$accent"
+          },
+          "anims": [
+            {
+              "preset": "fade_in",
+              "at": 0.8,
+              "dur": 0.35,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "pillar_3_sub",
+          "type": "text",
+          "props": {
+            "x": "78%",
+            "y": "66%",
+            "width": "22%",
+            "height": 56,
+            "text": "Sandboxed",
+            "size": 22,
+            "fill": "$muted"
+          },
+          "anims": [
+            {
+              "preset": "fade_in",
+              "at": 0.9,
+              "dur": 0.35,
+              "ease": "out_cubic"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "duration": 2.5,
+      "transition": {
+        "kind": "fade",
+        "dur": 0.35
+      },
+      "items": [
+        {
+          "id": "outro_badge",
+          "type": "text",
+          "props": {
+            "x": "50%",
+            "y": "30%",
+            "width": "72%",
+            "height": 100,
+            "text": "SesMotion",
+            "size": 72,
+            "fill": "$accent"
+          },
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.05,
+              "dur": 0.55,
+              "ease": "spring"
+            }
+          ]
+        },
+        {
+          "id": "outro_cta",
+          "type": "text",
+          "props": {
+            "x": "50%",
+            "y": "52%",
+            "width": "80%",
+            "height": 72,
+            "text": "Deterministic Video",
+            "size": 36,
+            "fill": "$fg"
+          },
+          "anims": [
+            {
+              "preset": "typewriter",
+              "at": 0.45,
+              "dur": 1.0,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "id": "outro_formats",
+          "type": "text",
+          "props": {
+            "x": "50%",
+            "y": "70%",
+            "width": "68%",
+            "height": 56,
+            "text": "MP4 / GIF / PNG",
+            "size": 24,
+            "fill": "$muted"
+          },
+          "anims": [
+            {
+              "preset": "fade_in",
+              "at": 1.3,
+              "dur": 0.45,
+              "ease": "out_cubic"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

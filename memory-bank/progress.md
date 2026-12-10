@@ -29,15 +29,20 @@
 - [x] P3-T6 — Text reveals (`per_word`, `per_letter`, `typewriter`, `count_up`).
 - [x] P3-T7 — Stagger and relative timing (`after_previous`, `with_previous`).
 - [x] P3-T8 — Multi-scene timeline (`evaluate_project`) and `cut`/`fade`/`slide` transitions.
+- [x] P4-T1 — Parallel frame loop (`rayon`) with ordered delivery and FNV-1a hashes (`sesmotion-encode`).
+- [x] P4-T2 — FFmpeg H.264 pipe encoder (`FfmpegPipeSink`) and `check_ffmpeg` doctor check.
+- [x] P4-T3 — `PngSequenceSink` and `GifSink` export sinks.
+- [x] P4-T4 — Scene-level `FrameCache` keyed by content hash (`export_project_cached`).
+- [x] P4-T5 — `QualityPreset` (`Draft`/`Final`) and `PlatformPreset` (`Reels`/`YouTube`/`Square`/`InstagramFeed`).
 
 ## In Progress
-- [ ] Phase 3 — Time and animation (all tasks complete; awaiting human review)
+- [ ] Phase 4 — Export pipeline (all tasks complete; awaiting human review)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] Phase 4 — Export pipeline (`P4-T1`: Parallel frame loop with ordered delivery to the encoder)
+- [ ] Phase 5 — Agent interface (`P5-T1`: Session facade in `sesmotion-engine` as the single API for all front ends)
 
 ---
 
@@ -78,11 +83,11 @@ _Nothing yet._
 - [x] P3-T8 [M] Scenes and the transitions cut, fade and slide.
 
 ### Phase 4: Export pipeline
-- [ ] P4-T1 [M] Parallel frame loop with ordered delivery to the encoder.
-- [ ] P4-T2 [M] FFmpeg pipe encoder for H.264 and the sesmotion doctor check.
-- [ ] P4-T3 [S] PNG sequence and GIF export.
-- [ ] P4-T4 [M] Scene-level frame cache keyed by content hash.
-- [ ] P4-T5 [S] Draft and final quality presets, platform presets.
+- [x] P4-T1 [M] Parallel frame loop with ordered delivery to the encoder.
+- [x] P4-T2 [M] FFmpeg pipe encoder for H.264 and the sesmotion doctor check.
+- [x] P4-T3 [S] PNG sequence and GIF export.
+- [x] P4-T4 [M] Scene-level frame cache keyed by content hash.
+- [x] P4-T5 [S] Draft and final quality presets, platform presets.
 
 ### Phase 5: Agent interface
 - [ ] P5-T1 [M] Session facade in sesmotion-engine as the single API for all front ends.

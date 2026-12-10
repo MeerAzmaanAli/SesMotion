@@ -3,14 +3,15 @@
 pub mod cache;
 pub mod ffmpeg;
 pub mod pipeline;
+pub mod presets;
 pub mod sequences;
 
 pub use cache::{export_project_cached, scene_content_hash, FrameCache, SceneCacheKey};
-
 pub use ffmpeg::{check_ffmpeg, DoctorReport, FfmpegPipeSink};
 pub use pipeline::{
     export_project, fnv1a_64, render_project_frame, resolve_background, ExportProgress, ExportStats,
 };
+pub use presets::{PlatformPreset, QualityPreset, QualitySettings};
 pub use sequences::{GifSink, PngSequenceSink};
 
 use image::{ImageBuffer, ImageFormat, Rgba};

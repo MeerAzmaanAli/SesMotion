@@ -1,0 +1,371 @@
+//! Deterministic pure-Rust software rasterizer implementing [`Renderer`].
+
+use crate::display_list::{DisplayList, DrawOp, DrawShape, LinearGradient, Paint, Rgba8, Stroke};
+use crate::renderer::{FrameBuffer, RenderError, Renderer};
+use sesmotion_layout::{RectPx, Transform2D};
+
+/// Pure-Rust anti-aliased RGBA8 software rasterizer.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct SoftwareRenderer;
+
+impl Renderer for SoftwareRenderer {
+    fn render(&self, list: &DisplayList) -> Result<FrameBuffer, RenderError> {
+        if list.width == 0 || list.height == 0 {
+            return Err(RenderError::InvalidDimensions {
+                width: list.width,
+                height: list.height,
+            });
+        }
+        let pixel_count = (list.width as usize)
+            .checked_mul(list.height as usize)
+            .ok_or(RenderError::InvalidDimensions {
+                width: list.width,
+                height: list.height,
+            })?;
+        let byte_len = pixel_count
+            .checked_mul(4)
+            .ok_or(RenderError::InvalidDimensions {
+                width: list.width,
+                height: list.height,
+            })?;
+
+        let mut rgba = vec![0_u8; byte_len];
+        for px in rgba.as_chunks_mut::<4>().0 {
+            px[0] = list.background.r;
+            px[1] = list.background.g;
+            px[2] = list.background.b;
+            px[3] = list.background.a;
+        }
+
+        for op in &list.ops {
+            rasterize_op(op, list.width, list.height, &mut rgba);
+        }
+
+        Ok(FrameBuffer {
+            width: list.width,
+            height: list.height,
+            rgba,
+        })
+    }
+}
+
+fn rasterize_op(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {
+    if op.transform.opacity <= 0.0 || op.transform.scale <= 0.0 {
+        return;
+    }
+    match &op.shape {
+        DrawShape::Rect {
+            rect,
+            corner_radius,
+            fill,
+            stroke,
+        } => {
+            rasterize_shape_sdf(
+                canvas_w,
+                canvas_h,
+                rgba,
+                &op.transform,
+                *rect,
+                fill.as_ref(),
+                stroke.as_ref(),
+                |lx, ly| sdf_rounded_rect(lx, ly, *rect, *corner_radius),
+            );
+        }
+        DrawShape::Ellipse { rect, fill, stroke } => {
+            rasterize_shape_sdf(
+                canvas_w,
+                canvas_h,
+                rgba,
+                &op.transform,
+                *rect,
+                fill.as_ref(),
+                stroke.as_ref(),
+                |lx, ly| sdf_ellipse(lx, ly, *rect),
+            );
+        }
+        DrawShape::Line {
+            x1,
+            y1,
+            x2,
+            y2,
+            stroke,
+        } => {
+            let min_x = x1.min(*x2) - stroke.width;
+            let min_y = y1.min(*y2) - stroke.width;
+            let max_x = x1.max(*x2) + stroke.width;
+            let max_y = y1.max(*y2) + stroke.width;
+            let bounds = RectPx {
+                x: min_x,
+                y: min_y,
+                width: (max_x - min_x).max(1.0),
+                height: (max_y - min_y).max(1.0),
+            };
+            rasterize_line(
+                canvas_w,
+                canvas_h,
+                rgba,
+                &op.transform,
+                bounds,
+                *x1,
+                *y1,
+                *x2,
+                *y2,
+                stroke,
+            );
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn rasterize_shape_sdf<F>(
+    canvas_w: u32,
+    canvas_h: u32,
+    rgba: &mut [u8],
+    transform: &Transform2D,
+    rect: RectPx,
+    fill: Option<&Paint>,
+    stroke: Option<&Stroke>,
+    sdf: F,
+) where
+    F: Fn(f64, f64) -> f64,
+{
+    let stroke_pad = stroke.map_or(0.0, |s| s.width * 0.5 + 1.5);
+    let (min_px, min_py, max_px, max_py) =
+        transformed_bounds(rect, transform, stroke_pad + 1.5, canvas_w, canvas_h);
+
+    for py in min_py..=max_py {
+        for px in min_px..=max_px {
+            let (lx, ly) = inverse_transform(f64::from(px) + 0.5, f64::from(py) + 0.5, transform);
+            let dist = sdf(lx, ly);
+
+            if let Some(paint) = fill {
+                let cov = (0.5 - dist).clamp(0.0, 1.0);
+                if cov > 0.0 {
+                    let c = sample_paint(paint, lx, ly, rect);
+                    blend_pixel(rgba, canvas_w, px, py, c, cov * transform.opacity);
+                }
+            }
+
+            if let Some(st) = stroke {
+                let half_w = st.width * 0.5;
+                let stroke_dist = dist.abs() - half_w;
+                let cov = (0.5 - stroke_dist).clamp(0.0, 1.0);
+                if cov > 0.0 {
+                    let c = sample_paint(&st.paint, lx, ly, rect);
+                    blend_pixel(rgba, canvas_w, px, py, c, cov * transform.opacity);
+                }
+            }
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn rasterize_line(
+    canvas_w: u32,
+    canvas_h: u32,
+    rgba: &mut [u8],
+    transform: &Transform2D,
+    bounds: RectPx,
+    x1: f64,
+    y1: f64,
+    x2: f64,
+    y2: f64,
+    stroke: &Stroke,
+) {
+    let (min_px, min_py, max_px, max_py) =
+        transformed_bounds(bounds, transform, stroke.width + 2.0, canvas_w, canvas_h);
+    let half_w = stroke.width * 0.5;
+
+    for py in min_py..=max_py {
+        for px in min_px..=max_px {
+            let (lx, ly) = inverse_transform(f64::from(px) + 0.5, f64::from(py) + 0.5, transform);
+            let dist = sdf_segment(lx, ly, x1, y1, x2, y2) - half_w;
+            let cov = (0.5 - dist).clamp(0.0, 1.0);
+            if cov > 0.0 {
+                let c = sample_paint(&stroke.paint, lx, ly, bounds);
+                blend_pixel(rgba, canvas_w, px, py, c, cov * transform.opacity);
+            }
+        }
+    }
+}
+
+fn inverse_transform(px: f64, py: f64, t: &Transform2D) -> (f64, f64) {
+    let dx = px - t.x;
+    let dy = py - t.y;
+    let rad = -t.rotation_deg.to_radians();
+    let cos_a = rad.cos();
+    let sin_a = rad.sin();
+    let rx = dx * cos_a - dy * sin_a;
+    let ry = dx * sin_a + dy * cos_a;
+    (t.x + rx / t.scale, t.y + ry / t.scale)
+}
+
+fn forward_transform(lx: f64, ly: f64, t: &Transform2D) -> (f64, f64) {
+    let dx = (lx - t.x) * t.scale;
+    let dy = (ly - t.y) * t.scale;
+    let rad = t.rotation_deg.to_radians();
+    let cos_a = rad.cos();
+    let sin_a = rad.sin();
+    (t.x + dx * cos_a - dy * sin_a, t.y + dx * sin_a + dy * cos_a)
+}
+
+fn transformed_bounds(
+    rect: RectPx,
+    t: &Transform2D,
+    pad: f64,
+    canvas_w: u32,
+    canvas_h: u32,
+) -> (u32, u32, u32, u32) {
+    let corners = [
+        (rect.x - pad, rect.y - pad),
+        (rect.x + rect.width + pad, rect.y - pad),
+        (rect.x + rect.width + pad, rect.y + rect.height + pad),
+        (rect.x - pad, rect.y + rect.height + pad),
+    ];
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    for (cx, cy) in corners {
+        let (tx, ty) = forward_transform(cx, cy, t);
+        min_x = min_x.min(tx);
+        min_y = min_y.min(ty);
+        max_x = max_x.max(tx);
+        max_y = max_y.max(ty);
+    }
+
+    let x0 = (min_x.floor().max(0.0) as u32).min(canvas_w.saturating_sub(1));
+    let y0 = (min_y.floor().max(0.0) as u32).min(canvas_h.saturating_sub(1));
+    let x1 = (max_x.ceil().max(0.0) as u32).min(canvas_w.saturating_sub(1));
+    let y1 = (max_y.ceil().max(0.0) as u32).min(canvas_h.saturating_sub(1));
+    (x0, y0, x1, y1)
+}
+
+fn sdf_rounded_rect(px: f64, py: f64, rect: RectPx, corner_radius: f64) -> f64 {
+    let cx = rect.x + rect.width * 0.5;
+    let cy = rect.y + rect.height * 0.5;
+    let hw = rect.width * 0.5;
+    let hh = rect.height * 0.5;
+    let r = corner_radius.clamp(0.0, hw.min(hh));
+    let qx = (px - cx).abs() - (hw - r);
+    let qy = (py - cy).abs() - (hh - r);
+    let outside = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt();
+    let inside = qx.max(qy).min(0.0);
+    outside + inside - r
+}
+
+fn sdf_ellipse(px: f64, py: f64, rect: RectPx) -> f64 {
+    let rx = (rect.width * 0.5).max(0.001);
+    let ry = (rect.height * 0.5).max(0.001);
+    let cx = rect.x + rx;
+    let cy = rect.y + ry;
+    let nx = (px - cx) / rx;
+    let ny = (py - cy) / ry;
+    let len = (nx * nx + ny * ny).sqrt();
+    if len <= 0.0 {
+        return -rx.min(ry);
+    }
+    let avg_r = rx.min(ry);
+    (len - 1.0) * avg_r
+}
+
+fn sdf_segment(px: f64, py: f64, x1: f64, y1: f64, x2: f64, y2: f64) -> f64 {
+    let vx = x2 - x1;
+    let vy = y2 - y1;
+    let wx = px - x1;
+    let wy = py - y1;
+    let len_sq = vx * vx + vy * vy;
+    let t = if len_sq <= 1e-12 {
+        0.0
+    } else {
+        ((wx * vx + wy * vy) / len_sq).clamp(0.0, 1.0)
+    };
+    let proj_x = x1 + t * vx;
+    let proj_y = y1 + t * vy;
+    ((px - proj_x).powi(2) + (py - proj_y).powi(2)).sqrt()
+}
+
+fn sample_paint(paint: &Paint, x: f64, y: f64, rect: RectPx) -> Rgba8 {
+    match paint {
+        Paint::Solid(c) => *c,
+        Paint::LinearGradient(grad) => sample_linear_gradient(grad, x, y, rect),
+    }
+}
+
+fn sample_linear_gradient(grad: &LinearGradient, x: f64, y: f64, rect: RectPx) -> Rgba8 {
+    if grad.stops.is_empty() {
+        return Rgba8::TRANSPARENT;
+    }
+    if grad.stops.len() == 1 {
+        return grad.stops[0].color;
+    }
+    let rad = grad.angle_deg.to_radians();
+    let dx = rad.cos();
+    let dy = rad.sin();
+    let nx = if rect.width > 0.0 {
+        (x - rect.x) / rect.width - 0.5
+    } else {
+        0.0
+    };
+    let ny = if rect.height > 0.0 {
+        (y - rect.y) / rect.height - 0.5
+    } else {
+        0.0
+    };
+    let t = (nx * dx + ny * dy + 0.5).clamp(0.0, 1.0);
+
+    let first = &grad.stops[0];
+    if t <= first.offset {
+        return first.color;
+    }
+    for pair in grad.stops.windows(2) {
+        let a = &pair[0];
+        let b = &pair[1];
+        if t <= b.offset {
+            let span = (b.offset - a.offset).max(1e-9);
+            let f = ((t - a.offset) / span).clamp(0.0, 1.0);
+            return lerp_rgba(a.color, b.color, f);
+        }
+    }
+    grad.stops[grad.stops.len() - 1].color
+}
+
+fn lerp_rgba(a: Rgba8, b: Rgba8, t: f64) -> Rgba8 {
+    let lerp_ch = |c1: u8, c2: u8| -> u8 {
+        let v = f64::from(c1) + (f64::from(c2) - f64::from(c1)) * t;
+        v.round().clamp(0.0, 255.0) as u8
+    };
+    Rgba8 {
+        r: lerp_ch(a.r, b.r),
+        g: lerp_ch(a.g, b.g),
+        b: lerp_ch(a.b, b.b),
+        a: lerp_ch(a.a, b.a),
+    }
+}
+
+fn blend_pixel(rgba: &mut [u8], canvas_w: u32, x: u32, y: u32, src: Rgba8, coverage: f64) {
+    let idx = ((y as usize) * (canvas_w as usize) + (x as usize)) * 4;
+    if idx + 3 >= rgba.len() {
+        return;
+    }
+    let sa = (f64::from(src.a) / 255.0) * coverage.clamp(0.0, 1.0);
+    if sa <= 0.0 {
+        return;
+    }
+    let da = f64::from(rgba[idx + 3]) / 255.0;
+    let out_a = sa + da * (1.0 - sa);
+    if out_a <= 0.0 {
+        return;
+    }
+    for ch in 0..3 {
+        let sc = f64::from(match ch {
+            0 => src.r,
+            1 => src.g,
+            _ => src.b,
+        }) / 255.0;
+        let dc = f64::from(rgba[idx + ch]) / 255.0;
+        let out_c = (sc * sa + dc * da * (1.0 - sa)) / out_a;
+        rgba[idx + ch] = (out_c * 255.0).round().clamp(0.0, 255.0) as u8;
+    }
+    rgba[idx + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+}

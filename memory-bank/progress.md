@@ -15,15 +15,16 @@
 - [x] P1-T6 — Versioned JSON load/save and migration stub in `sesmotion-core`.
 - [x] P2-T1 — Layout unit and anchor resolution (`sesmotion-layout`).
 - [x] P2-T2 — `DisplayList`, `build_display_list`, and `Renderer` trait (`sesmotion-render`).
+- [x] P2-T3 — `SoftwareRenderer` for rect, rounded rect, ellipse, line, fill, stroke, linear gradient, opacity, rotation, and scale (`D-012`).
 
 ## In Progress
-- [ ] Phase 2 — Static rendering (next: P2-T3 Rasterizer renderer for shapes, gradients, transforms)
+- [ ] Phase 2 — Static rendering (next: P2-T4 Text shaping & rendering)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] P2-T3 [M] tiny-skia renderer for rect, rounded rect, ellipse, line, fill, stroke, linear gradient, opacity, rotation, scale.
+- [ ] P2-T4 [L] Text: bundled default fonts, shaping with cosmic-text, wrapping, alignment, weight, letter spacing, highlight, auto-fit.
 
 ---
 

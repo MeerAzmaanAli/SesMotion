@@ -1,20 +1,18 @@
 # Active Context
 
 **Last updated:** 2026-12-10
-**Current phase:** Phase 5 — Agent interface (all tasks complete; awaiting human review)
-**Currently building:** Phase 5 complete (`P5-T1` through `P5-T7`)
+**Current phase:** Phase 6 — Validation (all tasks complete; awaiting human review)
+**Currently building:** Phase 6 complete (`P6-T1` through `P6-T4`)
 
 ## What the agent is working on
-Completed all Phase 5 tasks (`P5-T1` through `P5-T7`). Ready for human review of Phase 5 Definition of Done before starting Phase 6.
+Completed all Phase 6 tasks (`P6-T1` through `P6-T4`). Ready for human review of Phase 6 Definition of Done before starting Phase 7.
 
 ## Recent changes (last session)
-- `P5-T1`, `P5-T4`, `P5-T5`: Implemented `Session` facade, `spec` output, and `preview` contact sheet in `sesmotion-engine` ([session.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/src/session.rs), [spec.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/src/spec.rs), [preview.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/src/preview.rs)).
-- `P5-T2`: Implemented CLI subcommands (`new`, `apply`, `get`, `validate`, `preview`, `export`, `spec`, `doctor`) in [main.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-cli/src/main.rs) with integration test in [cli_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-cli/tests/cli_tests.rs).
-- `P5-T3`, `P5-T6`: Implemented MCP stdio server (`spec`, `apply`, `get`, `validate`, `preview`, `export`, `history`) in [lib.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-mcp/src/lib.rs) and [main.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-mcp/src/main.rs), with token budget (`< 1200` tokens) and 3-scene reel end-to-end tests in [mcp_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-mcp/tests/mcp_tests.rs).
-- `P5-T7`: Added product agent documentation in [AGENTS.md](file:///d:/Meer%20Games/SesMotion/docs/product/AGENTS.md), [SKILL.md](file:///d:/Meer%20Games/SesMotion/docs/product/SKILL.md), and [llms.txt](file:///d:/Meer%20Games/SesMotion/docs/product/llms.txt).
+- `P6-T1`: Implemented validation rule engine, severities (`Error`/`Warn`/`Info`/`Off`), and per-platform safe-zone profiles (`Default`, `Reels`, `YouTube`, `Square`, `InstagramFeed`) in [config.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-validate/src/config.rs).
+- `P6-T2`, `P6-T3`, `P6-T4`: Implemented layout/visual rules (off-canvas, safe zone, text overlap, WCAG contrast, minimum size, text overflow), timing/asset rules (time out of scene, timeline gaps, transition duration, missing assets), and actionable fix hints for every rule in [rules.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-validate/src/rules.rs), wired into [session.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-engine/src/session.rs), with passing/failing fixtures, `< 20ms` 20-item benchmark, and agent-repair test in [validate_tests.rs](file:///d:/Meer%20Games/SesMotion/crates/sesmotion-validate/tests/validate_tests.rs).
 
 ## Known issues / blockers
 - `tiny-skia`, `cosmic-text`, `resvg`, `clap`, and `proptest` are not in the offline Cargo cache (`crates.io` blocked by `SEC_E_UNTRUSTED_ROOT`).
 
 ## Next immediate task
-Human review of Phase 5, then start Phase 6 (`P6-T1`: Rule engine with severities and per-platform configuration).
+Human review of Phase 6, then start Phase 7 (`P7-T1`: Theme tokens for palette, fonts, sizes, default easing and durations).

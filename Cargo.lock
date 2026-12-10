@@ -444,6 +444,7 @@ dependencies = [
  "sesmotion-encode",
  "sesmotion-layout",
  "sesmotion-render",
+ "sesmotion-validate",
 ]
 
 [[package]]
@@ -484,6 +485,14 @@ version = "0.1.0"
 [[package]]
 name = "sesmotion-validate"
 version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "serde",
+ "serde_json",
+ "sesmotion-anim",
+ "sesmotion-core",
+ "sesmotion-layout",
+]
 
 [[package]]
 name = "simd-adler32"

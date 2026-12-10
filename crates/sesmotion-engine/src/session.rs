@@ -7,16 +7,18 @@ use crate::transaction::{DiffEntry, TransactionHistory};
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use sesmotion_anim::{evaluate_project, seconds_to_frames};
 use sesmotion_core::{
-    is_valid_snake_case, load_project_file, save_project_file, AspectRatio, Canvas, ItemRegistry,
-    Project, Scene, SceneTree, StructuredError, SCHEMA_VERSION_V1,
+    is_valid_snake_case, load_project_file, save_project_file, AspectRatio, Canvas, Color,
+    ItemRegistry, Project, Scene, SceneTree, StructuredError, SCHEMA_VERSION_V1,
 };
 use sesmotion_encode::{
     check_ffmpeg, export_project_cached, DoctorReport, ExportStats, FfmpegPipeSink, FrameCache,
     GifSink, PngSequenceSink, QualityPreset,
 };
 use sesmotion_render::{Rgba8, SoftwareRenderer};
+pub use sesmotion_validate::{
+    PlatformProfile, RuleId, RuleSeverity, ValidationConfig, ValidationIssue, ValidationSeverity,
+};
 use std::path::Path;
 
 /// Export output format.
@@ -48,33 +50,6 @@ pub enum HistoryAction {
         /// Second snapshot index.
         b: usize,
     },
-}
-
-/// Severity of a [`ValidationIssue`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ValidationSeverity {
-    /// Blocking issue.
-    Error,
-    /// Non-blocking warning.
-    Warn,
-    /// Informational note.
-    Info,
-}
-
-/// Structured validation issue with fix hint.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ValidationIssue {
-    /// Issue severity.
-    pub severity: ValidationSeverity,
-    /// Machine-readable code (`E_*` or `W_*`).
-    pub code: String,
-    /// Path to offending scene/item/property.
-    pub path: String,
-    /// Human-readable description.
-    pub message: String,
-    /// Actionable fix hint.
-    pub hint: String,
 }
 
 /// Compact summary of one scene.
@@ -503,35 +478,29 @@ impl Session {
     /// Validates the project and returns structured issues with fix hints.
     #[must_use]
     pub fn validate(&self) -> Vec<ValidationIssue> {
-        let mut issues = Vec::new();
-        if self.project.scenes.is_empty() {
-            issues.push(ValidationIssue {
-                severity: ValidationSeverity::Error,
-                code: "E_NO_SCENES".to_owned(),
-                path: "scenes".to_owned(),
-                message: "project has no scenes".to_owned(),
-                hint: "Add a scene using the `scene_add` command.".to_owned(),
-            });
-            return issues;
-        }
+        let profile = PlatformProfile::for_aspect_ratio(self.project.canvas.ratio);
+        let config = ValidationConfig::for_platform(profile);
+        self.validate_with_config(&config)
+    }
 
-        for scene in &self.project.scenes {
-            let frames = seconds_to_frames(scene.duration, self.project.canvas.fps).unwrap_or(1);
-            for f in [0, frames.saturating_sub(1)] {
-                if let Err(e) = evaluate_project(&self.project, &self.registry, f, 0.0) {
-                    issues.push(ValidationIssue {
-                        severity: ValidationSeverity::Error,
-                        code: "E_TIME_OUT_OF_SCENE".to_owned(),
-                        path: format!("scenes.{}", scene.id),
-                        message: e.to_string(),
-                        hint: "Adjust animation `at`/`dur` or increase scene `duration`."
-                            .to_owned(),
-                    });
-                    break;
-                }
-            }
-        }
-        issues
+    /// Validates the project using a custom [`ValidationConfig`].
+    #[must_use]
+    pub fn validate_with_config(&self, config: &ValidationConfig) -> Vec<ValidationIssue> {
+        let theme_tokens: IndexMap<String, Color> = default_theme_tokens(&self.project.theme)
+            .into_iter()
+            .map(|(k, c)| {
+                (
+                    k,
+                    Color::Rgba {
+                        r: c.r,
+                        g: c.g,
+                        b: c.b,
+                        a: c.a,
+                    },
+                )
+            })
+            .collect();
+        sesmotion_validate::validate_project(&self.project, &self.registry, config, &theme_tokens)
     }
 
     /// Checks FFmpeg availability (`sesmotion doctor`).

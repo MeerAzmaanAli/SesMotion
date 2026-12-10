@@ -51,3 +51,9 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P5-T5 [M] preview with several frame times, contact sheet and a text description of the scene.
 - [x] P5-T6 [S] Token budget test: tool definitions stay under 1,200 tokens.
 - [x] P5-T7 [M] AGENTS.md, SKILL.md and llms.txt for the product itself, so other agents can use it.
+
+## Phase 6: Validation
+- [x] P6-T1 [M] Rule engine with severities and per-platform configuration.
+- [x] P6-T2 [M] Rules: off canvas and safe zone, overlap, contrast, minimum size, overflow.
+- [x] P6-T3 [S] Rules: timing outside scene, timeline gaps, missing assets.
+- [x] P6-T4 [S] Fix hints for every rule.

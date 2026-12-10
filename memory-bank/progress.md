@@ -36,13 +36,13 @@
 - [x] P4-T5 — `QualityPreset` (`Draft`/`Final`) and `PlatformPreset` (`Reels`/`YouTube`/`Square`/`InstagramFeed`).
 
 ## In Progress
-- [ ] Phase 5 — Agent interface (all tasks complete; awaiting human review)
+- [ ] Phase 6 — Validation (all tasks complete; awaiting human review)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] Phase 6 — Validation (`P6-T1`: Rule engine with severities and per-platform configuration)
+- [ ] Phase 7 — Style system and components (`P7-T1`: Theme tokens for palette, fonts, sizes, default easing and durations)
 
 ---
 
@@ -99,10 +99,10 @@ _Nothing yet._
 - [x] P5-T7 [M] AGENTS.md, SKILL.md and llms.txt for the product itself, so other agents can use it.
 
 ### Phase 6: Validation
-- [ ] P6-T1 [M] Rule engine with severities and per-platform configuration.
-- [ ] P6-T2 [M] Rules: off canvas and safe zone, overlap, contrast, minimum size, overflow.
-- [ ] P6-T3 [S] Rules: timing outside scene, timeline gaps, missing assets.
-- [ ] P6-T4 [S] Fix hints for every rule.
+- [x] P6-T1 [M] Rule engine with severities and per-platform configuration.
+- [x] P6-T2 [M] Rules: off canvas and safe zone, overlap, contrast, minimum size, overflow.
+- [x] P6-T3 [S] Rules: timing outside scene, timeline gaps, missing assets.
+- [x] P6-T4 [S] Fix hints for every rule.
 
 ### Phase 7: Style system and components
 - [ ] P7-T1 [M] Theme tokens for palette, fonts, sizes, default easing and durations.

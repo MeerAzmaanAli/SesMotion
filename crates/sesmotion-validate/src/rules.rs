@@ -1,0 +1,700 @@
+//! Validation rules and fix hints for SesMotion (`P6-T2`, `P6-T3`, `P6-T4`).
+
+use std::path::Path;
+
+use indexmap::IndexMap;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sesmotion_anim::{evaluate_project, seconds_to_frames};
+use sesmotion_core::{Color, Item, ItemRegistry, ItemType, Project, PropValue, Scene, SceneTree};
+use sesmotion_layout::{
+    layout_text, resolve_tree_layout, BuiltinFont, LayoutBox, RectPx, TextAlign, TextStyle,
+};
+
+use crate::config::{RuleId, ValidationConfig, ValidationSeverity};
+
+/// Structured validation issue with machine-readable code, path, message, and fix hint.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ValidationIssue {
+    /// Issue severity.
+    pub severity: ValidationSeverity,
+    /// Machine-readable code (`E_*` or `W_*`).
+    pub code: String,
+    /// Path to offending scene, item, or property.
+    pub path: String,
+    /// Human-readable description.
+    pub message: String,
+    /// Actionable fix hint (`P6-T4`).
+    pub hint: String,
+}
+
+/// Validates a [`Project`] against all enabled rules in `config`.
+#[must_use]
+pub fn validate_project(
+    project: &Project,
+    registry: &ItemRegistry,
+    config: &ValidationConfig,
+    theme_tokens: &IndexMap<String, Color>,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    if project.scenes.is_empty() {
+        issues.push(ValidationIssue {
+            severity: ValidationSeverity::Error,
+            code: "E_NO_SCENES".to_owned(),
+            path: "scenes".to_owned(),
+            message: "project has no scenes".to_owned(),
+            hint: "Add a scene using the `scene_add` command.".to_owned(),
+        });
+        return issues;
+    }
+
+    let canvas_rect = RectPx {
+        x: 0.0,
+        y: 0.0,
+        width: f64::from(project.canvas.width),
+        height: f64::from(project.canvas.height),
+    };
+    let canvas_bg = project
+        .canvas
+        .background
+        .as_deref()
+        .and_then(|bg| resolve_color_str(bg, theme_tokens))
+        .unwrap_or((15, 17, 23));
+
+    check_timing_and_gaps(project, registry, config, &mut issues);
+
+    for (scene_idx, scene) in project.scenes.iter().enumerate() {
+        check_transition_gap(project, scene_idx, scene, config, &mut issues);
+        check_missing_assets(scene, config, &mut issues);
+        check_scene_layout_and_visuals(
+            scene,
+            registry,
+            canvas_rect,
+            canvas_bg,
+            config,
+            theme_tokens,
+            &mut issues,
+        );
+    }
+
+    issues
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_rule(
+    issues: &mut Vec<ValidationIssue>,
+    config: &ValidationConfig,
+    rule: RuleId,
+    default_sev: ValidationSeverity,
+    code: &str,
+    path: String,
+    message: String,
+    hint: String,
+) {
+    if let Some(severity) = config.severity_for(rule, default_sev) {
+        issues.push(ValidationIssue {
+            severity,
+            code: code.to_owned(),
+            path,
+            message,
+            hint,
+        });
+    }
+}
+
+fn check_timing_and_gaps(
+    project: &Project,
+    registry: &ItemRegistry,
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    for scene in &project.scenes {
+        if scene.duration <= 0.0 {
+            push_rule(
+                issues,
+                config,
+                RuleId::TimelineGap,
+                ValidationSeverity::Error,
+                "E_INVALID_SCENE_DURATION",
+                format!("scenes.{}.duration", scene.id),
+                format!(
+                    "scene '{}' has non-positive duration {}s",
+                    scene.id, scene.duration
+                ),
+                format!(
+                    "Set duration on scene '{}' to a positive value (e.g. 2.0).",
+                    scene.id
+                ),
+            );
+            continue;
+        }
+
+        let frames = seconds_to_frames(scene.duration, project.canvas.fps).unwrap_or(1);
+        for f in [0, frames.saturating_sub(1)] {
+            if let Err(err) = evaluate_project(project, registry, f, 0.0) {
+                push_rule(
+                    issues,
+                    config,
+                    RuleId::TimeOutOfScene,
+                    ValidationSeverity::Error,
+                    "E_TIME_OUT_OF_SCENE",
+                    format!("scenes.{}", scene.id),
+                    err.to_string(),
+                    format!(
+                        "Adjust animation `at`/`dur` to stay within 0..={:.2}s or increase scene `{}` duration.",
+                        scene.duration, scene.id
+                    ),
+                );
+                break;
+            }
+        }
+
+        let mut anim_starts = Vec::new();
+        let mut anim_ends = Vec::new();
+        let mut has_static_item = false;
+        collect_scene_timing(
+            &scene.items,
+            &mut anim_starts,
+            &mut anim_ends,
+            &mut has_static_item,
+        );
+
+        if !has_static_item && !anim_starts.is_empty() {
+            let min_start = anim_starts.iter().copied().fold(f64::INFINITY, f64::min);
+            let max_end = anim_ends.iter().copied().fold(0.0_f64, f64::max);
+            if min_start > config.max_timeline_gap_s {
+                push_rule(
+                    issues,
+                    config,
+                    RuleId::TimelineGap,
+                    ValidationSeverity::Warn,
+                    "W_TIMELINE_GAP",
+                    format!("scenes.{}", scene.id),
+                    format!(
+                        "scene '{}' has a {:.2}s empty gap before its first animation",
+                        scene.id, min_start
+                    ),
+                    format!(
+                        "Start an item or animation earlier (e.g. `at: 0.0`) in scene '{}'.",
+                        scene.id
+                    ),
+                );
+            } else if scene.duration - max_end > config.max_timeline_gap_s {
+                push_rule(
+                    issues,
+                    config,
+                    RuleId::TimelineGap,
+                    ValidationSeverity::Warn,
+                    "W_TIMELINE_GAP",
+                    format!("scenes.{}", scene.id),
+                    format!(
+                        "scene '{}' has {:.2}s of trailing time after its last animation",
+                        scene.id,
+                        scene.duration - max_end
+                    ),
+                    format!(
+                        "Shorten scene '{}' duration to {:.2}s or add a closing animation.",
+                        scene.id, max_end
+                    ),
+                );
+            }
+        }
+    }
+}
+
+fn collect_scene_timing(
+    items: &[Item],
+    starts: &mut Vec<f64>,
+    ends: &mut Vec<f64>,
+    has_static: &mut bool,
+) {
+    for item in items {
+        if item.item_type != ItemType::Group && item.anims.is_empty() {
+            *has_static = true;
+        }
+        for anim in &item.anims {
+            let start = match &anim.at {
+                Some(sesmotion_core::TimingOffset::Seconds(s)) => *s,
+                _ => 0.0,
+            };
+            let dur = anim.dur.unwrap_or(0.4);
+            starts.push(start.max(0.0));
+            ends.push((start + dur).max(0.0));
+        }
+        collect_scene_timing(&item.children, starts, ends, has_static);
+    }
+}
+
+fn check_transition_gap(
+    project: &Project,
+    scene_idx: usize,
+    scene: &Scene,
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let Some(tr) = &scene.transition else {
+        return;
+    };
+    let tr_dur = tr.dur.unwrap_or(0.5);
+    if let Some(next_scene) = project.scenes.get(scene_idx + 1) {
+        if tr_dur > scene.duration || tr_dur > next_scene.duration {
+            push_rule(
+                issues,
+                config,
+                RuleId::TimelineGap,
+                ValidationSeverity::Warn,
+                "W_TRANSITION_TOO_LONG",
+                format!("scenes.{}.transition.dur", scene.id),
+                format!(
+                    "transition duration ({:.2}s) exceeds adjacent scene duration ({:.2}s / {:.2}s)",
+                    tr_dur, scene.duration, next_scene.duration
+                ),
+                format!(
+                    "Reduce transition `dur` below {:.2}s.",
+                    scene.duration.min(next_scene.duration)
+                ),
+            );
+        }
+    }
+}
+
+fn check_missing_assets(
+    scene: &Scene,
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    check_item_assets(&scene.items, config, issues);
+}
+
+fn check_item_assets(items: &[Item], config: &ValidationConfig, issues: &mut Vec<ValidationIssue>) {
+    for item in items {
+        if matches!(item.item_type, ItemType::Image | ItemType::Svg) {
+            if let Some(src) = item.props.get("src").and_then(Value::as_str) {
+                let trimmed = src.trim();
+                let is_inline = trimmed.starts_with("<svg") || trimmed.starts_with("data:");
+                if !trimmed.is_empty() && !is_inline && !Path::new(trimmed).exists() {
+                    push_rule(
+                        issues,
+                        config,
+                        RuleId::MissingAsset,
+                        ValidationSeverity::Error,
+                        "E_MISSING_ASSET",
+                        format!("items.{}.props.src", item.id),
+                        format!(
+                            "asset file '{}' for item '{}' does not exist",
+                            trimmed, item.id
+                        ),
+                        format!(
+                            "Provide a valid file path for items.{}.props.src or embed inline SVG.",
+                            item.id
+                        ),
+                    );
+                }
+            }
+        }
+        check_item_assets(&item.children, config, issues);
+    }
+}
+
+fn check_scene_layout_and_visuals(
+    scene: &Scene,
+    registry: &ItemRegistry,
+    canvas_rect: RectPx,
+    canvas_bg: (u8, u8, u8),
+    config: &ValidationConfig,
+    theme_tokens: &IndexMap<String, Color>,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let Ok(tree) = SceneTree::from_items(&scene.items) else {
+        return;
+    };
+    let canvas_w = canvas_rect.width.round() as u32;
+    let canvas_h = canvas_rect.height.round() as u32;
+    let Ok(layout) = resolve_tree_layout(&tree, registry, canvas_w, canvas_h) else {
+        return;
+    };
+
+    let safe_left = canvas_rect.width * config.safe_zone.left_frac;
+    let safe_right = canvas_rect.width * (1.0 - config.safe_zone.right_frac);
+    let safe_top = canvas_rect.height * config.safe_zone.top_frac;
+    let safe_bottom = canvas_rect.height * (1.0 - config.safe_zone.bottom_frac);
+
+    let mut text_boxes: Vec<(String, RectPx)> = Vec::new();
+    let mut bg_rects: Vec<(RectPx, (u8, u8, u8))> = Vec::new();
+
+    for idx in tree.z_order_dfs() {
+        let Some(node) = tree.node(idx) else {
+            continue;
+        };
+        let Some(lbox) = layout.get(&node.id) else {
+            continue;
+        };
+        let resolved_props = registry.resolve_props(node.item_type, &node.props).ok();
+
+        if node.item_type == ItemType::Rect {
+            if let Some(PropValue::Color(fill)) =
+                resolved_props.as_ref().and_then(|p| p.get("fill"))
+            {
+                if let Some(rgb) = resolve_color(fill, theme_tokens) {
+                    bg_rects.push((lbox.rect, rgb));
+                }
+            }
+        }
+
+        if node.item_type == ItemType::Group {
+            continue;
+        }
+
+        check_off_canvas_and_safe_zone(
+            node.id.as_str(),
+            node.item_type,
+            lbox,
+            canvas_rect,
+            safe_left,
+            safe_right,
+            safe_top,
+            safe_bottom,
+            config,
+            issues,
+        );
+
+        check_min_size(
+            node.id.as_str(),
+            node.item_type,
+            lbox.rect,
+            resolved_props.as_ref(),
+            config,
+            issues,
+        );
+
+        if node.item_type == ItemType::Text {
+            check_text_overflow_and_contrast(
+                node.id.as_str(),
+                &node.props,
+                resolved_props.as_ref(),
+                lbox.rect,
+                canvas_rect,
+                canvas_bg,
+                &bg_rects,
+                theme_tokens,
+                config,
+                issues,
+            );
+            text_boxes.push((node.id.clone(), lbox.rect));
+        }
+    }
+
+    check_text_overlaps(&text_boxes, config, issues);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn check_off_canvas_and_safe_zone(
+    id: &str,
+    item_type: ItemType,
+    lbox: &LayoutBox,
+    canvas: RectPx,
+    safe_left: f64,
+    safe_right: f64,
+    safe_top: f64,
+    safe_bottom: f64,
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let r = lbox.rect;
+    let completely_outside = r.x + r.width <= 0.0
+        || r.x >= canvas.width
+        || r.y + r.height <= 0.0
+        || r.y >= canvas.height;
+    let partially_outside =
+        r.x < 0.0 || r.y < 0.0 || r.x + r.width > canvas.width || r.y + r.height > canvas.height;
+
+    if completely_outside {
+        push_rule(
+            issues,
+            config,
+            RuleId::OffCanvas,
+            ValidationSeverity::Error,
+            "E_OFF_CANVAS",
+            format!("items.{id}"),
+            format!(
+                "item '{id}' is completely outside the canvas ({:.0}x{:.0})",
+                canvas.width, canvas.height
+            ),
+            format!("Move item '{id}' inside the canvas, e.g. set `x: \"50%\", y: \"50%\"`."),
+        );
+        return;
+    }
+
+    if partially_outside {
+        push_rule(
+            issues,
+            config,
+            RuleId::OffCanvas,
+            ValidationSeverity::Warn,
+            "W_OFF_CANVAS",
+            format!("items.{id}"),
+            format!("item '{id}' extends past the canvas bounds"),
+            format!(
+                "Adjust `x`/`y` or `width`/`height` on '{id}' so it stays within 0..{:.0} x 0..{:.0}.",
+                canvas.width, canvas.height
+            ),
+        );
+        return;
+    }
+
+    let area = r.width * r.height;
+    let canvas_area = (canvas.width * canvas.height).max(1.0);
+    let is_bg_backdrop = item_type == ItemType::Rect && area >= canvas_area * 0.85;
+    if !is_bg_backdrop
+        && (r.x < safe_left
+            || r.x + r.width > safe_right
+            || r.y < safe_top
+            || r.y + r.height > safe_bottom)
+    {
+        push_rule(
+            issues,
+            config,
+            RuleId::SafeZone,
+            ValidationSeverity::Warn,
+            "W_SAFE_ZONE",
+            format!("items.{id}"),
+            format!(
+                "item '{id}' enters the {:?} platform safe-zone margin",
+                config.platform
+            ),
+            format!(
+                "Keep item '{id}' within x={:.0}..{:.0}, y={:.0}..{:.0}.",
+                safe_left, safe_right, safe_top, safe_bottom
+            ),
+        );
+    }
+}
+
+fn check_min_size(
+    id: &str,
+    item_type: ItemType,
+    rect: RectPx,
+    resolved: Option<&IndexMap<String, PropValue>>,
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    if item_type == ItemType::Text {
+        let size = match resolved.and_then(|p| p.get("size")) {
+            Some(PropValue::Number(n)) => *n,
+            _ => 48.0,
+        };
+        if size < config.min_text_size_px {
+            push_rule(
+                issues,
+                config,
+                RuleId::MinSize,
+                ValidationSeverity::Warn,
+                "W_MIN_SIZE",
+                format!("items.{id}.props.size"),
+                format!(
+                    "text '{id}' size {size:.1}px is below minimum {:.1}px",
+                    config.min_text_size_px
+                ),
+                format!(
+                    "Increase `size` on '{id}' to at least {:.0}.",
+                    config.min_text_size_px
+                ),
+            );
+        }
+    } else if rect.width < config.min_shape_size_px || rect.height < config.min_shape_size_px {
+        push_rule(
+            issues,
+            config,
+            RuleId::MinSize,
+            ValidationSeverity::Warn,
+            "W_MIN_SIZE",
+            format!("items.{id}"),
+            format!(
+                "item '{id}' size ({:.1}x{:.1}px) is below minimum {:.1}px",
+                rect.width, rect.height, config.min_shape_size_px
+            ),
+            format!(
+                "Increase `width` and `height` on '{id}' to at least {:.0}px.",
+                config.min_shape_size_px
+            ),
+        );
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn check_text_overflow_and_contrast(
+    id: &str,
+    raw_props: &IndexMap<String, Value>,
+    resolved: Option<&IndexMap<String, PropValue>>,
+    rect: RectPx,
+    canvas: RectPx,
+    canvas_bg: (u8, u8, u8),
+    bg_rects: &[(RectPx, (u8, u8, u8))],
+    theme_tokens: &IndexMap<String, Color>,
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let Some(props) = resolved else {
+        return;
+    };
+    let text = match props.get("text") {
+        Some(PropValue::Text(t)) => t.as_str(),
+        _ => "",
+    };
+    let size = match props.get("size") {
+        Some(PropValue::Number(n)) => *n,
+        _ => 48.0,
+    };
+    let auto_fit = match props.get("auto_fit") {
+        Some(PropValue::Bool(b)) => *b,
+        _ => false,
+    };
+    let explicit_width = raw_props.contains_key("width");
+    let explicit_height = raw_props.contains_key("height");
+
+    if !text.is_empty() && !auto_fit {
+        let max_w = if explicit_width {
+            rect.width
+        } else {
+            canvas.width * (1.0 - config.safe_zone.left_frac - config.safe_zone.right_frac)
+        };
+        let style = TextStyle {
+            size,
+            weight: 400,
+            letter_spacing: 0.0,
+            line_height: 1.2,
+            align: TextAlign::Center,
+            max_width: max_w.max(1.0),
+            max_height: rect.height.max(1.0),
+            auto_fit: false,
+            min_size: config.min_text_size_px,
+            max_size: size,
+            highlight: None,
+        };
+        let laid_out = layout_text(text, &style, &BuiltinFont);
+        let max_line_w = laid_out
+            .lines
+            .iter()
+            .map(|l| l.width)
+            .fold(0.0_f64, f64::max);
+
+        let overflows_w = max_line_w > max_w + 2.0;
+        let overflows_h = explicit_height && laid_out.total_height > rect.height + 2.0;
+        if overflows_w || overflows_h {
+            push_rule(
+                issues,
+                config,
+                RuleId::Overflow,
+                ValidationSeverity::Warn,
+                "W_TEXT_OVERFLOW",
+                format!("items.{id}"),
+                format!(
+                    "text '{id}' overflows its bounds ({max_line_w:.0}x{:.0}px vs {max_w:.0}x{:.0}px)",
+                    laid_out.total_height, rect.height
+                ),
+                format!(
+                    "Shorten `text`, reduce `size`, widen `width`, or set `auto_fit: true` on '{id}'."
+                ),
+            );
+        }
+    }
+
+    if let Some(PropValue::Color(fg)) = props.get("fill") {
+        let Some(fg_rgb) = resolve_color(fg, theme_tokens) else {
+            return;
+        };
+        let cx = rect.x + rect.width * 0.5;
+        let cy = rect.y + rect.height * 0.5;
+        let bg = bg_rects
+            .iter()
+            .rev()
+            .find(|(r, _)| cx >= r.x && cx <= r.x + r.width && cy >= r.y && cy <= r.y + r.height)
+            .map_or(canvas_bg, |(_, c)| *c);
+
+        let ratio = wcag_contrast_ratio(fg_rgb, bg);
+        let threshold = if size >= 24.0 {
+            config.min_contrast_large
+        } else {
+            config.min_contrast_normal
+        };
+        if ratio < threshold {
+            push_rule(
+                issues,
+                config,
+                RuleId::Contrast,
+                ValidationSeverity::Warn,
+                "W_LOW_CONTRAST",
+                format!("items.{id}.props.fill"),
+                format!("text '{id}' contrast ratio {ratio:.2}:1 is below {threshold:.1}:1"),
+                format!("Change `fill` on '{id}' to a higher-contrast color such as `$fg`."),
+            );
+        }
+    }
+}
+
+fn check_text_overlaps(
+    text_boxes: &[(String, RectPx)],
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    for i in 0..text_boxes.len() {
+        for j in (i + 1)..text_boxes.len() {
+            let (id_a, a) = &text_boxes[i];
+            let (id_b, b) = &text_boxes[j];
+            let ix0 = a.x.max(b.x);
+            let iy0 = a.y.max(b.y);
+            let ix1 = (a.x + a.width).min(b.x + b.width);
+            let iy1 = (a.y + a.height).min(b.y + b.height);
+            if ix1 > ix0 && iy1 > iy0 {
+                let inter_area = (ix1 - ix0) * (iy1 - iy0);
+                let min_area = (a.width * a.height).min(b.width * b.height).max(1.0);
+                if inter_area / min_area > 0.15 {
+                    push_rule(
+                        issues,
+                        config,
+                        RuleId::Overlap,
+                        ValidationSeverity::Warn,
+                        "W_TEXT_OVERLAP",
+                        format!("items.{id_b}"),
+                        format!("text '{id_b}' overlaps text '{id_a}'"),
+                        format!("Adjust `y` (or `x`) on '{id_b}' so it does not overlap '{id_a}'."),
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn resolve_color(color: &Color, tokens: &IndexMap<String, Color>) -> Option<(u8, u8, u8)> {
+    match color {
+        Color::Rgba { r, g, b, .. } => Some((*r, *g, *b)),
+        Color::Token(name) => tokens.get(name).and_then(|c| match c {
+            Color::Rgba { r, g, b, .. } => Some((*r, *g, *b)),
+            Color::Token(_) => None,
+        }),
+    }
+}
+
+fn resolve_color_str(raw: &str, tokens: &IndexMap<String, Color>) -> Option<(u8, u8, u8)> {
+    let parsed = Color::parse_str("color", raw).ok()?;
+    resolve_color(&parsed, tokens)
+}
+
+fn relative_luminance(rgb: (u8, u8, u8)) -> f64 {
+    fn channel(v: u8) -> f64 {
+        let s = f64::from(v) / 255.0;
+        if s <= 0.03928 {
+            s / 12.92
+        } else {
+            ((s + 0.055) / 1.055).powf(2.4)
+        }
+    }
+    0.2126 * channel(rgb.0) + 0.7152 * channel(rgb.1) + 0.0722 * channel(rgb.2)
+}
+
+fn wcag_contrast_ratio(fg: (u8, u8, u8), bg: (u8, u8, u8)) -> f64 {
+    let l1 = relative_luminance(fg);
+    let l2 = relative_luminance(bg);
+    let (hi, lo) = if l1 >= l2 { (l1, l2) } else { (l2, l1) };
+    (hi + 0.05) / (lo + 0.05)
+}

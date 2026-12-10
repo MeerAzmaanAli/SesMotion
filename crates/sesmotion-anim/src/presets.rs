@@ -177,6 +177,26 @@ pub fn apply_preset(
                 PropValue::Number(t.clamp(0.0, 1.0)),
             );
         }
+        "anticipation" => {
+            let e = crate::easing::Easing::InBack.sample(t);
+            let base_scale = get_number(resolved, "scale", 1.0);
+            set_prop(
+                resolved,
+                raw,
+                "scale",
+                PropValue::Number(base_scale * (0.2 + 0.8 * e)),
+            );
+        }
+        "overshoot" => {
+            let e = crate::easing::Easing::OutBack.sample(t);
+            let base_scale = get_number(resolved, "scale", 1.0);
+            set_prop(resolved, raw, "scale", PropValue::Number(base_scale * e));
+        }
+        "squash_stretch" => {
+            let stretch = 1.0 + 0.25 * (t * PI * 2.0).sin() * (1.0 - t);
+            scale_unit(resolved, raw, "width", stretch);
+            scale_unit(resolved, raw, "height", 1.0 / stretch);
+        }
         _ => return Err(AnimError::UnknownPreset(name.to_owned())),
     }
     Ok(())

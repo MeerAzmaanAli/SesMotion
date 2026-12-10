@@ -25,6 +25,7 @@ fn unit_px_positions_stay_centered_at_downscaled_preview_resolution() {
             height: 1080,
             fps: 30,
             background: Some("#0F172A".to_owned()),
+            motion_blur: None,
         },
         theme: "default_dark".to_owned(),
         scenes: vec![Scene {

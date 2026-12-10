@@ -17,7 +17,7 @@ pub use props::{
 };
 pub use schema::{
     scene_schema_v1, Anchor, Animation, AspectRatio, AudioClip, AudioTrack, AudioTrackStub, Camera,
-    CameraStub, Canvas, Item, ItemType, Keyframe, KeyframeTrack, Marker, MarkerStub, Project,
-    Scene, TimingOffset, Transition, TransitionKind, SCHEMA_VERSION_V1,
+    CameraStub, Canvas, Item, ItemType, Keyframe, KeyframeTrack, Marker, MarkerStub,
+    MotionBlurConfig, Project, Scene, TimingOffset, Transition, TransitionKind, SCHEMA_VERSION_V1,
 };
 pub use tree::{is_valid_snake_case, ItemIndex, ItemNode, SceneTree, TreeError};

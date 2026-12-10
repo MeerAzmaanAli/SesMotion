@@ -469,6 +469,11 @@ fn common_transform_props() -> Vec<PropSpec> {
             default: PropValue::Number(1.0),
         },
         PropSpec {
+            name: "follow",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
             name: "blur",
             kind: PropKind::Number,
             default: PropValue::Number(0.0),

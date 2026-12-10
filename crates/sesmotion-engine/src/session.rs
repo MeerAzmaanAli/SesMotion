@@ -167,6 +167,7 @@ impl Session {
                 height,
                 fps: fps.max(1),
                 background: Some("$bg".to_owned()),
+                motion_blur: None,
             },
             theme: theme.to_owned(),
             scenes: vec![Scene {

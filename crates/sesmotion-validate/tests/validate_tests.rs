@@ -73,6 +73,7 @@ fn base_project(ratio: AspectRatio, items: Vec<Item>, duration: f64) -> Project 
             },
             fps: 30,
             background: Some("$bg".to_owned()),
+            motion_blur: None,
         },
         theme: "default_dark".to_owned(),
         tools: Default::default(),

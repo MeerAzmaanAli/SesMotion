@@ -15,6 +15,7 @@ fn two_scene_project(kind: TransitionKind) -> Project {
             height: 1920,
             fps: 30,
             background: None,
+            motion_blur: None,
         },
         theme: "default_dark".to_owned(),
         tools: Default::default(),

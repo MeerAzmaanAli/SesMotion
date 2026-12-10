@@ -75,6 +75,7 @@ impl PlatformPreset {
                 height: 1920,
                 fps: 30,
                 background,
+                motion_blur: None,
             },
             Self::YouTube => Canvas {
                 ratio: AspectRatio::R16x9,
@@ -82,6 +83,7 @@ impl PlatformPreset {
                 height: 1080,
                 fps: 30,
                 background,
+                motion_blur: None,
             },
             Self::Square => Canvas {
                 ratio: AspectRatio::R1x1,
@@ -89,6 +91,7 @@ impl PlatformPreset {
                 height: 1080,
                 fps: 30,
                 background,
+                motion_blur: None,
             },
             Self::InstagramFeed => Canvas {
                 ratio: AspectRatio::R4x5,
@@ -96,6 +99,7 @@ impl PlatformPreset {
                 height: 1350,
                 fps: 30,
                 background,
+                motion_blur: None,
             },
         }
     }

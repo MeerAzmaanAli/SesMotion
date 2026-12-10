@@ -19,6 +19,7 @@ fn tiny_project() -> Project {
             height: 32,
             fps: 10,
             background: Some("#000000".to_owned()),
+            motion_blur: None,
         },
         theme: "default_dark".to_owned(),
         tools: Default::default(),

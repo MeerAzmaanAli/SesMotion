@@ -162,6 +162,10 @@ fn evaluate_item_recursive(
     let mut prev_start_s = initial_prev_start_s;
     let mut prev_end_s = initial_prev_end_s;
     let mut child_stagger_s = 0.0_f64;
+    let follow_delay_s = match resolved.get("follow") {
+        Some(PropValue::Number(v)) if *v > 0.0 => *v,
+        _ => 0.0,
+    };
 
     for anim in &item.anims {
         if let Some(stagger) = anim.stagger {
@@ -171,7 +175,7 @@ fn evaluate_item_recursive(
         }
         let (base_start_s, dur_s) =
             resolve_anim_timing(anim, prev_start_s, prev_end_s, markers, scene_offset_s)?;
-        let start_s = base_start_s + extra_offset_s;
+        let start_s = base_start_s + extra_offset_s + follow_delay_s;
         let end_s = start_s + dur_s;
         if end_s > scene_duration + 1e-9 || start_s < -1e-9 {
             return Err(AnimError::TimeOutOfScene {

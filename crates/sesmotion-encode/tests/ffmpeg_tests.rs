@@ -28,6 +28,7 @@ fn doctor_and_ffmpeg_mp4_export() -> Result<(), EncodeError> {
             height: 64,
             fps: 10,
             background: Some("#111111".to_owned()),
+            motion_blur: None,
         },
         theme: "default_dark".to_owned(),
         tools: Default::default(),

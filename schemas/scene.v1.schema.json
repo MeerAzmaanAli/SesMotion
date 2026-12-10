@@ -406,6 +406,17 @@
           "format": "uint32",
           "minimum": 0.0
         },
+        "motion_blur": {
+          "description": "Optional sub-frame motion blur settings (`P14-T1`, off by default).",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MotionBlurConfig"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "ratio": {
           "description": "Target aspect ratio.",
           "allOf": [
@@ -619,6 +630,30 @@
         "name": {
           "description": "Marker name (referenced via `at: \"@<name>\"`).",
           "type": "string"
+        }
+      }
+    },
+    "MotionBlurConfig": {
+      "description": "Sub-frame motion blur configuration (`P14-T1`, off by default).",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "Whether motion blur is enabled (off by default).",
+          "default": false,
+          "type": "boolean"
+        },
+        "samples": {
+          "description": "Number of sub-frame samples per frame (e.g. `4`).",
+          "default": 4,
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "shutter_angle": {
+          "description": "Shutter angle in degrees (e.g. `180.0` = half-frame exposure).",
+          "default": 180.0,
+          "type": "number",
+          "format": "double"
         }
       }
     },

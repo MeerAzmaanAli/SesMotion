@@ -75,6 +75,7 @@ fn p13_five_layer_parallax_camera_presets_dof_and_validation() {
             height: 1080,
             fps: 30,
             background: Some("#0F172A".to_owned()),
+            motion_blur: None,
         },
         theme: "default_dark".to_owned(),
         scenes: vec![Scene {

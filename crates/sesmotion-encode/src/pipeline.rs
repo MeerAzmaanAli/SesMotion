@@ -73,6 +73,43 @@ pub fn render_project_frame(
     let target_h = ((f64::from(canvas_h) * scale).round() as u32).max(1);
     let bg = resolve_background(project, theme);
 
+    if let Some(mb) = project.canvas.motion_blur {
+        if mb.enabled && mb.samples > 1 {
+            let n = mb.samples.clamp(2, 16);
+            let shutter = (mb.shutter_angle / 360.0).clamp(0.05, 1.0);
+            let mut accum = vec![0.0f32; (target_w * target_h * 4) as usize];
+            for s in 0..n {
+                let subframe = ((f64::from(s) / f64::from(n)) * shutter).clamp(0.0, 0.999);
+                let sample = evaluate_project(project, registry, frame, subframe)
+                    .map_err(|e| EncodeError::Encode(e.to_string()))?;
+                let fb = render_sample_scaled(
+                    &sample, registry, renderer, canvas_w, canvas_h, target_w, target_h, bg, theme,
+                )?;
+                for (i, &b) in fb.rgba.iter().enumerate() {
+                    let norm = f32::from(b) / 255.0;
+                    // Linear-light accumulation
+                    let lin = if i % 4 == 3 { norm } else { norm * norm };
+                    accum[i] += lin;
+                }
+            }
+            let inv_n = 1.0 / (n as f32);
+            let rgba: Vec<u8> = accum
+                .into_iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    let avg = (v * inv_n).clamp(0.0, 1.0);
+                    let srgb = if i % 4 == 3 { avg } else { avg.sqrt() };
+                    (srgb * 255.0).round() as u8
+                })
+                .collect();
+            return Ok(FrameBuffer {
+                width: target_w,
+                height: target_h,
+                rgba,
+            });
+        }
+    }
+
     let sample = evaluate_project(project, registry, frame, 0.0)
         .map_err(|e| EncodeError::Encode(e.to_string()))?;
 

@@ -57,8 +57,30 @@ pub enum AspectRatio {
     R4x5,
 }
 
+/// Sub-frame motion blur configuration (`P14-T1`, off by default).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct MotionBlurConfig {
+    /// Whether motion blur is enabled (off by default).
+    #[serde(default)]
+    pub enabled: bool,
+    /// Shutter angle in degrees (e.g. `180.0` = half-frame exposure).
+    #[serde(default = "default_shutter_angle")]
+    pub shutter_angle: f64,
+    /// Number of sub-frame samples per frame (e.g. `4`).
+    #[serde(default = "default_mb_samples")]
+    pub samples: u32,
+}
+
+fn default_shutter_angle() -> f64 {
+    180.0
+}
+
+fn default_mb_samples() -> u32 {
+    4
+}
+
 /// Canvas configuration for a project.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Canvas {
     /// Target aspect ratio.
     pub ratio: AspectRatio,
@@ -71,6 +93,9 @@ pub struct Canvas {
     /// Optional background color (`#RRGGBB`, `#RRGGBBAA`, or theme token like `$bg`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
+    /// Optional sub-frame motion blur settings (`P14-T1`, off by default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion_blur: Option<MotionBlurConfig>,
 }
 
 /// A single scene within a project.

@@ -45,6 +45,7 @@ pub fn check_ffmpeg() -> DoctorReport {
 pub struct FfmpegPipeSink {
     child: Child,
     stdin: Option<ChildStdin>,
+    stderr_thread: Option<std::thread::JoinHandle<String>>,
     width: u32,
     height: u32,
 }
@@ -69,6 +70,8 @@ impl FfmpegPipeSink {
         let mut child = Command::new("ffmpeg")
             .args([
                 "-y",
+                "-v",
+                "error",
                 "-f",
                 "rawvideo",
                 "-pixel_format",
@@ -101,10 +104,18 @@ impl FfmpegPipeSink {
             .stdin
             .take()
             .ok_or_else(|| EncodeError::Io("failed to open ffmpeg stdin".to_owned()))?;
+        let stderr_thread = child.stderr.take().map(|mut stderr| {
+            std::thread::spawn(move || {
+                let mut buf = String::new();
+                let _ = std::io::Read::read_to_string(&mut stderr, &mut buf);
+                buf
+            })
+        });
 
         Ok(Self {
             child,
             stdin: Some(stdin),
+            stderr_thread,
             width,
             height,
         })
@@ -123,9 +134,24 @@ impl FrameSink for FfmpegPipeSink {
             .stdin
             .as_mut()
             .ok_or_else(|| EncodeError::Encode("ffmpeg pipe already closed".to_owned()))?;
-        stdin
-            .write_all(&frame.rgba)
-            .map_err(|e| EncodeError::Io(format!("failed writing frame to ffmpeg: {e}")))
+        if let Err(e) = stdin.write_all(&frame.rgba) {
+            drop(self.stdin.take());
+            let _ = self.child.wait();
+            let stderr = self
+                .stderr_thread
+                .take()
+                .and_then(|h| h.join().ok())
+                .unwrap_or_default();
+            let detail = if stderr.trim().is_empty() {
+                e.to_string()
+            } else {
+                format!("{e} (ffmpeg stderr: {})", stderr.trim())
+            };
+            return Err(EncodeError::Io(format!(
+                "failed writing frame to ffmpeg: {detail}"
+            )));
+        }
+        Ok(())
     }
 
     fn finish(&mut self) -> Result<(), EncodeError> {
@@ -134,10 +160,18 @@ impl FrameSink for FfmpegPipeSink {
             .child
             .wait()
             .map_err(|e| EncodeError::Io(format!("failed waiting for ffmpeg: {e}")))?;
+        let stderr = self
+            .stderr_thread
+            .take()
+            .and_then(|h| h.join().ok())
+            .unwrap_or_default();
         if !status.success() {
-            return Err(EncodeError::Encode(format!(
-                "ffmpeg exited with status {status}"
-            )));
+            let detail = if stderr.trim().is_empty() {
+                format!("ffmpeg exited with status {status}")
+            } else {
+                format!("ffmpeg exited with status {status}: {}", stderr.trim())
+            };
+            return Err(EncodeError::Encode(detail));
         }
         Ok(())
     }

@@ -139,11 +139,26 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
         }
         "export" => {
             let path = PathBuf::from(req_arg(args, 1, "export <file> <out>")?);
-            let out = PathBuf::from(req_arg(args, 2, "export <file> <out>")?);
+            let out = if let Some(p) = opt_flag(args, "--out") {
+                PathBuf::from(p)
+            } else {
+                PathBuf::from(req_arg(args, 2, "export <file> <out>")?)
+            };
             let format = match opt_flag(args, "--format").as_deref() {
                 Some("png") => ExportFormat::PngSequence,
                 Some("gif") => ExportFormat::Gif,
-                _ => ExportFormat::Mp4,
+                Some("mp4") => ExportFormat::Mp4,
+                _ => {
+                    if out
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .is_some_and(|e| e.eq_ignore_ascii_case("gif"))
+                    {
+                        ExportFormat::Gif
+                    } else {
+                        ExportFormat::Mp4
+                    }
+                }
             };
             let quality = opt_flag(args, "--quality")
                 .and_then(|s| QualityPreset::parse(&s))

@@ -1,0 +1,579 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Project",
+  "description": "Top-level SesMotion project document (schema v1).",
+  "type": "object",
+  "required": [
+    "canvas"
+  ],
+  "properties": {
+    "audio_tracks": {
+      "description": "Reserved for post-v1 audio tracks (Phase 11).",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/AudioTrackStub"
+      }
+    },
+    "canvas": {
+      "description": "Canvas dimensions, aspect ratio, frame rate, and background.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/Canvas"
+        }
+      ]
+    },
+    "markers": {
+      "description": "Reserved for post-v1 timeline markers (Phase 11).",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/MarkerStub"
+      }
+    },
+    "scenes": {
+      "description": "Ordered list of scenes in the project.",
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Scene"
+      }
+    },
+    "theme": {
+      "description": "Active theme name.",
+      "default": "default_dark",
+      "type": "string"
+    },
+    "version": {
+      "description": "Schema version (must be `1` for v1).",
+      "default": 1,
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0.0
+    }
+  },
+  "definitions": {
+    "Anchor": {
+      "description": "Anchor point for item positioning.",
+      "oneOf": [
+        {
+          "description": "Top-left corner.",
+          "type": "string",
+          "enum": [
+            "top_left"
+          ]
+        },
+        {
+          "description": "Top edge center.",
+          "type": "string",
+          "enum": [
+            "top"
+          ]
+        },
+        {
+          "description": "Top-right corner.",
+          "type": "string",
+          "enum": [
+            "top_right"
+          ]
+        },
+        {
+          "description": "Left edge center.",
+          "type": "string",
+          "enum": [
+            "left"
+          ]
+        },
+        {
+          "description": "Exact center.",
+          "type": "string",
+          "enum": [
+            "center"
+          ]
+        },
+        {
+          "description": "Right edge center.",
+          "type": "string",
+          "enum": [
+            "right"
+          ]
+        },
+        {
+          "description": "Bottom-left corner.",
+          "type": "string",
+          "enum": [
+            "bottom_left"
+          ]
+        },
+        {
+          "description": "Bottom edge center.",
+          "type": "string",
+          "enum": [
+            "bottom"
+          ]
+        },
+        {
+          "description": "Bottom-right corner.",
+          "type": "string",
+          "enum": [
+            "bottom_right"
+          ]
+        }
+      ]
+    },
+    "Animation": {
+      "description": "An animation entry on an item (preset or explicit keyframe track).",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "Start offset in seconds or relative keyword.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TimingOffset"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dur": {
+          "description": "Duration in seconds.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "ease": {
+          "description": "Easing name or `cubic_bezier(...)`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "preset": {
+          "description": "Preset name (e.g., `\"fade_in\"`, `\"slide_up\"`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stagger": {
+          "description": "Stagger offset in seconds across siblings/children.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "track": {
+          "description": "Explicit keyframe track (when not using a preset).",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/KeyframeTrack"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "AspectRatio": {
+      "description": "Supported v1 canvas aspect ratios.",
+      "oneOf": [
+        {
+          "description": "16:9 widescreen.",
+          "type": "string",
+          "enum": [
+            "16:9"
+          ]
+        },
+        {
+          "description": "9:16 vertical reel.",
+          "type": "string",
+          "enum": [
+            "9:16"
+          ]
+        },
+        {
+          "description": "1:1 square.",
+          "type": "string",
+          "enum": [
+            "1:1"
+          ]
+        },
+        {
+          "description": "4:5 portrait.",
+          "type": "string",
+          "enum": [
+            "4:5"
+          ]
+        }
+      ]
+    },
+    "AudioTrackStub": {
+      "description": "Reserved stub for post-v1 audio tracks (Phase 11).",
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "description": "Audio track identifier.",
+          "type": "string"
+        }
+      }
+    },
+    "CameraStub": {
+      "description": "Reserved stub for post-v1 per-scene camera (Phase 13).",
+      "type": "object",
+      "properties": {
+        "zoom": {
+          "description": "Optional zoom factor.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      }
+    },
+    "Canvas": {
+      "description": "Canvas configuration for a project.",
+      "type": "object",
+      "required": [
+        "fps",
+        "height",
+        "ratio",
+        "width"
+      ],
+      "properties": {
+        "background": {
+          "description": "Optional background color (`#RRGGBB`, `#RRGGBBAA`, or theme token like `$bg`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fps": {
+          "description": "Frames per second.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "height": {
+          "description": "Canvas height in pixels.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "ratio": {
+          "description": "Target aspect ratio.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/AspectRatio"
+            }
+          ]
+        },
+        "width": {
+          "description": "Canvas width in pixels.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        }
+      }
+    },
+    "Item": {
+      "description": "A scene item (leaf or group).",
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "anims": {
+          "description": "Animations attached to this item.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Animation"
+          }
+        },
+        "children": {
+          "description": "Child items (for `group` items).",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Item"
+          }
+        },
+        "id": {
+          "description": "Unique `snake_case` item identifier.",
+          "type": "string"
+        },
+        "pivot": {
+          "description": "Reserved pivot anchor for post-v1 transform/rigging (Phase 15).",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Anchor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "props": {
+          "description": "Item properties (ordered map for determinism).",
+          "type": "object",
+          "additionalProperties": true
+        },
+        "type": {
+          "description": "Item type.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/ItemType"
+            }
+          ]
+        },
+        "z": {
+          "description": "Reserved depth coordinate for post-v1 2.5D parallax (Phase 13).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      }
+    },
+    "ItemType": {
+      "description": "Built-in v1 item types.",
+      "oneOf": [
+        {
+          "description": "Text item.",
+          "type": "string",
+          "enum": [
+            "text"
+          ]
+        },
+        {
+          "description": "Rectangle / rounded rectangle item.",
+          "type": "string",
+          "enum": [
+            "rect"
+          ]
+        },
+        {
+          "description": "Ellipse / circle item.",
+          "type": "string",
+          "enum": [
+            "ellipse"
+          ]
+        },
+        {
+          "description": "Line segment item.",
+          "type": "string",
+          "enum": [
+            "line"
+          ]
+        },
+        {
+          "description": "Raster image item.",
+          "type": "string",
+          "enum": [
+            "image"
+          ]
+        },
+        {
+          "description": "Vector SVG item.",
+          "type": "string",
+          "enum": [
+            "svg"
+          ]
+        },
+        {
+          "description": "Container group with child items.",
+          "type": "string",
+          "enum": [
+            "group"
+          ]
+        }
+      ]
+    },
+    "Keyframe": {
+      "description": "Single keyframe in a track.",
+      "type": "object",
+      "required": [
+        "t",
+        "value"
+      ],
+      "properties": {
+        "ease": {
+          "description": "Optional easing to the next keyframe.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "t": {
+          "description": "Time in seconds relative to animation start.",
+          "type": "number",
+          "format": "double"
+        },
+        "value": {
+          "description": "Property value at this keyframe."
+        }
+      }
+    },
+    "KeyframeTrack": {
+      "description": "Explicit keyframe track targeting a single property.",
+      "type": "object",
+      "required": [
+        "keyframes",
+        "prop"
+      ],
+      "properties": {
+        "keyframes": {
+          "description": "Ordered keyframes.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Keyframe"
+          }
+        },
+        "prop": {
+          "description": "Target property name (e.g., `\"opacity\"`, `\"x\"`).",
+          "type": "string"
+        }
+      }
+    },
+    "MarkerStub": {
+      "description": "Reserved stub for post-v1 timeline markers (Phase 11).",
+      "type": "object",
+      "required": [
+        "at",
+        "name"
+      ],
+      "properties": {
+        "at": {
+          "description": "Time in seconds.",
+          "type": "number",
+          "format": "double"
+        },
+        "name": {
+          "description": "Marker name.",
+          "type": "string"
+        }
+      }
+    },
+    "Scene": {
+      "description": "A single scene within a project.",
+      "type": "object",
+      "required": [
+        "duration",
+        "id"
+      ],
+      "properties": {
+        "camera": {
+          "description": "Reserved for post-v1 per-scene camera (Phase 13).",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CameraStub"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration": {
+          "description": "Scene duration in seconds.",
+          "type": "number",
+          "format": "double"
+        },
+        "id": {
+          "description": "Unique `snake_case` scene identifier.",
+          "type": "string"
+        },
+        "items": {
+          "description": "Ordered list of top-level items in this scene.",
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Item"
+          }
+        },
+        "transition": {
+          "description": "Optional transition into the next scene.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Transition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "TimingOffset": {
+      "description": "Timing offset for an animation (`at` field).",
+      "anyOf": [
+        {
+          "description": "Absolute offset in seconds from scene start.",
+          "type": "number",
+          "format": "double"
+        },
+        {
+          "description": "Relative timing keyword (e.g., `\"after_previous\"`, `\"with_previous\"`).",
+          "type": "string"
+        }
+      ]
+    },
+    "Transition": {
+      "description": "Transition into the next scene.",
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "dur": {
+          "description": "Transition duration in seconds.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "kind": {
+          "description": "Transition kind (`cut`, `fade`, `slide`).",
+          "allOf": [
+            {
+              "$ref": "#/definitions/TransitionKind"
+            }
+          ]
+        }
+      }
+    },
+    "TransitionKind": {
+      "description": "Supported v1 scene transitions.",
+      "oneOf": [
+        {
+          "description": "Instant cut.",
+          "type": "string",
+          "enum": [
+            "cut"
+          ]
+        },
+        {
+          "description": "Cross-fade.",
+          "type": "string",
+          "enum": [
+            "fade"
+          ]
+        },
+        {
+          "description": "Slide transition.",
+          "type": "string",
+          "enum": [
+            "slide"
+          ]
+        }
+      ]
+    }
+  }
+}

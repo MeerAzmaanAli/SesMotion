@@ -6,15 +6,16 @@
 - [x] P0-T1 — Cargo workspace with all 10 crates, pinned toolchain, rustfmt and clippy configuration.
 - [x] P0-T2 — CI on Linux, macOS and Windows: fmt, clippy, test.
 - [x] P0-T3 — Root source-of-truth docs (`AGENTS.md`, `NAMING.md`, `DECISIONS.md`, `PROGRESS.md`).
+- [x] P0-T4 — Scene schema v1 (`sesmotion-core`), JSON Schema snapshot (`schemas/scene.v1.schema.json`), and round-trip tests.
 
 ## In Progress
-- [ ] Phase 0 — Foundations (next: P0-T4 Scene schema v1)
+- [ ] Phase 0 — Foundations (all tasks complete; awaiting human review & remote CI run)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] P0-T4 [M] Scene schema v1 as Rust types with serde and generated JSON Schema; round-trip test.
+- [ ] Phase 1 — Scene core and commands (`P1-T1`: Item arena tree with parent and child links, z-order, unique id enforcement)
 
 ---
 
@@ -24,7 +25,7 @@ _Nothing yet._
 - [x] P0-T1 [S] Cargo workspace with all crates empty, pinned toolchain, rustfmt and clippy configuration.
 - [x] P0-T2 [S] CI on Linux, macOS and Windows: fmt, clippy, test.
 - [x] P0-T3 [S] Create AGENTS.md, NAMING.md, DECISIONS.md (seeded with D-001 to D-011) and PROGRESS.md from this document.
-- [ ] P0-T4 [M] Scene schema v1 as Rust types with serde and generated JSON Schema; round-trip test.
+- [x] P0-T4 [M] Scene schema v1 as Rust types with serde and generated JSON Schema; round-trip test.
 
 ### Phase 1: Scene core and commands
 - [ ] P1-T1 [M] Item arena tree with parent and child links, z-order, unique id enforcement.

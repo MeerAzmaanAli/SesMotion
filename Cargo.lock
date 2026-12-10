@@ -459,6 +459,11 @@ dependencies = [
 [[package]]
 name = "sesmotion-mcp"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sesmotion-engine",
+]
 
 [[package]]
 name = "sesmotion-render"

@@ -12,4 +12,5 @@ pub use keyframes::{
     evaluate_keyframe_track, interpolate_color, interpolate_number, interpolate_prop_value,
     interpolate_unit, AnimError,
 };
+pub use presets::{apply_preset, PRESET_NAMES};
 pub use time::{frames_to_seconds, seconds_to_frames, FrameRange, TimeError};

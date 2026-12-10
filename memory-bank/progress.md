@@ -24,15 +24,17 @@
 - [x] P3-T1 — Time model: seconds in files, integer frames in the engine (`sesmotion-anim`).
 - [x] P3-T2 — Keyframe tracks and interpolation for numbers, colors, and units (`sesmotion-anim`).
 - [x] P3-T3 — Easing library (`linear`, `quad`, `cubic`, `expo`, `back`, `cubic_bezier`) and damped springs (`sesmotion-anim`).
+- [x] P3-T4 — Pure `evaluate(scene, frame, subframe)` function with out-of-scene timing checks (`sesmotion-anim`).
+- [x] P3-T5 — Ten animation presets (`fade_in`, `fade_out`, `slide_*`, `scale_pop`, `wipe`, `draw_on`, `bounce`).
 
 ## In Progress
-- [ ] Phase 3 — Time and animation (next: P3-T4 Pure `evaluate(scene, frame, subframe)` function)
+- [ ] Phase 3 — Time and animation (next: P3-T6 Text reveals)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] P3-T4 [M] The pure evaluate(scene, frame, subframe) function.
+- [ ] P3-T6 [M] Text reveals: per_word, per_letter, typewriter, count_up.
 
 ---
 
@@ -66,8 +68,8 @@ _Nothing yet._
 - [x] P3-T1 [S] Time model: seconds in files, integer frames in the engine.
 - [x] P3-T2 [M] Keyframe tracks and interpolation for numbers, colors and units.
 - [x] P3-T3 [S] Easing library and springs.
-- [ ] P3-T4 [M] The pure evaluate(scene, frame, subframe) function.
-- [ ] P3-T5 [M] Ten presets: fade_in, fade_out, slide_up, slide_down, slide_left, slide_right, scale_pop, wipe, draw_on, bounce.
+- [x] P3-T4 [M] The pure evaluate(scene, frame, subframe) function.
+- [x] P3-T5 [M] Ten presets: fade_in, fade_out, slide_up, slide_down, slide_left, slide_right, scale_pop, wipe, draw_on, bounce.
 - [ ] P3-T6 [M] Text reveals: per_word, per_letter, typewriter, count_up.
 - [ ] P3-T7 [M] Stagger and relative timing (after_previous, with_previous).
 - [ ] P3-T8 [M] Scenes and the transitions cut, fade and slide.

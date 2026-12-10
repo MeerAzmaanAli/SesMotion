@@ -25,3 +25,8 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P2-T6 [M] Shadow, blur and glow using offscreen layers and a separable Gaussian blur.
 - [x] P2-T7 [S] Single frame PNG export.
 - [x] P2-T8 [M] Spike report: render three reference frames natively and compare text quality and blur speed against an HTML render. Record go or no-go for D-002 in DECISIONS.md.
+
+## Phase 3: Time and animation
+- [x] P3-T1 [S] Time model: seconds in files, integer frames in the engine.
+- [ ] P3-T2 [M] Keyframe tracks and interpolation for numbers, colors and units.
+- [ ] P3-T3 [S] Easing library and springs.

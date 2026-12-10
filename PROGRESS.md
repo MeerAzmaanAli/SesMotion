@@ -50,4 +50,4 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P5-T4 [M] spec output: schema, command grammar, presets, easings, theme tokens, examples.
 - [x] P5-T5 [M] preview with several frame times, contact sheet and a text description of the scene.
 - [x] P5-T6 [S] Token budget test: tool definitions stay under 1,200 tokens.
-- [ ] P5-T7 [M] AGENTS.md, SKILL.md and llms.txt for the product itself, so other agents can use it.
+- [x] P5-T7 [M] AGENTS.md, SKILL.md and llms.txt for the product itself, so other agents can use it.

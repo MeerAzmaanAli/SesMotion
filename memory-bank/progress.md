@@ -36,13 +36,13 @@
 - [x] P4-T5 — `QualityPreset` (`Draft`/`Final`) and `PlatformPreset` (`Reels`/`YouTube`/`Square`/`InstagramFeed`).
 
 ## In Progress
-- [ ] Phase 4 — Export pipeline (all tasks complete; awaiting human review)
+- [ ] Phase 5 — Agent interface (all tasks complete; awaiting human review)
 
 ## Blocked
 _Nothing yet._
 
 ## Up Next
-- [ ] Phase 5 — Agent interface (`P5-T1`: Session facade in `sesmotion-engine` as the single API for all front ends)
+- [ ] Phase 6 — Validation (`P6-T1`: Rule engine with severities and per-platform configuration)
 
 ---
 
@@ -90,13 +90,13 @@ _Nothing yet._
 - [x] P4-T5 [S] Draft and final quality presets, platform presets.
 
 ### Phase 5: Agent interface
-- [ ] P5-T1 [M] Session facade in sesmotion-engine as the single API for all front ends.
-- [ ] P5-T2 [M] CLI subcommands: new, apply, get, validate, preview, export, spec, doctor.
-- [ ] P5-T3 [L] MCP stdio server with the seven tools and minimal schemas.
-- [ ] P5-T4 [M] spec output: schema, command grammar, presets, easings, theme tokens, examples.
-- [ ] P5-T5 [M] preview with several frame times, contact sheet and a text description of the scene.
-- [ ] P5-T6 [S] Token budget test: tool definitions stay under 1,200 tokens.
-- [ ] P5-T7 [M] AGENTS.md, SKILL.md and llms.txt for the product itself, so other agents can use it.
+- [x] P5-T1 [M] Session facade in sesmotion-engine as the single API for all front ends.
+- [x] P5-T2 [M] CLI subcommands: new, apply, get, validate, preview, export, spec, doctor.
+- [x] P5-T3 [L] MCP stdio server with the seven tools and minimal schemas.
+- [x] P5-T4 [M] spec output: schema, command grammar, presets, easings, theme tokens, examples.
+- [x] P5-T5 [M] preview with several frame times, contact sheet and a text description of the scene.
+- [x] P5-T6 [S] Token budget test: tool definitions stay under 1,200 tokens.
+- [x] P5-T7 [M] AGENTS.md, SKILL.md and llms.txt for the product itself, so other agents can use it.
 
 ### Phase 6: Validation
 - [ ] P6-T1 [M] Rule engine with severities and per-platform configuration.

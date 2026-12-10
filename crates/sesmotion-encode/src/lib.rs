@@ -1,5 +1,11 @@
 //! Frame sink trait, FFmpeg pipe encoder, PNG sequence, and GIF export for SesMotion.
 
+pub mod pipeline;
+
+pub use pipeline::{
+    export_project, fnv1a_64, render_project_frame, resolve_background, ExportProgress, ExportStats,
+};
+
 use image::{ImageBuffer, ImageFormat, Rgba};
 use sesmotion_render::FrameBuffer;
 use std::fmt;

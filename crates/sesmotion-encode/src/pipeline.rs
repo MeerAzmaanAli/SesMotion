@@ -1,0 +1,157 @@
+//! Parallel frame rendering loop with ordered delivery to a [`FrameSink`].
+
+use crate::{EncodeError, FrameSink};
+use indexmap::IndexMap;
+use rayon::prelude::*;
+use sesmotion_anim::{evaluate_project, total_project_frames, EvaluatedScene, TimelineSample};
+use sesmotion_core::{Color, ItemRegistry, Project};
+use sesmotion_render::{blend_transition_frames, build_display_list, FrameBuffer, Renderer, Rgba8};
+
+/// Progress update emitted during export.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ExportProgress {
+    /// 1-based frame index just delivered.
+    pub frame: u64,
+    /// Total frames in the export.
+    pub total_frames: u64,
+}
+
+/// Summary statistics returned after a completed export.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExportStats {
+    /// Total frames delivered to the sink.
+    pub total_frames: u64,
+    /// Number of frames freshly rasterized.
+    pub rendered_frames: u64,
+    /// Number of frames served from cache.
+    pub cache_hits: u64,
+    /// Deterministic 64-bit FNV-1a hash of each delivered frame's RGBA buffer.
+    pub frame_hashes: Vec<u64>,
+}
+
+/// Computes a deterministic 64-bit FNV-1a hash of `bytes`.
+#[must_use]
+pub fn fnv1a_64(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in bytes {
+        hash ^= u64::from(b);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash
+}
+
+/// Resolves the project's canvas background color.
+#[must_use]
+pub fn resolve_background(project: &Project, theme: &IndexMap<String, Rgba8>) -> Rgba8 {
+    match &project.canvas.background {
+        Some(raw) => match Color::parse_str("background", raw) {
+            Ok(c) => Rgba8::from_color(&c, theme),
+            Err(_) => Rgba8::BLACK,
+        },
+        None => Rgba8::BLACK,
+    }
+}
+
+/// Renders a single global `frame` of `project` at `resolution_scale` (e.g. `1.0` or `0.5`).
+///
+/// # Errors
+/// Returns [`EncodeError`] if evaluation, display-list construction, or rasterization fails.
+pub fn render_project_frame(
+    project: &Project,
+    registry: &ItemRegistry,
+    renderer: &dyn Renderer,
+    theme: &IndexMap<String, Rgba8>,
+    frame: u64,
+    resolution_scale: f64,
+) -> Result<FrameBuffer, EncodeError> {
+    let scale = resolution_scale.clamp(0.1, 4.0);
+    let width = ((f64::from(project.canvas.width) * scale).round() as u32).max(1);
+    let height = ((f64::from(project.canvas.height) * scale).round() as u32).max(1);
+    let bg = resolve_background(project, theme);
+
+    let sample = evaluate_project(project, registry, frame, 0.0)
+        .map_err(|e| EncodeError::Encode(e.to_string()))?;
+
+    match sample {
+        TimelineSample::Single(eval) => {
+            render_evaluated_scene(&eval, registry, renderer, width, height, bg, theme)
+        }
+        TimelineSample::Transition {
+            kind,
+            from,
+            to,
+            progress,
+        } => {
+            let fb_from =
+                render_evaluated_scene(&from, registry, renderer, width, height, bg, theme)?;
+            let fb_to = render_evaluated_scene(&to, registry, renderer, width, height, bg, theme)?;
+            Ok(blend_transition_frames(&fb_from, &fb_to, kind, progress))
+        }
+    }
+}
+
+pub(crate) fn render_evaluated_scene(
+    eval: &EvaluatedScene,
+    registry: &ItemRegistry,
+    renderer: &dyn Renderer,
+    width: u32,
+    height: u32,
+    bg: Rgba8,
+    theme: &IndexMap<String, Rgba8>,
+) -> Result<FrameBuffer, EncodeError> {
+    let list = build_display_list(&eval.tree, registry, width, height, bg, theme)
+        .map_err(|e| EncodeError::Encode(e.to_string()))?;
+    renderer
+        .render(&list)
+        .map_err(|e| EncodeError::Encode(e.to_string()))
+}
+
+/// Renders all frames of `project` in parallel chunks and delivers them in order to `sink`.
+///
+/// # Errors
+/// Returns [`EncodeError`] if rendering or writing any frame fails.
+pub fn export_project(
+    project: &Project,
+    registry: &ItemRegistry,
+    renderer: &(dyn Renderer + Sync),
+    theme: &IndexMap<String, Rgba8>,
+    sink: &mut dyn FrameSink,
+    resolution_scale: f64,
+    mut progress_cb: Option<&mut dyn FnMut(ExportProgress)>,
+) -> Result<ExportStats, EncodeError> {
+    let total_frames =
+        total_project_frames(project).map_err(|e| EncodeError::Encode(e.to_string()))?;
+    let chunk_size = (rayon::current_num_threads().max(1) * 4) as u64;
+    let mut frame_hashes = Vec::with_capacity(total_frames as usize);
+
+    let mut start = 0_u64;
+    while start < total_frames {
+        let end = (start + chunk_size).min(total_frames);
+        let indices: Vec<u64> = (start..end).collect();
+        let rendered: Vec<Result<FrameBuffer, EncodeError>> = indices
+            .par_iter()
+            .map(|&f| render_project_frame(project, registry, renderer, theme, f, resolution_scale))
+            .collect();
+
+        for (offset, res) in rendered.into_iter().enumerate() {
+            let fb = res?;
+            frame_hashes.push(fnv1a_64(&fb.rgba));
+            sink.write_frame(&fb)?;
+            if let Some(cb) = progress_cb.as_deref_mut() {
+                cb(ExportProgress {
+                    frame: start + offset as u64 + 1,
+                    total_frames,
+                });
+            }
+        }
+        start = end;
+    }
+
+    sink.finish()?;
+    Ok(ExportStats {
+        total_frames,
+        rendered_frames: total_frames,
+        cache_hits: 0,
+        frame_hashes,
+    })
+}

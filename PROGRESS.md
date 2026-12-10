@@ -35,3 +35,10 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P3-T6 [M] Text reveals: per_word, per_letter, typewriter, count_up.
 - [x] P3-T7 [M] Stagger and relative timing (after_previous, with_previous).
 - [x] P3-T8 [M] Scenes and the transitions cut, fade and slide.
+
+## Phase 4: Export pipeline
+- [x] P4-T1 [M] Parallel frame loop with ordered delivery to the encoder.
+- [ ] P4-T2 [M] FFmpeg pipe encoder for H.264 and the sesmotion doctor check.
+- [ ] P4-T3 [S] PNG sequence and GIF export.
+- [ ] P4-T4 [M] Scene-level frame cache keyed by content hash.
+- [ ] P4-T5 [S] Draft and final quality presets, platform presets.

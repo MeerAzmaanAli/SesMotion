@@ -6,6 +6,8 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+indexmap.workspace = true
+serde_json.workspace = true
 sesmotion-core = { path = "../sesmotion-core" }
 
 [dev-dependencies]

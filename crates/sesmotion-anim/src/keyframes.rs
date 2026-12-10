@@ -19,6 +19,17 @@ pub enum AnimError {
         /// Explanation.
         detail: String,
     },
+    /// Animation starts or ends outside its scene duration.
+    TimeOutOfScene {
+        /// Item ID.
+        item_id: String,
+        /// Animation end time in seconds.
+        end_seconds: f64,
+        /// Scene duration in seconds.
+        scene_duration: f64,
+    },
+    /// Unknown animation preset name.
+    UnknownPreset(String),
     /// Time conversion error.
     Time(TimeError),
     /// Easing parse error.
@@ -37,6 +48,15 @@ impl fmt::Display for AnimError {
             Self::IncompatibleInterpolation { prop, detail } => {
                 write!(f, "cannot interpolate '{prop}': {detail}")
             }
+            Self::TimeOutOfScene {
+                item_id,
+                end_seconds,
+                scene_duration,
+            } => write!(
+                f,
+                "animation on '{item_id}' ends at {end_seconds}s outside scene duration {scene_duration}s"
+            ),
+            Self::UnknownPreset(name) => write!(f, "unknown animation preset '{name}'"),
             Self::Time(e) => write!(f, "{e}"),
             Self::Easing(e) => write!(f, "{e}"),
             Self::Prop(e) => write!(f, "{e}"),

@@ -30,4 +30,5 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P3-T1 [S] Time model: seconds in files, integer frames in the engine.
 - [x] P3-T2 [M] Keyframe tracks and interpolation for numbers, colors and units.
 - [x] P3-T3 [S] Easing library and springs.
-- [ ] P3-T4 [M] The pure evaluate(scene, frame, subframe) function.
+- [x] P3-T4 [M] The pure evaluate(scene, frame, subframe) function.
+- [ ] P3-T5 [M] Ten presets: fade_in, fade_out, slide_up, slide_down, slide_left, slide_right, scale_pop, wipe, draw_on, bounce.

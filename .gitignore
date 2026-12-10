@@ -1,3 +1,17 @@
 /target/
 **/*.rs.bk
 *.pdb
+
+# Internal planning, docs, memory bank, skills, and knowledge graph
+/docs/
+/graphify-out/
+/memory-bank/
+/skills/
+/AGENTS.md
+/DECISIONS.md
+/NAMING.md
+/PROGRESS.md
+
+# Local tool registries and rendered example outputs
+**/.sesmotion/
+/examples/

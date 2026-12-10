@@ -77,6 +77,6 @@ Detailed task checklist is tracked in `memory-bank/progress.md`.
 - [x] P9-T3 [M] Script API: read-only scene access, math helpers, command builders that mirror the command grammar. A script returns a command list and cannot edit the scene.
 - [x] P9-T4 [M] Tool manifest and registry, stored per project and in a personal library, with the tool version recorded in the project.
 - [x] P9-T5 [L] The extend MCP tool and CLI subcommand with define, test, list and remove. test runs the example on a scratch scene and runs validate; a tool registers only if both pass.
-- [ ] P9-T6 [S] List registered tools in the spec output as one line each; raise the token budget test to 1,500 tokens for all eight tools.
-- [ ] P9-T7 [M] Five example tools kept as tests and documentation: particles, radial layout, data-driven bar chart, grid, staggered text wall.
-- [ ] P9-T8 [S] Extend AGENTS.md and SKILL.md for the product: when to use a macro, when to script.
+- [x] P9-T6 [S] List registered tools in the spec output as one line each; raise the token budget test to 1,500 tokens for all eight tools.
+- [x] P9-T7 [M] Five example tools kept as tests and documentation: particles, radial layout, data-driven bar chart, grid, staggered text wall.
+- [x] P9-T8 [S] Extend AGENTS.md and SKILL.md for the product: when to use a macro, when to script.

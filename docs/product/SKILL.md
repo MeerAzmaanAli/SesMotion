@@ -22,3 +22,8 @@ Use this skill when generating animated videos, motion-graphics reels, GIFs, or 
 4. **Validate before rendering**: Run `validate` and resolve any `error` issues.
 5. **Preview key timestamps**: Run `preview` with `times_s` across each scene and a `contact_sheet` path, then verify placement and timing.
 6. **Export**: Check `sesmotion doctor` if exporting `mp4`, then run `export` (`quality: "draft"` for quick checks, `"final"` for delivery).
+
+## Extending with Macros vs. Scripts
+
+- **Macro**: Choose a macro for fixed-structure templates with `{{param}}` substitution (`title_card`, `lower_third`, `stat_card`, `callout`).
+- **Script (`extend`)**: Choose a sandboxed script when you need loops, math (`Math.cos`, `Math.sin`, `lerp`, `clamp`), deterministic `rand()`, data arrays, or `scene.canvas` measurements (`particles`, `radial_layout`, `data_driven_bar_chart`, `grid`, `staggered_text_wall`). Always `define` and `test` via `extend`; a tool registers only if scratch execution and `validate` both pass.

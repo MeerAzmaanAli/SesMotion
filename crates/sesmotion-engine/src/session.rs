@@ -3,7 +3,7 @@
 use crate::commands::Command;
 use crate::macros::{MacroDef, MacroStore};
 use crate::preview::{render_preview, PreviewResult};
-use crate::spec::{build_spec, SpecOutput};
+use crate::spec::{build_spec_with_tools, SpecOutput};
 use crate::transaction::{DiffEntry, TransactionHistory};
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -657,7 +657,7 @@ impl Session {
     /// Returns the compact `spec` output (`P5-T4`).
     #[must_use]
     pub fn spec(&self) -> SpecOutput {
-        build_spec()
+        build_spec_with_tools(&self.tool_registry)
     }
 
     /// Renders preview frames and an optional contact sheet (`P5-T5`).

@@ -13,7 +13,7 @@ SesMotion is a deterministic motion-graphics engine and CLI/MCP toolset for crea
 
 ## CLI Subcommands
 
-- `sesmotion spec` — Print schema, command grammar, presets, easings, theme tokens, and examples.
+- `sesmotion spec` — Print schema, command grammar, presets, easings, theme tokens, registered tools, and examples.
 - `sesmotion doctor` — Check `ffmpeg` availability on `PATH`.
 - `sesmotion new <project.sesm.json> [--ratio 9:16|16:9|1:1|4:5] [--fps 30] [--theme default_dark]`
 - `sesmotion apply <project.sesm.json> --commands <commands.json|-> [--scene <id>]`
@@ -21,18 +21,25 @@ SesMotion is a deterministic motion-graphics engine and CLI/MCP toolset for crea
 - `sesmotion validate <project.sesm.json>`
 - `sesmotion preview <project.sesm.json> --times 0.0,1.5 [--sheet sheet.png] [--width 360]`
 - `sesmotion export <project.sesm.json> --output out.mp4 [--format mp4|gif|png_sequence] [--quality draft|final]`
+- `sesmotion extend <define|test|list|remove> ...` — Manage custom scripted tools.
 
 ## MCP Server (`sesmotion-mcp`)
 
-Run `sesmotion-mcp` over stdio (JSON-RPC 2.0). Seven tools are exposed:
+Run `sesmotion-mcp` over stdio (JSON-RPC 2.0). Eight tools are exposed:
 
-- `spec` — Return schema, commands, presets, easings, theme tokens, and examples.
+- `spec` — Return schema, commands, presets, easings, theme tokens, registered tools, and examples.
 - `apply` — Apply `commands` atomically (optional `project` path and `scene_id`).
 - `get` — Read project summary, scene, or item by `item_id`.
 - `validate` — Run layout, timing, and contrast checks.
 - `preview` — Render frames at `times_s` and optionally write a `contact_sheet` PNG.
 - `export` — Export to `mp4`, `gif`, or `png_sequence` at `draft` or `final` quality.
 - `history` — `undo`, `redo`, or `list` snapshots.
+- `extend` — `define`, `test`, `list`, or `remove` custom scripted tools (registers only after passing scratch execution + `validate`).
+
+## Macros vs. Scripts
+
+- **Use a macro** when you have a fixed-structure command batch that only needs `{{param}}` substitution (for example `title_card`, `lower_third`, `stat_card`, `callout`, or a custom badge).
+- **Use a script** (`extend` + `sesmotion-script`) when you need loops, trigonometry/math (`Math.cos`, `Math.sin`, `lerp`, `clamp`), deterministic seeded randomness (`rand()`), data-driven layouts, or read-only `scene.canvas` dimensions (for example `particles`, `radial_layout`, `data_driven_bar_chart`, `grid`, `staggered_text_wall`). Scripts run in a sandbox with instruction/memory/time limits, no clock/files/network, and return a command array without mutating the scene directly.
 
 ## Error Handling
 

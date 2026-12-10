@@ -21,7 +21,7 @@ pub use session::{
     default_theme_tokens, ApplyResult, ExportFormat, ExtendAction, HistoryAction, ProjectSummary,
     SceneSummary, Session, ValidationIssue, ValidationSeverity,
 };
-pub use spec::{build_spec, SpecOutput};
+pub use spec::{build_spec, build_spec_with_tools, SpecOutput};
 pub use style::{
     build_component_commands, bundled_fonts, component_specs, theme_spec,
     verify_bundled_font_licences, BundledFontInfo, ComponentKind, ComponentSpec, ThemeFonts,

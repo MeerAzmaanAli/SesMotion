@@ -1,0 +1,200 @@
+[
+  {
+    "cmd": "add",
+    "id": "hook_bg",
+    "type": "rect",
+    "props": { "x": "50%", "y": "50%", "width": "100%", "height": "100%", "fill": "#0B1020" }
+  },
+  {
+    "cmd": "add",
+    "id": "synapse_1",
+    "type": "line",
+    "props": { "x": "25%", "y": "34%", "x2": "50%", "y2": "0%", "stroke": "#00E5FF", "stroke_width": 4.0 },
+    "anims": [{ "preset": "draw_on", "at": 0.2, "dur": 0.7, "ease": "out_cubic" }]
+  },
+  {
+    "cmd": "add",
+    "id": "synapse_2",
+    "type": "line",
+    "props": { "x": "25%", "y": "42%", "x2": "50%", "y2": "-8%", "stroke": "#FF4D8D", "stroke_width": 4.0 },
+    "anims": [{ "preset": "draw_on", "at": 0.35, "dur": 0.7, "ease": "out_cubic" }]
+  },
+  {
+    "cmd": "add",
+    "id": "node_in_1",
+    "type": "ellipse",
+    "props": { "x": "25%", "y": "34%", "width": "10%", "height": "5.6%", "fill": "#00E5FF" },
+    "anims": [{ "preset": "scale_pop", "at": 0.0, "dur": 0.4, "ease": "out_back" }]
+  },
+  {
+    "cmd": "add",
+    "id": "node_in_2",
+    "type": "ellipse",
+    "props": { "x": "25%", "y": "42%", "width": "10%", "height": "5.6%", "fill": "#FF4D8D" },
+    "anims": [{ "preset": "scale_pop", "at": 0.15, "dur": 0.4, "ease": "out_back" }]
+  },
+  {
+    "cmd": "add",
+    "id": "node_out",
+    "type": "ellipse",
+    "props": { "x": "75%", "y": "34%", "width": "12%", "height": "6.75%", "fill": "#A855F7" },
+    "anims": [{ "preset": "scale_pop", "at": 0.5, "dur": 0.45, "ease": "out_back" }]
+  },
+  {
+    "cmd": "add",
+    "id": "hook_title",
+    "type": "text",
+    "props": { "x": "50%", "y": "58%", "width": "86%", "height": "16%", "text": "HOW NEURAL NETWORKS LEARN", "size": 68.0, "fill": "#F8FAFC", "align": "center" },
+    "anims": [{ "preset": "per_word", "at": 0.3, "dur": 1.2, "ease": "out_cubic" }]
+  },
+  {
+    "cmd": "add",
+    "id": "hook_sub",
+    "type": "text",
+    "props": { "x": "50%", "y": "70%", "width": "80%", "height": "8%", "text": "From Random Weights to Intelligence", "size": 36.0, "fill": "#00E5FF", "align": "center" },
+    "anims": [{ "preset": "fade_in", "at": 1.1, "dur": 0.6, "ease": "out_cubic" }]
+  },
+  {
+    "cmd": "scene_add",
+    "id": "forward_pass",
+    "duration": 3.5,
+    "transition": { "kind": "fade", "duration": 0.4 }
+  },
+  {
+    "cmd": "add",
+    "scene": "forward_pass",
+    "id": "fp_bg",
+    "type": "rect",
+    "props": { "x": "50%", "y": "50%", "width": "100%", "height": "100%", "fill": "#0E1628" }
+  },
+  {
+    "cmd": "add",
+    "scene": "forward_pass",
+    "id": "fp_badge",
+    "type": "rect",
+    "props": { "x": "50%", "y": "16%", "width": "64%", "height": "5.5%", "fill": "#1E293B", "corner_radius": 999.0 },
+    "anims": [{ "preset": "slide_down", "at": 0.0, "dur": 0.4, "ease": "out_cubic" }]
+  },
+  {
+    "cmd": "add",
+    "scene": "forward_pass",
+    "id": "fp_badge_txt",
+    "type": "text",
+    "props": { "x": "50%", "y": "16%", "width": "60%", "height": "4%", "text": "STEP 1: FORWARD PASS", "size": 32.0, "fill": "#00E5FF", "align": "center" },
+    "anims": [{ "preset": "fade_in", "at": 0.1, "dur": 0.4, "ease": "out_cubic" }]
+  },
+  {
+    "cmd": "add",
+    "scene": "forward_pass",
+    "id": "fp_chart",
+    "type": "chart",
+    "props": {
+      "x": "50%",
+      "y": "45%",
+      "width": "82%",
+      "height": "34%",
+      "chart_type": "bar",
+      "data": "[0.22, 0.85, 0.48, 0.94]",
+      "fill": "#00E5FF"
+    },
+    "anims": [{ "preset": "slide_up", "at": 0.25, "dur": 0.8, "ease": "out_cubic" }]
+  },
+  {
+    "cmd": "add",
+    "scene": "forward_pass",
+    "id": "fp_caption",
+    "type": "text",
+    "props": { "x": "50%", "y": "76%", "width": "84%", "height": "12%", "text": "Inputs multiply by weights to activate each layer.", "size": 42.0, "fill": "#F8FAFC", "align": "center" },
+    "anims": [{ "preset": "per_word", "at": 0.6, "dur": 1.4, "ease": "out_cubic" }]
+  },
+  {
+    "cmd": "scene_add",
+    "id": "backprop",
+    "duration": 3.0,
+    "transition": { "kind": "slide", "duration": 0.4 }
+  },
+  {
+    "cmd": "add",
+    "scene": "backprop",
+    "id": "bp_bg",
+    "type": "rect",
+    "props": { "x": "50%", "y": "50%", "width": "100%", "height": "100%", "fill": "#140F24" }
+  },
+  {
+    "cmd": "add",
+    "scene": "backprop",
+    "id": "bp_badge_txt",
+    "type": "text",
+    "props": { "x": "50%", "y": "16%", "width": "72%", "height": "5%", "text": "STEP 2: BACKPROPAGATION", "size": 34.0, "fill": "#FF4D8D", "align": "center" },
+    "anims": [{ "preset": "scale_pop", "at": 0.0, "dur": 0.4, "ease": "out_back" }]
+  },
+  {
+    "cmd": "add",
+    "scene": "backprop",
+    "id": "bp_loss_chart",
+    "type": "chart",
+    "props": {
+      "x": "50%",
+      "y": "45%",
+      "width": "82%",
+      "height": "34%",
+      "chart_type": "line",
+      "data": "[0.95, 0.62, 0.35, 0.14, 0.04]",
+      "fill": "#FF4D8D"
+    },
+    "anims": [{ "preset": "fade_in", "at": 0.2, "dur": 0.7, "ease": "out_cubic" }]
+  },
+  {
+    "cmd": "add",
+    "scene": "backprop",
+    "id": "bp_caption",
+    "type": "text",
+    "props": { "x": "50%", "y": "76%", "width": "84%", "height": "12%", "text": "Errors flow backward, nudging weights to minimize loss.", "size": 42.0, "fill": "#F8FAFC", "align": "center" },
+    "anims": [{ "preset": "per_word", "at": 0.5, "dur": 1.3, "ease": "out_cubic" }]
+  },
+  {
+    "cmd": "scene_add",
+    "id": "converged",
+    "duration": 2.5,
+    "transition": { "kind": "fade", "duration": 0.4 }
+  },
+  {
+    "cmd": "add",
+    "scene": "converged",
+    "id": "cv_bg",
+    "type": "rect",
+    "props": { "x": "50%", "y": "50%", "width": "100%", "height": "100%", "fill": "#0B1020" }
+  },
+  {
+    "cmd": "add",
+    "scene": "converged",
+    "id": "cv_ring",
+    "type": "chart",
+    "props": {
+      "x": "50%",
+      "y": "40%",
+      "width": "52%",
+      "height": "29.25%",
+      "chart_type": "progress_ring",
+      "data": "[98.0]",
+      "fill": "#22C55E"
+    },
+    "anims": [{ "preset": "scale_pop", "at": 0.1, "dur": 0.6, "ease": "out_back" }]
+  },
+  {
+    "cmd": "add",
+    "scene": "converged",
+    "id": "cv_title",
+    "type": "text",
+    "props": { "x": "50%", "y": "66%", "width": "84%", "height": "10%", "text": "98% ACCURACY ACHIEVED", "size": 52.0, "fill": "#22C55E", "align": "center" },
+    "anims": [{ "preset": "scale_pop", "at": 0.3, "dur": 0.5, "ease": "out_back" }]
+  },
+  {
+    "cmd": "add",
+    "scene": "converged",
+    "id": "cv_cta",
+    "type": "text",
+    "props": { "x": "50%", "y": "78%", "width": "80%", "height": "8%", "text": "Rendered deterministically by SesMotion", "size": 32.0, "fill": "#94A3B8", "align": "center" },
+    "anims": [{ "preset": "typewriter", "at": 0.6, "dur": 1.2, "ease": "linear" }]
+  }
+]

@@ -8,7 +8,7 @@ use crate::rigging::boil_offset;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sesmotion_core::{is_valid_snake_case, PropValue, Unit};
+use sesmotion_core::{is_valid_snake_case, Feel, MarkerStub, PropValue, Unit};
 use std::collections::HashSet;
 use std::f64::consts::{PI, TAU};
 
@@ -496,4 +496,153 @@ fn scale_unit(
         other => other,
     };
     set_prop(resolved, raw, key, next);
+}
+
+// --- P21-T5: Choreography helpers ---
+
+/// Computes evenly spaced start times `start_s + i * gap_s` (`P21-T5`).
+#[must_use]
+pub fn choreo_stagger(start_s: f64, gap_s: f64, count: usize) -> Vec<f64> {
+    let gap = gap_s.max(0.0);
+    (0..count).map(|i| start_s + (i as f64) * gap).collect()
+}
+
+/// Computes accelerating cascade start times where each gap multiplies by `decay` (clamped `>= 0.02s`) (`P21-T5`).
+#[must_use]
+pub fn choreo_cascade(start_s: f64, initial_gap_s: f64, decay: f64, count: usize) -> Vec<f64> {
+    let mut out = Vec::with_capacity(count);
+    let mut cur = start_s;
+    let mut gap = initial_gap_s.max(0.02);
+    let d = decay.clamp(0.2, 1.5);
+    for i in 0..count {
+        out.push(cur);
+        if i + 1 < count {
+            cur += gap;
+            gap = (gap * d).max(0.02);
+        }
+    }
+    out
+}
+
+/// Computes sequential start times from `durations` with optional `overlap_s` (`P21-T5`).
+#[must_use]
+pub fn choreo_sequence(start_s: f64, durations: &[f64], overlap_s: f64) -> Vec<f64> {
+    let mut out = Vec::with_capacity(durations.len());
+    let mut cur = start_s;
+    for &dur in durations {
+        out.push(cur);
+        cur += (dur.max(0.0) - overlap_s.max(0.0)).max(0.0);
+    }
+    out
+}
+
+/// Resolves the timestamp of the `beat_index`-th `"beat"` marker (or any marker if no `"beat"` kind exists) (`P21-T5`).
+#[must_use]
+pub fn choreo_on_beat(markers: &[MarkerStub], beat_index: usize) -> Option<f64> {
+    let beats: Vec<f64> = markers
+        .iter()
+        .filter(|m| m.kind.as_deref() == Some("beat"))
+        .map(|m| m.at)
+        .collect();
+    if !beats.is_empty() {
+        return beats.get(beat_index).copied();
+    }
+    markers.get(beat_index).map(|m| m.at)
+}
+
+/// Computes `(start_s, total_end_s)` for a motion followed by a deliberate `hold_dur_s` (`P21-T5`).
+#[must_use]
+pub fn choreo_hold(start_s: f64, motion_dur_s: f64, hold_dur_s: f64) -> (f64, f64) {
+    (
+        start_s,
+        start_s + motion_dur_s.max(0.0) + hold_dur_s.max(0.0),
+    )
+}
+
+// --- P21-T6: Feel setting & Motion vocabulary mapping ---
+
+/// Resolves the default easing name for a [`Feel`] and [`MotionCategory`] (`P21-T6`).
+#[must_use]
+pub const fn feel_easing(feel: Feel, category: MotionCategory) -> &'static str {
+    match (feel, category) {
+        (Feel::Snappy, MotionCategory::Entrance) => "out_cubic",
+        (Feel::Snappy, MotionCategory::Ambient) => "linear",
+        (Feel::Snappy, MotionCategory::Exit) => "in_cubic",
+        (Feel::Bouncy, MotionCategory::Entrance) => "out_back",
+        (Feel::Bouncy, MotionCategory::Ambient) => "in_out_quad",
+        (Feel::Bouncy, MotionCategory::Exit) => "in_back",
+        (Feel::Smooth, MotionCategory::Entrance) => "in_out_cubic",
+        (Feel::Smooth, MotionCategory::Ambient) => "linear",
+        (Feel::Smooth, MotionCategory::Exit) => "in_out_cubic",
+    }
+}
+
+/// Exact duration, easing, and overshoot parameters for a motion vocabulary word (`P21-T6`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MotionVocabularyEntry {
+    /// Vocabulary keyword (e.g. `"punchy"`, `"floaty"`, `"crisp"`).
+    pub word: &'static str,
+    /// Recommended duration in seconds.
+    pub dur_s: f64,
+    /// Recommended easing curve name.
+    pub easing: &'static str,
+    /// Recommended scale/overshoot multiplier (`1.0` = no overshoot).
+    pub overshoot: f64,
+}
+
+/// Maps motion vocabulary words (`punchy`, `floaty`, `crisp`, `snappy`, `bouncy`, `smooth`, `heavy`, `gentle`)
+/// to exact durations, easing curves, and overshoot multipliers (`P21-T6`).
+#[must_use]
+pub fn lookup_motion_vocabulary(word: &str) -> Option<MotionVocabularyEntry> {
+    match word.trim().to_ascii_lowercase().as_str() {
+        "punchy" => Some(MotionVocabularyEntry {
+            word: "punchy",
+            dur_s: 0.25,
+            easing: "out_back",
+            overshoot: 1.15,
+        }),
+        "floaty" => Some(MotionVocabularyEntry {
+            word: "floaty",
+            dur_s: 1.60,
+            easing: "in_out_cubic",
+            overshoot: 1.0,
+        }),
+        "crisp" => Some(MotionVocabularyEntry {
+            word: "crisp",
+            dur_s: 0.22,
+            easing: "out_cubic",
+            overshoot: 1.0,
+        }),
+        "snappy" => Some(MotionVocabularyEntry {
+            word: "snappy",
+            dur_s: 0.28,
+            easing: "out_quad",
+            overshoot: 1.0,
+        }),
+        "bouncy" => Some(MotionVocabularyEntry {
+            word: "bouncy",
+            dur_s: 0.45,
+            easing: "out_back",
+            overshoot: 1.25,
+        }),
+        "smooth" => Some(MotionVocabularyEntry {
+            word: "smooth",
+            dur_s: 0.65,
+            easing: "in_out_cubic",
+            overshoot: 1.0,
+        }),
+        "heavy" => Some(MotionVocabularyEntry {
+            word: "heavy",
+            dur_s: 0.50,
+            easing: "out_expo",
+            overshoot: 1.0,
+        }),
+        "gentle" => Some(MotionVocabularyEntry {
+            word: "gentle",
+            dur_s: 0.85,
+            easing: "in_out_quad",
+            overshoot: 1.0,
+        }),
+        _ => None,
+    }
 }

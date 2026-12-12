@@ -47,6 +47,7 @@ fn unit_px_positions_stay_centered_at_downscaled_preview_resolution() {
         markers: Vec::new(),
         tools: IndexMap::new(),
         paths: IndexMap::new(),
+        feel: None,
     };
 
     let mut theme = IndexMap::new();

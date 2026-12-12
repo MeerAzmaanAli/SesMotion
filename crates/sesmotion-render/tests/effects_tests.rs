@@ -77,3 +77,52 @@ fn shadow_glow_and_blur_render_offscreen_layers() -> Result<(), Box<dyn std::err
     assert!(fb.rgba[shadow_px + 2] > 0, "expected drop shadow bleed");
     Ok(())
 }
+
+#[test]
+fn p21_t4_all_ten_scene_pair_transitions_blend_cleanly() {
+    use sesmotion_core::TransitionKind;
+    use sesmotion_render::{blend_transition_frames, FrameBuffer};
+
+    let w = 32u32;
+    let h = 32u32;
+    let mut from_rgba = vec![0u8; (w * h * 4) as usize];
+    let mut to_rgba = vec![0u8; (w * h * 4) as usize];
+    for px in from_rgba.as_chunks_mut::<4>().0 {
+        *px = [200, 40, 40, 255];
+    }
+    for px in to_rgba.as_chunks_mut::<4>().0 {
+        *px = [40, 180, 120, 255];
+    }
+    let from = FrameBuffer {
+        width: w,
+        height: h,
+        rgba: from_rgba,
+    };
+    let to = FrameBuffer {
+        width: w,
+        height: h,
+        rgba: to_rgba,
+    };
+
+    let kinds = [
+        TransitionKind::Cut,
+        TransitionKind::MatchCut,
+        TransitionKind::PaperSwipe,
+        TransitionKind::ZoomThrough,
+        TransitionKind::WhipPan,
+        TransitionKind::TearReveal,
+        TransitionKind::ShapeWipe,
+        TransitionKind::PageTurn,
+        TransitionKind::Push,
+        TransitionKind::FlashCut,
+    ];
+    for kind in kinds {
+        let mid = blend_transition_frames(&from, &to, kind, 0.5);
+        assert_eq!(mid.width, w);
+        assert_eq!(mid.height, h);
+        if kind != TransitionKind::Cut {
+            assert_ne!(mid.rgba, from.rgba, "{kind:?} mid == from");
+            assert_ne!(mid.rgba, to.rgba, "{kind:?} mid == to");
+        }
+    }
+}

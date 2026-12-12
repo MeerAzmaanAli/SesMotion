@@ -4,9 +4,9 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sesmotion_core::{
-    is_valid_snake_case, Anchor, Animation, FollowPathSpec, Item, ItemRegistry, ItemType,
+    is_valid_snake_case, Anchor, Animation, Feel, FollowPathSpec, Item, ItemRegistry, ItemType,
     MotionSpec, PathAsset, PathLoop, PathOrient, PropError, SceneTree, StructuredError,
-    TimingOffset, Transition, TreeError,
+    TimingOffset, Transition, TransitionKind, TreeError,
 };
 use std::fmt;
 
@@ -188,6 +188,22 @@ pub enum Command {
         /// Optional transition into the next scene.
         #[serde(default)]
         transition: Option<Transition>,
+    },
+    /// Sets or updates a scene's transition into the next scene (`P21-T4`).
+    Transition {
+        /// Optional scene ID (defaults to active scene).
+        #[serde(default)]
+        scene: Option<String>,
+        /// Transition kind (`cut`, `match_cut`, `paper_swipe`, `zoom_through`, `whip_pan`, `tear_reveal`, `shape_wipe`, `page_turn`, `push`, `flash_cut`).
+        kind: TransitionKind,
+        /// Optional transition duration in seconds (default `0.4`).
+        #[serde(default)]
+        dur: Option<f64>,
+    },
+    /// Sets the project-wide motion feel (`snappy`, `bouncy`, `smooth`) (`P21-T6`).
+    FeelSet {
+        /// Feel setting.
+        feel: Feel,
     },
     /// Switches the project theme.
     ThemeSet {
@@ -517,6 +533,8 @@ pub fn apply_command(
         }
         Command::PathSet { .. }
         | Command::PathOp { .. }
+        | Command::Transition { .. }
+        | Command::FeelSet { .. }
         | Command::SceneAdd { .. }
         | Command::ThemeSet { .. }
         | Command::Tool { .. } => Ok(()),

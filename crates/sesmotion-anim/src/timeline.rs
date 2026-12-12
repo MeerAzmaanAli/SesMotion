@@ -1,7 +1,8 @@
 //! Multi-scene timeline resolution and transitions (`cut`, `fade`, `slide`).
 
 use crate::easing::Easing;
-use crate::eval::{evaluate_with_paths, EvaluatedScene};
+use crate::eval::{evaluate_with_paths_and_feel, prop_value_to_json, EvaluatedScene};
+use crate::keyframes::interpolate_prop_value;
 use crate::keyframes::AnimError;
 use crate::time::{seconds_to_frames, TimeError};
 use sesmotion_core::{ItemRegistry, Project, TransitionKind};
@@ -78,7 +79,7 @@ pub fn evaluate_project(
                         let raw_p = (((local_frame - trans_start) as f64) + subframe)
                             / (trans_frames as f64);
                         let progress = Easing::OutCubic.sample(raw_p.clamp(0.0, 1.0));
-                        let from = evaluate_with_paths(
+                        let mut from = evaluate_with_paths_and_feel(
                             scene,
                             fps,
                             registry,
@@ -87,10 +88,11 @@ pub fn evaluate_project(
                             &project.markers,
                             time_offset_s,
                             &project.paths,
+                            project.feel,
                         )?;
                         let to_local = local_frame - trans_start;
                         let next_offset = time_offset_s + scene.duration;
-                        let to = evaluate_with_paths(
+                        let mut to = evaluate_with_paths_and_feel(
                             &project.scenes[idx + 1],
                             fps,
                             registry,
@@ -99,7 +101,11 @@ pub fn evaluate_project(
                             &project.markers,
                             next_offset,
                             &project.paths,
+                            project.feel,
                         )?;
+                        if trans.kind == TransitionKind::MatchCut {
+                            apply_match_cut_morph(&mut from, &mut to, progress);
+                        }
                         return Ok(TimelineSample::Transition {
                             kind: trans.kind,
                             from: Box::new(from),
@@ -110,7 +116,7 @@ pub fn evaluate_project(
                 }
             }
 
-            let eval = evaluate_with_paths(
+            let eval = evaluate_with_paths_and_feel(
                 scene,
                 fps,
                 registry,
@@ -119,6 +125,7 @@ pub fn evaluate_project(
                 &project.markers,
                 time_offset_s,
                 &project.paths,
+                project.feel,
             )?;
             return Ok(TimelineSample::Single(Box::new(eval)));
         }
@@ -127,4 +134,48 @@ pub fn evaluate_project(
     }
 
     unreachable!("last scene branch always returns")
+}
+
+/// Auto-matches items with the same ID across `from` and `to` and morphs transform/bounds (`P21-T4`).
+fn apply_match_cut_morph(from: &mut EvaluatedScene, to: &mut EvaluatedScene, progress: f64) {
+    let p = progress.clamp(0.0, 1.0);
+    let mut matched_ids = Vec::new();
+    for id in to.props_by_id.keys() {
+        if from.props_by_id.contains_key(id) {
+            matched_ids.push(id.clone());
+        }
+    }
+    let morph_props = ["x", "y", "width", "height", "scale", "rotation"];
+    for id in &matched_ids {
+        let mut interpolated = Vec::new();
+        if let (Some(fp), Some(tp)) = (from.props_by_id.get(id), to.props_by_id.get(id)) {
+            for prop_name in morph_props {
+                if let (Some(a), Some(b)) = (fp.get(prop_name), tp.get(prop_name)) {
+                    if let Ok(val) = interpolate_prop_value(prop_name, a, b, p) {
+                        interpolated.push((prop_name.to_owned(), val));
+                    }
+                }
+            }
+        }
+        if interpolated.is_empty() {
+            continue;
+        }
+        for map in [from.props_by_id.get_mut(id), to.props_by_id.get_mut(id)]
+            .into_iter()
+            .flatten()
+        {
+            for (k, v) in &interpolated {
+                map.insert(k.clone(), v.clone());
+            }
+        }
+        for tree in [&mut from.tree, &mut to.tree] {
+            if let Some(idx) = tree.get(id) {
+                if let Some(node) = tree.node_mut(idx) {
+                    for (k, v) in &interpolated {
+                        node.props.insert(k.clone(), prop_value_to_json(v));
+                    }
+                }
+            }
+        }
+    }
 }

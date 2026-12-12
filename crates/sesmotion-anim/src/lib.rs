@@ -23,14 +23,17 @@ pub use captions::{
 };
 pub use easing::{Easing, EasingError, SpringParams};
 pub use eval::{
-    evaluate, evaluate_with_markers, evaluate_with_paths, prop_value_to_json, EvaluatedScene,
+    evaluate, evaluate_with_markers, evaluate_with_paths, evaluate_with_paths_and_feel,
+    prop_value_to_json, EvaluatedScene,
 };
 pub use keyframes::{
     evaluate_keyframe_track, interpolate_color, interpolate_number, interpolate_prop_value,
     interpolate_unit, AnimError,
 };
 pub use library::{
-    apply_library_motion, MotionCategory, MotionEntry, MotionLibrary, MotionParamSpec,
+    apply_library_motion, choreo_cascade, choreo_hold, choreo_on_beat, choreo_sequence,
+    choreo_stagger, feel_easing, lookup_motion_vocabulary, MotionCategory, MotionEntry,
+    MotionLibrary, MotionParamSpec, MotionVocabularyEntry,
 };
 pub use paths::{apply_loop, CompiledPath, LoopMode, MotionPath};
 pub use presets::{apply_preset, KINETIC_PRESET_NAMES, PRESET_NAMES};

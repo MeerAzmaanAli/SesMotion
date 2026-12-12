@@ -181,6 +181,7 @@ impl Session {
             markers: Vec::new(),
             tools: IndexMap::new(),
             paths: IndexMap::new(),
+            feel: None,
         };
         let registry = ItemRegistry::v1();
         let histories = vec![TransactionHistory::new(SceneTree::new(), registry.clone())];
@@ -566,6 +567,33 @@ impl Session {
                             ));
                         }
                     }
+                }
+                Command::Transition { scene, kind, dur } => {
+                    let target_idx = match scene {
+                        Some(sid) => self
+                            .project
+                            .scenes
+                            .iter()
+                            .position(|s| s.id == *sid)
+                            .ok_or_else(|| {
+                                StructuredError::new(
+                                    "E_UNKNOWN_SCENE",
+                                    format!("scenes.{sid}"),
+                                    format!("unknown scene '{sid}'"),
+                                    "Check available scene IDs via `get`.",
+                                )
+                            })?,
+                        None => self.active_scene,
+                    };
+                    if let Some(s) = self.project.scenes.get_mut(target_idx) {
+                        s.transition = Some(sesmotion_core::Transition {
+                            kind: *kind,
+                            dur: Some(dur.unwrap_or(0.4)),
+                        });
+                    }
+                }
+                Command::FeelSet { feel } => {
+                    self.project.feel = Some(*feel);
                 }
                 Command::ThemeSet { theme } => {
                     self.project.theme = theme.clone();

@@ -251,13 +251,13 @@ pub fn blend_transition_frames(
 
     match kind {
         TransitionKind::Cut => return if p < 0.5 { from.clone() } else { to.clone() },
-        TransitionKind::Fade => {
+        TransitionKind::Fade | TransitionKind::MatchCut => {
             for ((dst, &a), &b) in out.iter_mut().zip(&from.rgba).zip(&to.rgba) {
                 let v = f64::from(a) * (1.0 - p) + f64::from(b) * p;
                 *dst = v.round().clamp(0.0, 255.0) as u8;
             }
         }
-        TransitionKind::Slide => {
+        TransitionKind::Slide | TransitionKind::Push => {
             let shift = (f64::from(w) * p).round() as i32;
             let wi = w as i32;
             for y in 0..(h as usize) {
@@ -278,6 +278,161 @@ pub fn blend_transition_frames(
                 }
             }
         }
+        TransitionKind::PaperSwipe => {
+            // Incoming paper sheet slides over outgoing scene with a crisp 8px drop-shadow edge.
+            let edge = (f64::from(w) * (1.0 - p)).round() as i32;
+            let wi = w as i32;
+            for y in 0..(h as usize) {
+                for x in 0..(w as usize) {
+                    let xi = x as i32;
+                    let d_idx = (y * (w as usize) + x) * 4;
+                    if xi >= edge {
+                        let sx = (xi - edge).clamp(0, wi - 1) as usize;
+                        let s_idx = (y * (w as usize) + sx) * 4;
+                        out[d_idx..d_idx + 4].copy_from_slice(&to.rgba[s_idx..s_idx + 4]);
+                    } else {
+                        let s_idx = d_idx;
+                        let dist = edge - xi;
+                        let shade = if dist <= 8 {
+                            1.0 - 0.35 * (1.0 - f64::from(dist) / 8.0)
+                        } else {
+                            1.0
+                        };
+                        for c in 0..3 {
+                            out[d_idx + c] =
+                                (f64::from(from.rgba[s_idx + c]) * shade).round() as u8;
+                        }
+                        out[d_idx + 3] = from.rgba[s_idx + 3];
+                    }
+                }
+            }
+        }
+        TransitionKind::ZoomThrough => {
+            let cx = f64::from(w) * 0.5;
+            let cy = f64::from(h) * 0.5;
+            let scale_from = 1.0 + 1.5 * p;
+            let scale_to = 0.65 + 0.35 * p;
+            for y in 0..(h as usize) {
+                for x in 0..(w as usize) {
+                    let fx = (x as f64) - cx;
+                    let fy = (y as f64) - cy;
+                    let sfx = (fx / scale_from + cx).round() as i32;
+                    let sfy = (fy / scale_from + cy).round() as i32;
+                    let stx = (fx / scale_to + cx).round() as i32;
+                    let sty = (fy / scale_to + cy).round() as i32;
+                    let d_idx = (y * (w as usize) + x) * 4;
+                    let a = sample_rgba_clamped(from, sfx, sfy);
+                    let b = sample_rgba_clamped(to, stx, sty);
+                    for c in 0..4 {
+                        let v = f64::from(a[c]) * (1.0 - p) + f64::from(b[c]) * p;
+                        out[d_idx + c] = v.round().clamp(0.0, 255.0) as u8;
+                    }
+                }
+            }
+        }
+        TransitionKind::WhipPan => {
+            // Horizontal push with directional motion blur peaking at mid-transition.
+            let shift = (f64::from(w) * p).round() as i32;
+            let wi = w as i32;
+            let blur_radius = ((p * std::f64::consts::PI).sin() * 6.0).round() as i32;
+            for y in 0..(h as usize) {
+                for x in 0..(w as usize) {
+                    let xi = x as i32;
+                    let d_idx = (y * (w as usize) + x) * 4;
+                    let mut acc = [0u32; 4];
+                    let taps = (blur_radius * 2 + 1) as u32;
+                    for k in -blur_radius..=blur_radius {
+                        let sx_world = xi + k;
+                        let src_x_to = sx_world - (wi - shift);
+                        let px = if src_x_to >= 0 && src_x_to < wi {
+                            sample_rgba_clamped(to, src_x_to, y as i32)
+                        } else {
+                            sample_rgba_clamped(from, sx_world + shift, y as i32)
+                        };
+                        for c in 0..4 {
+                            acc[c] += u32::from(px[c]);
+                        }
+                    }
+                    for c in 0..4 {
+                        out[d_idx + c] = (acc[c] / taps) as u8;
+                    }
+                }
+            }
+        }
+        TransitionKind::TearReveal => {
+            // Jagged torn-paper vertical seam with a 5px off-white paper fiber edge.
+            for y in 0..(h as usize) {
+                let yf = y as f64;
+                let jag = (yf * 0.08).sin() * 14.0 + (yf * 0.23).cos() * 7.0;
+                let edge = (f64::from(w) * p + jag).round() as i32;
+                for x in 0..(w as usize) {
+                    let xi = x as i32;
+                    let d_idx = (y * (w as usize) + x) * 4;
+                    if (xi - edge).abs() <= 2 && p > 0.01 && p < 0.99 {
+                        out[d_idx] = 244;
+                        out[d_idx + 1] = 238;
+                        out[d_idx + 2] = 225;
+                        out[d_idx + 3] = 255;
+                    } else if xi < edge {
+                        out[d_idx..d_idx + 4].copy_from_slice(&to.rgba[d_idx..d_idx + 4]);
+                    } else {
+                        out[d_idx..d_idx + 4].copy_from_slice(&from.rgba[d_idx..d_idx + 4]);
+                    }
+                }
+            }
+        }
+        TransitionKind::ShapeWipe => {
+            let cx = f64::from(w) * 0.5;
+            let cy = f64::from(h) * 0.5;
+            let max_r = (cx * cx + cy * cy).sqrt();
+            let r = max_r * p;
+            let r_sq = r * r;
+            for y in 0..(h as usize) {
+                let dy = (y as f64) - cy;
+                for x in 0..(w as usize) {
+                    let dx = (x as f64) - cx;
+                    let d_idx = (y * (w as usize) + x) * 4;
+                    if dx * dx + dy * dy <= r_sq {
+                        out[d_idx..d_idx + 4].copy_from_slice(&to.rgba[d_idx..d_idx + 4]);
+                    } else {
+                        out[d_idx..d_idx + 4].copy_from_slice(&from.rgba[d_idx..d_idx + 4]);
+                    }
+                }
+            }
+        }
+        TransitionKind::PageTurn => {
+            // Horizontal page fold at x_fold = w * (1 - p) with crease highlight.
+            let fold = (f64::from(w) * (1.0 - p)).round() as i32;
+            for y in 0..(h as usize) {
+                for x in 0..(w as usize) {
+                    let xi = x as i32;
+                    let d_idx = (y * (w as usize) + x) * 4;
+                    if xi >= fold {
+                        let dist = xi - fold;
+                        let boost = if dist <= 10 {
+                            1.0 + 0.25 * (1.0 - f64::from(dist) / 10.0)
+                        } else {
+                            1.0
+                        };
+                        for c in 0..3 {
+                            out[d_idx + c] =
+                                (f64::from(to.rgba[d_idx + c]) * boost).clamp(0.0, 255.0) as u8;
+                        }
+                        out[d_idx + 3] = to.rgba[d_idx + 3];
+                    } else {
+                        out[d_idx..d_idx + 4].copy_from_slice(&from.rgba[d_idx..d_idx + 4]);
+                    }
+                }
+            }
+        }
+        TransitionKind::FlashCut => {
+            let flash = if p < 0.5 { p * 2.0 } else { (1.0 - p) * 2.0 };
+            let src = if p < 0.5 { from } else { to };
+            for (dst, &s) in out.iter_mut().zip(&src.rgba) {
+                let v = f64::from(s) * (1.0 - flash) + 252.0 * flash;
+                *dst = v.round().clamp(0.0, 255.0) as u8;
+            }
+        }
     }
 
     FrameBuffer {
@@ -285,6 +440,18 @@ pub fn blend_transition_frames(
         height: h,
         rgba: out,
     }
+}
+
+fn sample_rgba_clamped(fb: &FrameBuffer, x: i32, y: i32) -> [u8; 4] {
+    let cx = x.clamp(0, (fb.width as i32) - 1) as usize;
+    let cy = y.clamp(0, (fb.height as i32) - 1) as usize;
+    let idx = (cy * (fb.width as usize) + cx) * 4;
+    [
+        fb.rgba[idx],
+        fb.rgba[idx + 1],
+        fb.rgba[idx + 2],
+        fb.rgba[idx + 3],
+    ]
 }
 
 /// Axis-aligned clipping rectangle in pixels (`P8-T1`).

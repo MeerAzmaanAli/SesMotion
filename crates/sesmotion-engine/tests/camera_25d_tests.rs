@@ -101,6 +101,7 @@ fn p13_five_layer_parallax_camera_presets_dof_and_validation() {
         markers: Vec::new(),
         tools: IndexMap::new(),
         paths: IndexMap::new(),
+        feel: None,
     };
     let mut theme = IndexMap::new();
     theme.insert(

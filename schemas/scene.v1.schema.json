@@ -22,6 +22,17 @@
         }
       ]
     },
+    "feel": {
+      "description": "Project-wide motion feel setting (`P21-T6`: `snappy`, `bouncy`, `smooth`).",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Feel"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "markers": {
       "description": "Reserved for post-v1 timeline markers (Phase 11).",
       "type": "array",
@@ -527,6 +538,32 @@
           "minimum": 0.0
         }
       }
+    },
+    "Feel": {
+      "description": "Project-wide motion feel setting (`P21-T6`).",
+      "oneOf": [
+        {
+          "description": "Crisp, fast deceleration (`out_cubic` / `in_cubic`).",
+          "type": "string",
+          "enum": [
+            "snappy"
+          ]
+        },
+        {
+          "description": "Playful overshoot (`out_back` / `in_back`).",
+          "type": "string",
+          "enum": [
+            "bouncy"
+          ]
+        },
+        {
+          "description": "Gentle symmetric easing (`in_out_cubic`).",
+          "type": "string",
+          "enum": [
+            "smooth"
+          ]
+        }
+      ]
     },
     "FollowPathSpec": {
       "description": "Path-following specification on an [`Animation`] (`P20-T3`).",
@@ -1221,7 +1258,7 @@
       }
     },
     "TransitionKind": {
-      "description": "Supported v1 scene transitions.",
+      "description": "Supported scene transitions (v1 + v3 `P21-T4`).",
       "oneOf": [
         {
           "description": "Instant cut.",
@@ -1242,6 +1279,69 @@
           "type": "string",
           "enum": [
             "slide"
+          ]
+        },
+        {
+          "description": "Auto-matches same-ID items across scenes and morphs them (`P21-T4`).",
+          "type": "string",
+          "enum": [
+            "match_cut"
+          ]
+        },
+        {
+          "description": "Paper layer swiping over the previous scene with a subtle edge shadow.",
+          "type": "string",
+          "enum": [
+            "paper_swipe"
+          ]
+        },
+        {
+          "description": "Zooms through the outgoing scene into the incoming scene.",
+          "type": "string",
+          "enum": [
+            "zoom_through"
+          ]
+        },
+        {
+          "description": "Fast horizontal whip pan with directional motion blur.",
+          "type": "string",
+          "enum": [
+            "whip_pan"
+          ]
+        },
+        {
+          "description": "Jagged torn-paper edge reveal.",
+          "type": "string",
+          "enum": [
+            "tear_reveal"
+          ]
+        },
+        {
+          "description": "Expanding geometric shape iris wipe.",
+          "type": "string",
+          "enum": [
+            "shape_wipe"
+          ]
+        },
+        {
+          "description": "Page turn curl with crease highlight.",
+          "type": "string",
+          "enum": [
+            "page_turn"
+          ]
+        },
+        {
+          "description": "Both scenes push together horizontally.",
+          "type": "string",
+          "enum": [
+            "push"
+          ]
+        },
+        {
+          "description": "Brief white/cream flash cut at the midpoint.",
+          "type": "string",
+          "enum": [
+            "flash_cut"
           ]
         }
       ]

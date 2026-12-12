@@ -75,6 +75,7 @@ fn p14_motion_blur_streak_and_animation_principles() {
         markers: Vec::new(),
         tools: IndexMap::new(),
         paths: IndexMap::new(),
+        feel: None,
     };
 
     let registry = ItemRegistry::v1();

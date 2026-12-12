@@ -17,7 +17,7 @@ pub use props::{
 };
 pub use schema::{
     scene_schema_v1, Anchor, Animation, AspectRatio, AudioClip, AudioTrack, AudioTrackStub,
-    BezierSegment, Camera, CameraStub, Canvas, FollowPathSpec, Item, ItemType, Keyframe,
+    BezierSegment, Camera, CameraStub, Canvas, Feel, FollowPathSpec, Item, ItemType, Keyframe,
     KeyframeTrack, Marker, MarkerStub, MotionBlurConfig, MotionSpec, NamedPathShape, PathAsset,
     PathLoop, PathOrient, Project, Scene, TimingOffset, Transition, TransitionKind,
     SCHEMA_VERSION_V1,

@@ -33,6 +33,7 @@ fn doctor_and_ffmpeg_mp4_export() -> Result<(), EncodeError> {
         theme: "default_dark".to_owned(),
         tools: Default::default(),
         paths: Default::default(),
+        feel: None,
         scenes: vec![Scene {
             id: "s1".to_owned(),
             duration: 0.5,

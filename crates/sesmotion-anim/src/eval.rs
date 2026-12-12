@@ -3,14 +3,16 @@
 use crate::camera::{evaluate_camera_with_paths, ResolvedCamera};
 use crate::easing::Easing;
 use crate::keyframes::{evaluate_keyframe_track, AnimError};
-use crate::library::{apply_library_motion, MotionLibrary};
+use crate::library::{
+    apply_library_motion, feel_easing, lookup_motion_vocabulary, MotionCategory, MotionLibrary,
+};
 use crate::paths::{apply_loop, CompiledPath, LoopMode};
 use crate::time::{seconds_to_frames, FrameRange, TimeError};
 use indexmap::IndexMap;
 use serde_json::{json, Value};
 use sesmotion_core::{
-    Anchor, Animation, Color, Item, ItemRegistry, MarkerStub, PathAsset, PathLoop, PathOrient,
-    PropError, PropValue, Scene, SceneTree, TimingOffset, Unit,
+    Anchor, Animation, Color, Feel, Item, ItemRegistry, MarkerStub, PathAsset, PathLoop,
+    PathOrient, PropError, PropValue, Scene, SceneTree, TimingOffset, Unit,
 };
 
 /// Result of evaluating a [`Scene`] at a specific `(frame, subframe)`.
@@ -88,6 +90,36 @@ pub fn evaluate_with_paths(
     scene_offset_s: f64,
     paths: &IndexMap<String, PathAsset>,
 ) -> Result<EvaluatedScene, AnimError> {
+    evaluate_with_paths_and_feel(
+        scene,
+        fps,
+        registry,
+        frame,
+        subframe,
+        markers,
+        scene_offset_s,
+        paths,
+        None,
+    )
+}
+
+/// Purely evaluates `scene` at `(frame, subframe)` with `markers`, `paths`, and optional project [`Feel`] (`P21-T6`).
+///
+/// # Errors
+/// Returns [`AnimError`] on invalid `fps`/`subframe`, out-of-scene animation timing,
+/// invalid properties, or unknown presets/easings/paths.
+#[allow(clippy::too_many_arguments)]
+pub fn evaluate_with_paths_and_feel(
+    scene: &Scene,
+    fps: u32,
+    registry: &ItemRegistry,
+    frame: u64,
+    subframe: f64,
+    markers: &[MarkerStub],
+    scene_offset_s: f64,
+    paths: &IndexMap<String, PathAsset>,
+    feel: Option<Feel>,
+) -> Result<EvaluatedScene, AnimError> {
     if fps == 0 {
         return Err(AnimError::Time(TimeError::InvalidFps(fps)));
     }
@@ -108,6 +140,7 @@ pub fn evaluate_with_paths(
         markers,
         scene_offset_s,
         paths,
+        feel,
         &mut compiled_paths,
         &mut props_by_id,
     )?;
@@ -145,6 +178,7 @@ fn evaluate_items_slice(
     markers: &[MarkerStub],
     scene_offset_s: f64,
     paths: &IndexMap<String, PathAsset>,
+    feel: Option<Feel>,
     compiled_paths: &mut IndexMap<String, CompiledPath>,
     props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
 ) -> Result<Vec<Item>, AnimError> {
@@ -167,6 +201,7 @@ fn evaluate_items_slice(
             markers,
             scene_offset_s,
             paths,
+            feel,
             compiled_paths,
             props_by_id,
         )?;
@@ -192,6 +227,7 @@ fn evaluate_item_recursive(
     markers: &[MarkerStub],
     scene_offset_s: f64,
     paths: &IndexMap<String, PathAsset>,
+    feel: Option<Feel>,
     compiled_paths: &mut IndexMap<String, CompiledPath>,
     props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
 ) -> Result<(Item, f64, f64), AnimError> {
@@ -297,9 +333,21 @@ fn evaluate_item_recursive(
             let range = FrameRange::from_seconds(start_s, dur_s, fps)?;
             let raw_t = range.progress(frame, subframe)?;
             let lib = MotionLibrary::builtin();
-            let default_ease_name = lib.get(&m.name).map_or("out_cubic", |e| e.easing.as_str());
+            let entry = lib.get(&m.name);
+            let default_ease_name = match (feel, entry) {
+                (Some(f), Some(e)) => feel_easing(f, e.category),
+                (Some(f), None) => feel_easing(f, MotionCategory::Entrance),
+                (None, Some(e)) => e.easing.as_str(),
+                (None, None) => "out_cubic",
+            };
             let ease = match &anim.ease {
-                Some(name) => Easing::parse(name)?,
+                Some(name) => {
+                    if let Some(vocab) = lookup_motion_vocabulary(name) {
+                        Easing::parse(vocab.easing)?
+                    } else {
+                        Easing::parse(name)?
+                    }
+                }
                 None => Easing::parse(default_ease_name)?,
             };
             let eased_t = ease.sample(raw_t);
@@ -327,6 +375,7 @@ fn evaluate_item_recursive(
         markers,
         scene_offset_s,
         paths,
+        feel,
         compiled_paths,
         props_by_id,
     )?;

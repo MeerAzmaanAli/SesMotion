@@ -41,6 +41,21 @@ pub struct Project {
     /// Reusable named vector path assets (`P20-T1`).
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub paths: IndexMap<String, PathAsset>,
+    /// Project-wide motion feel setting (`P21-T6`: `snappy`, `bouncy`, `smooth`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feel: Option<Feel>,
+}
+
+/// Project-wide motion feel setting (`P21-T6`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Feel {
+    /// Crisp, fast deceleration (`out_cubic` / `in_cubic`).
+    Snappy,
+    /// Playful overshoot (`out_back` / `in_back`).
+    Bouncy,
+    /// Gentle symmetric easing (`in_out_cubic`).
+    Smooth,
 }
 
 /// Supported v1 canvas aspect ratios.
@@ -129,7 +144,7 @@ pub struct Transition {
     pub dur: Option<f64>,
 }
 
-/// Supported v1 scene transitions.
+/// Supported scene transitions (v1 + v3 `P21-T4`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TransitionKind {
@@ -139,6 +154,24 @@ pub enum TransitionKind {
     Fade,
     /// Slide transition.
     Slide,
+    /// Auto-matches same-ID items across scenes and morphs them (`P21-T4`).
+    MatchCut,
+    /// Paper layer swiping over the previous scene with a subtle edge shadow.
+    PaperSwipe,
+    /// Zooms through the outgoing scene into the incoming scene.
+    ZoomThrough,
+    /// Fast horizontal whip pan with directional motion blur.
+    WhipPan,
+    /// Jagged torn-paper edge reveal.
+    TearReveal,
+    /// Expanding geometric shape iris wipe.
+    ShapeWipe,
+    /// Page turn curl with crease highlight.
+    PageTurn,
+    /// Both scenes push together horizontally.
+    Push,
+    /// Brief white/cream flash cut at the midpoint.
+    FlashCut,
 }
 
 /// Built-in v1 item types.

@@ -164,9 +164,23 @@ impl CompiledPath {
                 *end_deg,
             ),
             PathAsset::Svg { d } => compile_svg_path_d(d),
-            PathAsset::Shape { .. } => {
-                Err("named procedural shapes are implemented in P20-T2".to_owned())
-            }
+            PathAsset::Shape {
+                shape,
+                origin,
+                width,
+                height,
+                direction,
+                cycles,
+                rotation_deg,
+            } => compile_named_shape(
+                *shape,
+                (origin[0], origin[1]),
+                *width,
+                *height,
+                *direction,
+                *cycles,
+                *rotation_deg,
+            ),
         }
     }
 
@@ -739,4 +753,129 @@ fn append_svg_arc(
         let py = sin_phi * ex + cos_phi * ey + cy;
         pts.push((px, py));
     }
+}
+
+fn compile_named_shape(
+    shape: sesmotion_core::NamedPathShape,
+    origin: (f64, f64),
+    width: f64,
+    height: f64,
+    direction: f64,
+    cycles: f64,
+    rotation_deg: f64,
+) -> Result<CompiledPath, String> {
+    use sesmotion_core::NamedPathShape;
+    if !width.is_finite() || !height.is_finite() || width <= 0.0 || height < 0.0 {
+        return Err("named path shape width must be > 0 and height >= 0".to_owned());
+    }
+    let dir = if direction < 0.0 { -1.0 } else { 1.0 };
+    let cyc = cycles.max(1.0);
+    let mut pts = Vec::new();
+    let mut closed = false;
+
+    match shape {
+        NamedPathShape::Arc => {
+            const STEPS: usize = 64;
+            let rx = width * 0.5;
+            let ry = height;
+            for i in 0..=STEPS {
+                let u = (i as f64) / (STEPS as f64);
+                let angle = std::f64::consts::PI * (1.0 - u);
+                let x = origin.0 + rx * angle.cos();
+                let y = origin.1 - dir * ry * angle.sin();
+                pts.push((x, y));
+            }
+        }
+        NamedPathShape::SCurve => {
+            const STEPS: usize = 64;
+            let hw = width * 0.5;
+            let hh = height * 0.5 * dir;
+            let p0 = (origin.0 - hw, origin.1 - hh);
+            let p1 = (origin.0, origin.1 - hh);
+            let p2 = (origin.0, origin.1 + hh);
+            let p3 = (origin.0 + hw, origin.1 + hh);
+            for i in 0..=STEPS {
+                let u = (i as f64) / (STEPS as f64);
+                pts.push(eval_cubic(p0, p1, p2, p3, u));
+            }
+        }
+        NamedPathShape::Loop => {
+            const STEPS: usize = 96;
+            let rx = width * 0.5;
+            let ry = height * 0.5;
+            for i in 0..=STEPS {
+                let t = dir * std::f64::consts::TAU * (i as f64) / (STEPS as f64);
+                let x = origin.0 + rx * t.sin();
+                let y = origin.1 + ry * (2.0 * t).sin();
+                pts.push((x, y));
+            }
+            closed = true;
+        }
+        NamedPathShape::Orbit => {
+            const STEPS: usize = 96;
+            let rx = width * 0.5;
+            let ry = height * 0.5;
+            for i in 0..=STEPS {
+                let t = dir * std::f64::consts::TAU * (i as f64) / (STEPS as f64);
+                pts.push((origin.0 + rx * t.cos(), origin.1 + ry * t.sin()));
+            }
+            closed = true;
+        }
+        NamedPathShape::Zigzag => {
+            let teeth = (cyc.round() as usize).max(1);
+            let total_segs = teeth * 2;
+            let start_x = origin.0 - width * 0.5;
+            let amp = height * 0.5 * dir;
+            for i in 0..=total_segs {
+                let u = (i as f64) / (total_segs as f64);
+                let x = start_x + width * u;
+                let y = if i == 0 || i == total_segs {
+                    origin.1
+                } else if i % 2 == 1 {
+                    origin.1 - amp
+                } else {
+                    origin.1 + amp
+                };
+                pts.push((x, y));
+            }
+        }
+        NamedPathShape::Spiral => {
+            let steps = ((cyc * 48.0).ceil() as usize).clamp(48, 512);
+            let max_rx = width * 0.5;
+            let max_ry = height * 0.5;
+            for i in 0..=steps {
+                let u = (i as f64) / (steps as f64);
+                let theta = dir * cyc * std::f64::consts::TAU * u;
+                pts.push((
+                    origin.0 + max_rx * u * theta.cos(),
+                    origin.1 + max_ry * u * theta.sin(),
+                ));
+            }
+        }
+        NamedPathShape::Wave => {
+            let steps = ((cyc * 32.0).ceil() as usize).clamp(48, 512);
+            let start_x = origin.0 - width * 0.5;
+            let amp = height * 0.5 * dir;
+            for i in 0..=steps {
+                let u = (i as f64) / (steps as f64);
+                let x = start_x + width * u;
+                let y = origin.1 - amp * (cyc * std::f64::consts::TAU * u).sin();
+                pts.push((x, y));
+            }
+        }
+    }
+
+    if rotation_deg.abs() > 1e-9 {
+        let rad = rotation_deg.to_radians();
+        let c = rad.cos();
+        let s = rad.sin();
+        for p in &mut pts {
+            let dx = p.0 - origin.0;
+            let dy = p.1 - origin.1;
+            p.0 = origin.0 + dx * c - dy * s;
+            p.1 = origin.1 + dx * s + dy * c;
+        }
+    }
+
+    CompiledPath::from_polyline(pts, closed)
 }

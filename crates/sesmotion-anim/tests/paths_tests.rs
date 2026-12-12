@@ -100,3 +100,52 @@ fn p20_t1_polyline_arc_and_svg_d_compilation() {
     assert!(cs.is_closed());
     assert!(cs.length() > 250.0);
 }
+
+#[test]
+fn p20_t2_all_seven_named_shapes_compile_and_sample() {
+    use sesmotion_core::NamedPathShape;
+
+    let shapes = [
+        NamedPathShape::Arc,
+        NamedPathShape::SCurve,
+        NamedPathShape::Loop,
+        NamedPathShape::Orbit,
+        NamedPathShape::Zigzag,
+        NamedPathShape::Spiral,
+        NamedPathShape::Wave,
+    ];
+    for shape in shapes {
+        let asset = PathAsset::Shape {
+            shape,
+            origin: [540.0, 960.0],
+            width: 400.0,
+            height: 240.0,
+            direction: 1.0,
+            cycles: 3.0,
+            rotation_deg: 0.0,
+        };
+        let compiled = CompiledPath::compile(&asset).expect("compile named shape");
+        assert!(compiled.length() > 100.0, "{shape:?} length too small");
+        let p0 = compiled.sample_by_arc_length(0.0);
+        let p1 = compiled.sample_by_arc_length(1.0);
+        if matches!(shape, NamedPathShape::Loop | NamedPathShape::Orbit) {
+            assert!(compiled.is_closed());
+            assert!((p0.0 - p1.0).abs() < 1e-3 && (p0.1 - p1.1).abs() < 1e-3);
+        }
+    }
+
+    // Check rotation_deg around origin
+    let rotated = CompiledPath::compile(&PathAsset::Shape {
+        shape: NamedPathShape::Wave,
+        origin: [500.0, 500.0],
+        width: 200.0,
+        height: 40.0,
+        direction: -1.0,
+        cycles: 2.0,
+        rotation_deg: 90.0,
+    })
+    .expect("compile rotated wave");
+    let start = rotated.sample_by_arc_length(0.0);
+    assert!((start.0 - 500.0).abs() < 1e-3);
+    assert!((start.1 - 400.0).abs() < 1e-3);
+}

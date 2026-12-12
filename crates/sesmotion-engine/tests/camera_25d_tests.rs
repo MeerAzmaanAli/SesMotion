@@ -21,6 +21,8 @@ fn p13_five_layer_parallax_camera_presets_dof_and_validation() {
             focus_z: Some(0.0),
             dof_strength: Some(0.05),
             preset: None,
+            path: None,
+            path_ease: None,
         }),
         0.5,
     )
@@ -53,6 +55,8 @@ fn p13_five_layer_parallax_camera_presets_dof_and_validation() {
             focus_z: None,
             dof_strength: None,
             preset: Some(preset.to_owned()),
+            path: None,
+            path_ease: None,
         };
         let a = evaluate_camera(Some(&c), 0.5);
         let b = evaluate_camera(Some(&c), 0.5);
@@ -128,6 +132,8 @@ fn p13_five_layer_parallax_camera_presets_dof_and_validation() {
         focus_z: None,
         dof_strength: None,
         preset: None,
+        path: None,
+        path_ease: None,
     });
     let mut props2 = IndexMap::new();
     props2.insert("x".to_owned(), json!(960));

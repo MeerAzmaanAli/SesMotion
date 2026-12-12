@@ -99,7 +99,7 @@ pub fn lower_chart_ops(
                     ops.push(DrawOp {
                         item_id: format!("{item_id}_seg_{i}"),
                         transform,
-                        effects: *effects,
+                        effects: effects.clone(),
                         shape: DrawShape::Line {
                             x1,
                             y1,
@@ -131,7 +131,7 @@ pub fn lower_chart_ops(
                 ops.push(DrawOp {
                     item_id: format!("{item_id}_arc_{i}"),
                     transform,
-                    effects: *effects,
+                    effects: effects.clone(),
                     shape: DrawShape::Line {
                         x1: cx + a0.cos() * r,
                         y1: cy + a0.sin() * r,
@@ -166,7 +166,7 @@ pub fn lower_chart_ops(
             ops.push(DrawOp {
                 item_id: format!("{item_id}_counter"),
                 transform,
-                effects: *effects,
+                effects: effects.clone(),
                 shape: DrawShape::Text {
                     rect,
                     layout,
@@ -193,7 +193,7 @@ pub fn lower_chart_ops(
                     ops.push(DrawOp {
                         item_id: format!("{item_id}_bar_{i}"),
                         transform,
-                        effects: *effects,
+                        effects: effects.clone(),
                         shape: DrawShape::Rect {
                             rect: RectPx {
                                 x,
@@ -230,7 +230,7 @@ pub fn lower_chart_ops(
                     ops.push(DrawOp {
                         item_id: format!("{item_id}_lbl_{i}"),
                         transform,
-                        effects: *effects,
+                        effects: effects.clone(),
                         shape: DrawShape::Text {
                             rect: lbl_rect,
                             layout,

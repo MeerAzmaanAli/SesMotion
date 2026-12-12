@@ -155,3 +155,121 @@ fn p20_t3_follow_path_constant_speed_orient_and_stagger() {
         "expected tangent rotation along arc, got min={min_r} max={max_r}"
     );
 }
+
+#[test]
+fn p20_t4_path_reuse_draw_on_trim_text_camera_and_mask() {
+    let mut session = Session::new(AspectRatio::R1x1, 30, "default_dark");
+    let mut proj = session.project().clone();
+    proj.scenes[0].duration = 2.0;
+    proj.scenes[0].camera = Some(sesmotion_core::CameraStub {
+        zoom: Some(1.0),
+        pan_x: Some(0.0),
+        pan_y: Some(0.0),
+        rotate: None,
+        focus_z: None,
+        dof_strength: None,
+        preset: None,
+        path: Some("cam_wave".to_owned()),
+        path_ease: Some("linear".to_owned()),
+    });
+    session = Session::from_project(proj).expect("reload");
+
+    let cmds: Vec<Command> = serde_json::from_value(json!([
+        {
+            "cmd": "path_set",
+            "name": "cam_wave",
+            "path": {
+                "kind": "polyline",
+                "points": [[0.0, 0.0], [120.0, 40.0]],
+                "closed": false
+            }
+        },
+        {
+            "cmd": "path_set",
+            "name": "stroke_arc",
+            "path": {
+                "kind": "shape",
+                "shape": "arc",
+                "origin": [540.0, 540.0],
+                "width": 500.0,
+                "height": 220.0
+            }
+        },
+        {
+            "cmd": "path_set",
+            "name": "orbit_mask",
+            "path": {
+                "kind": "shape",
+                "shape": "orbit",
+                "origin": [540.0, 540.0],
+                "width": 300.0,
+                "height": 300.0
+            }
+        },
+        {
+            "cmd": "add",
+            "id": "masked_bg",
+            "type": "rect",
+            "props": {
+                "x": "50%", "y": "50%", "width": "80%", "height": "80%",
+                "fill": "#224466",
+                "mask_path": "orbit_mask"
+            }
+        },
+        {
+            "cmd": "add",
+            "id": "drawn_arc",
+            "type": "line",
+            "props": {
+                "path": "stroke_arc",
+                "stroke": "#ffaa22",
+                "stroke_width": 8.0,
+                "trim_start": 0.0,
+                "trim_end": 1.0
+            },
+            "anims": [
+                { "preset": "draw_on", "at": 0.0, "dur": 1.0, "ease": "linear" }
+            ]
+        },
+        {
+            "cmd": "add",
+            "id": "curved_text",
+            "type": "text",
+            "props": {
+                "text": "HELLO PATH",
+                "size": 42.0,
+                "fill": "#ffffff",
+                "path": "stroke_arc",
+                "path_offset": 40.0
+            }
+        }
+    ]))
+    .expect("parse p20_t4 commands");
+    session.apply(None, &cmds).expect("apply p20_t4 commands");
+
+    // Verify camera evaluation moves along cam_wave
+    let cam_mid = sesmotion_anim::evaluate_camera_with_paths(
+        session.project().scenes[0].camera.as_ref(),
+        0.5,
+        &session.project().paths,
+    )
+    .expect("camera mid");
+    assert!((cam_mid.pan_x - 60.0).abs() < 1.0);
+    assert!((cam_mid.pan_y - 20.0).abs() < 1.0);
+
+    // Render preview at t=0.1s and t=0.9s: draw_on trim_end + camera path produce distinct images
+    let tmp = std::env::temp_dir().join("sesmotion_p20_t4");
+    std::fs::create_dir_all(&tmp).expect("mkdir");
+    let p_early = tmp.join("early.png");
+    let p_late = tmp.join("late.png");
+    session
+        .preview(&[0.1], Some(&p_early), None)
+        .expect("preview early");
+    session
+        .preview(&[0.9], Some(&p_late), None)
+        .expect("preview late");
+    assert_ne!(
+        std::fs::read(&p_early).expect("read early"),
+        std::fs::read(&p_late).expect("read late")
+    );
+}

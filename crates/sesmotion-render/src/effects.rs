@@ -27,7 +27,7 @@ pub struct GlowSpec {
 }
 
 /// Per-item offscreen layer effects.
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub struct LayerEffects {
     /// Layer blur radius in pixels (`0.0` = disabled).
     pub blur_radius: f64,
@@ -35,13 +35,50 @@ pub struct LayerEffects {
     pub shadow: Option<ShadowSpec>,
     /// Optional outer glow.
     pub glow: Option<GlowSpec>,
+    /// Optional vector mask polygon in canvas pixels (`P20-T4`).
+    pub mask_polygon: Option<Vec<(f64, f64)>>,
 }
 
 impl LayerEffects {
     /// Returns `true` if no offscreen effects are active.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.blur_radius <= 0.0 && self.shadow.is_none() && self.glow.is_none()
+        self.blur_radius <= 0.0
+            && self.shadow.is_none()
+            && self.glow.is_none()
+            && self.mask_polygon.is_none()
+    }
+}
+
+/// Applies an even-odd polygon mask to straight RGBA8 pixel bytes in-place (`P20-T4`).
+pub fn apply_polygon_mask(rgba: &mut [u8], width: u32, height: u32, polygon: &[(f64, f64)]) {
+    if polygon.len() < 3 || width == 0 || height == 0 {
+        return;
+    }
+    let n = polygon.len();
+    for py in 0..height {
+        let fy = (py as f64) + 0.5;
+        for px in 0..width {
+            let fx = (px as f64) + 0.5;
+            let mut inside = false;
+            let mut j = n - 1;
+            for i in 0..n {
+                let (xi, yi) = polygon[i];
+                let (xj, yj) = polygon[j];
+                let intersect = ((yi > fy) != (yj > fy))
+                    && (fx < (xj - xi) * (fy - yi) / (yj - yi + 1e-12) + xi);
+                if intersect {
+                    inside = !inside;
+                }
+                j = i;
+            }
+            if !inside {
+                let idx = ((py * width + px) * 4) as usize;
+                if idx + 3 < rgba.len() {
+                    rgba[idx + 3] = 0;
+                }
+            }
+        }
     }
 }
 

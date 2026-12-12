@@ -1,6 +1,6 @@
 //! Pure frame evaluation: `evaluate(scene, fps, registry, frame, subframe)`.
 
-use crate::camera::{evaluate_camera, ResolvedCamera};
+use crate::camera::{evaluate_camera_with_paths, ResolvedCamera};
 use crate::easing::Easing;
 use crate::keyframes::{evaluate_keyframe_track, AnimError};
 use crate::paths::{apply_loop, CompiledPath, LoopMode};
@@ -120,7 +120,7 @@ pub fn evaluate_with_paths(
 
     let total_frames = seconds_to_frames(scene.duration, fps)?.max(1);
     let progress = (((frame as f64) + subframe) / (total_frames as f64)).clamp(0.0, 1.0);
-    let camera = evaluate_camera(scene.camera.as_ref(), progress);
+    let camera = evaluate_camera_with_paths(scene.camera.as_ref(), progress, paths);
 
     Ok(EvaluatedScene {
         scene_id: scene.id.clone(),

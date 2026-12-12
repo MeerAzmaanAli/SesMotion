@@ -12,7 +12,10 @@ pub mod time;
 pub mod timeline;
 pub mod tracking;
 
-pub use camera::{evaluate_camera, project_depth_25d, ResolvedCamera, CAMERA_PRESET_NAMES};
+pub use camera::{
+    evaluate_camera, evaluate_camera_with_paths, project_depth_25d, ResolvedCamera,
+    CAMERA_PRESET_NAMES,
+};
 pub use captions::{
     build_caption_items, parse_srt_word_timings, parse_word_timings_json, CaptionStyle,
     WordTimestamp,

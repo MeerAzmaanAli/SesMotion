@@ -6,8 +6,10 @@ use rayon::prelude::*;
 use sesmotion_anim::{
     evaluate_project, project_depth_25d, total_project_frames, EvaluatedScene, TimelineSample,
 };
-use sesmotion_core::{Color, ItemRegistry, Project};
-use sesmotion_render::{blend_transition_frames, build_display_list, FrameBuffer, Renderer, Rgba8};
+use sesmotion_core::{Color, ItemRegistry, PathAsset, Project};
+use sesmotion_render::{
+    blend_transition_frames, build_display_list_with_paths, FrameBuffer, Renderer, Rgba8,
+};
 
 /// Progress update emitted during export.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,7 +85,16 @@ pub fn render_project_frame(
                 let sample = evaluate_project(project, registry, frame, subframe)
                     .map_err(|e| EncodeError::Encode(e.to_string()))?;
                 let fb = render_sample_scaled(
-                    &sample, registry, renderer, canvas_w, canvas_h, target_w, target_h, bg, theme,
+                    &sample,
+                    registry,
+                    renderer,
+                    canvas_w,
+                    canvas_h,
+                    target_w,
+                    target_h,
+                    bg,
+                    theme,
+                    &project.paths,
                 )?;
                 for (i, &b) in fb.rgba.iter().enumerate() {
                     let norm = f32::from(b) / 255.0;
@@ -114,7 +125,16 @@ pub fn render_project_frame(
         .map_err(|e| EncodeError::Encode(e.to_string()))?;
 
     render_sample_scaled(
-        &sample, registry, renderer, canvas_w, canvas_h, target_w, target_h, bg, theme,
+        &sample,
+        registry,
+        renderer,
+        canvas_w,
+        canvas_h,
+        target_w,
+        target_h,
+        bg,
+        theme,
+        &project.paths,
     )
 }
 
@@ -129,21 +149,24 @@ pub(crate) fn render_sample_scaled(
     target_h: u32,
     bg: Rgba8,
     theme: &IndexMap<String, Rgba8>,
+    paths: &IndexMap<String, PathAsset>,
 ) -> Result<FrameBuffer, EncodeError> {
     let fb = match sample {
-        TimelineSample::Single(eval) => {
-            render_evaluated_scene(eval, registry, renderer, canvas_w, canvas_h, bg, theme)?
-        }
+        TimelineSample::Single(eval) => render_evaluated_scene(
+            eval, registry, renderer, canvas_w, canvas_h, bg, theme, paths,
+        )?,
         TimelineSample::Transition {
             kind,
             from,
             to,
             progress,
         } => {
-            let fb_from =
-                render_evaluated_scene(from, registry, renderer, canvas_w, canvas_h, bg, theme)?;
-            let fb_to =
-                render_evaluated_scene(to, registry, renderer, canvas_w, canvas_h, bg, theme)?;
+            let fb_from = render_evaluated_scene(
+                from, registry, renderer, canvas_w, canvas_h, bg, theme, paths,
+            )?;
+            let fb_to = render_evaluated_scene(
+                to, registry, renderer, canvas_w, canvas_h, bg, theme, paths,
+            )?;
             blend_transition_frames(&fb_from, &fb_to, *kind, *progress)
         }
     };
@@ -166,6 +189,7 @@ pub(crate) fn render_sample_scaled(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn render_evaluated_scene(
     eval: &EvaluatedScene,
     registry: &ItemRegistry,
@@ -174,9 +198,11 @@ pub(crate) fn render_evaluated_scene(
     height: u32,
     bg: Rgba8,
     theme: &IndexMap<String, Rgba8>,
+    paths: &IndexMap<String, PathAsset>,
 ) -> Result<FrameBuffer, EncodeError> {
-    let mut list = build_display_list(&eval.tree, registry, width, height, bg, theme)
-        .map_err(|e| EncodeError::Encode(e.to_string()))?;
+    let mut list =
+        build_display_list_with_paths(&eval.tree, registry, width, height, bg, theme, paths)
+            .map_err(|e| EncodeError::Encode(e.to_string()))?;
     if let Some(cam) = &eval.camera {
         let cw = f64::from(width);
         let ch = f64::from(height);

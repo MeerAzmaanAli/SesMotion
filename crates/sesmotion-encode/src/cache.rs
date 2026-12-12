@@ -179,6 +179,7 @@ pub fn export_project_cached(
                     height,
                     bg,
                     theme,
+                    &project.paths,
                 );
                 (slot, res)
             })

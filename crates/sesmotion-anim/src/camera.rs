@@ -1,6 +1,9 @@
 //! 2.5D camera, perspective parallax, camera presets, and depth-of-field (`P13-T1`..`P13-T4`).
 
-use sesmotion_core::CameraStub;
+use crate::easing::Easing;
+use crate::paths::CompiledPath;
+use indexmap::IndexMap;
+use sesmotion_core::{CameraStub, PathAsset};
 
 /// Supported per-scene camera preset names (`P13-T3`).
 pub const CAMERA_PRESET_NAMES: [&str; 4] = ["slow_push", "drift", "shake", "whip_pan"];
@@ -38,6 +41,17 @@ impl Default for ResolvedCamera {
 /// Evaluates an optional [`CameraStub`] at normalized scene progress `t` (`0.0..=1.0`).
 #[must_use]
 pub fn evaluate_camera(camera: Option<&CameraStub>, t: f64) -> Option<ResolvedCamera> {
+    let empty_paths = IndexMap::new();
+    evaluate_camera_with_paths(camera, t, &empty_paths)
+}
+
+/// Evaluates an optional [`CameraStub`] at `t` (`0.0..=1.0`), including optional `camera.path` (`P20-T4`).
+#[must_use]
+pub fn evaluate_camera_with_paths(
+    camera: Option<&CameraStub>,
+    t: f64,
+    paths: &IndexMap<String, PathAsset>,
+) -> Option<ResolvedCamera> {
     let cam = camera?;
     let p = t.clamp(0.0, 1.0);
     let mut out = ResolvedCamera {
@@ -68,6 +82,22 @@ pub fn evaluate_camera(camera: Option<&CameraStub>, t: f64) -> Option<ResolvedCa
                 out.pan_x += -360.0 * (1.0 - eased);
             }
             _ => {}
+        }
+    }
+
+    if let Some(path_name) = cam.path.as_deref() {
+        if let Some(asset) = paths.get(path_name) {
+            if let Ok(compiled) = CompiledPath::compile(asset) {
+                let eased_p = cam
+                    .path_ease
+                    .as_deref()
+                    .and_then(|name| Easing::parse(name).ok())
+                    .map_or(p, |e| e.sample(p));
+                let p0 = compiled.sample_by_arc_length(0.0);
+                let pt = compiled.sample_by_arc_length(eased_p);
+                out.pan_x += pt.0 - p0.0;
+                out.pan_y += pt.1 - p0.1;
+            }
         }
     }
 

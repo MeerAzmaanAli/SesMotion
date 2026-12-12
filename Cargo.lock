@@ -485,6 +485,7 @@ dependencies = [
  "indexmap",
  "serde_json",
  "sesmotion-3d",
+ "sesmotion-anim",
  "sesmotion-core",
  "sesmotion-layout",
 ]

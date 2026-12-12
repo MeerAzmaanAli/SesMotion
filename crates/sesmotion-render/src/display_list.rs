@@ -6,7 +6,10 @@ use crate::map::parse_geojson_to_ops;
 use crate::renderer::RenderError;
 use crate::svg::parse_svg_to_ops;
 use indexmap::IndexMap;
-use sesmotion_core::{Color, ItemRegistry, ItemType, PropError, PropValue, SceneTree, Unit};
+use sesmotion_anim::CompiledPath;
+use sesmotion_core::{
+    Color, ItemRegistry, ItemType, PathAsset, PropError, PropValue, SceneTree, Unit,
+};
 use sesmotion_layout::{
     layout_text, resolve_tree_layout, BuiltinFont, HighlightRange, RectPx, TextAlign, TextLayout,
     TextStyle, Transform2D,
@@ -260,6 +263,31 @@ pub fn build_display_list(
     background: Rgba8,
     theme: &IndexMap<String, Rgba8>,
 ) -> Result<DisplayList, PropError> {
+    let empty_paths = IndexMap::new();
+    build_display_list_with_paths(
+        tree,
+        registry,
+        width,
+        height,
+        background,
+        theme,
+        &empty_paths,
+    )
+}
+
+/// Builds a [`DisplayList`] from a [`SceneTree`] with access to project [`PathAsset`]s (`P20-T4`).
+///
+/// # Errors
+/// Returns [`PropError`] if any item's properties fail validation.
+pub fn build_display_list_with_paths(
+    tree: &SceneTree,
+    registry: &ItemRegistry,
+    width: u32,
+    height: u32,
+    background: Rgba8,
+    theme: &IndexMap<String, Rgba8>,
+    paths: &IndexMap<String, PathAsset>,
+) -> Result<DisplayList, PropError> {
     let layout = resolve_tree_layout(tree, registry, width, height)?;
     let mut ops = Vec::new();
 
@@ -272,7 +300,15 @@ pub fn build_display_list(
         };
         let props = registry.resolve_props(node.item_type, &node.props)?;
 
-        let effects = resolve_effects(&props, theme);
+        let mut effects = resolve_effects(&props, theme);
+        let mask_path_name = get_text(&props, "mask_path", "");
+        if !mask_path_name.is_empty() {
+            if let Some(asset) = paths.get(&mask_path_name) {
+                if let Ok(compiled) = CompiledPath::compile(asset) {
+                    effects.mask_polygon = Some(compiled.sample_evenly(64));
+                }
+            }
+        }
         match node.item_type {
             ItemType::Rect => {
                 let fill = resolve_color(&props, "fill", theme).map(Paint::Solid);
@@ -307,29 +343,70 @@ pub fn build_display_list(
             ItemType::Line => {
                 let stroke_color = resolve_color(&props, "stroke", theme).unwrap_or(Rgba8::WHITE);
                 let stroke_width = get_number(&props, "stroke_width", 4.0);
-                let x2 = match props.get("x2") {
+                let path_name = get_text(&props, "path", "");
+                let trim_start = get_number(&props, "trim_start", 0.0).clamp(0.0, 1.0);
+                let trim_end = get_number(&props, "trim_end", 1.0).clamp(0.0, 1.0);
+                let stroke = Stroke {
+                    paint: Paint::Solid(stroke_color),
+                    width: stroke_width,
+                };
+
+                if !path_name.is_empty() {
+                    if let Some(asset) = paths.get(&path_name) {
+                        if let Ok(compiled) = CompiledPath::compile(asset) {
+                            if trim_end > trim_start + 1e-4 {
+                                const STEPS: usize = 48;
+                                let mut prev = compiled.sample_by_arc_length(trim_start);
+                                for s in 1..=STEPS {
+                                    let u = trim_start
+                                        + (trim_end - trim_start) * ((s as f64) / (STEPS as f64));
+                                    let cur = compiled.sample_by_arc_length(u);
+                                    ops.push(DrawOp {
+                                        item_id: node.id.clone(),
+                                        transform: lbox.transform,
+                                        effects: effects.clone(),
+                                        shape: DrawShape::Line {
+                                            x1: prev.0,
+                                            y1: prev.1,
+                                            x2: cur.0,
+                                            y2: cur.1,
+                                            stroke: stroke.clone(),
+                                        },
+                                    });
+                                    prev = cur;
+                                }
+                            }
+                            continue;
+                        }
+                    }
+                }
+
+                let raw_x2 = match props.get("x2") {
                     Some(PropValue::Unit(u)) => lbox.transform.x + u.resolve(f64::from(width)),
                     _ => lbox.transform.x + Unit::Px(100.0).resolve(f64::from(width)),
                 };
-                let y2 = match props.get("y2") {
+                let raw_y2 = match props.get("y2") {
                     Some(PropValue::Unit(u)) => lbox.transform.y + u.resolve(f64::from(height)),
                     _ => lbox.transform.y,
                 };
-                ops.push(DrawOp {
-                    item_id: node.id.clone(),
-                    transform: lbox.transform,
-                    effects,
-                    shape: DrawShape::Line {
-                        x1: lbox.transform.x,
-                        y1: lbox.transform.y,
-                        x2,
-                        y2,
-                        stroke: Stroke {
-                            paint: Paint::Solid(stroke_color),
-                            width: stroke_width,
+                if trim_end > trim_start + 1e-4 {
+                    let x1 = lbox.transform.x + (raw_x2 - lbox.transform.x) * trim_start;
+                    let y1 = lbox.transform.y + (raw_y2 - lbox.transform.y) * trim_start;
+                    let x2 = lbox.transform.x + (raw_x2 - lbox.transform.x) * trim_end;
+                    let y2 = lbox.transform.y + (raw_y2 - lbox.transform.y) * trim_end;
+                    ops.push(DrawOp {
+                        item_id: node.id.clone(),
+                        transform: lbox.transform,
+                        effects,
+                        shape: DrawShape::Line {
+                            x1,
+                            y1,
+                            x2,
+                            y2,
+                            stroke,
                         },
-                    },
-                });
+                    });
+                }
             }
             ItemType::Text => {
                 let text = get_text(&props, "text", "");
@@ -383,6 +460,71 @@ pub fn build_display_list(
                 };
                 let color = resolve_color(&props, "fill", theme).unwrap_or(Rgba8::WHITE);
                 let highlight_color = resolve_color(&props, "highlight_color", theme);
+                let text_path_name = get_text(&props, "path", "");
+                let path_offset = get_number(&props, "path_offset", 0.0);
+                if !text_path_name.is_empty() {
+                    if let Some(asset) = paths.get(&text_path_name) {
+                        if let Ok(compiled) = CompiledPath::compile(asset) {
+                            let total_len = compiled.length().max(1.0);
+                            let mut glyph_idx = 0usize;
+                            for line in &layout.lines {
+                                for g in &line.glyphs {
+                                    let u = ((path_offset + g.x + g.advance * 0.5) / total_len)
+                                        .clamp(0.0, 1.0);
+                                    let ((px, py), (tx, ty)) = compiled.sample_with_tangent(u);
+                                    let mut ch_transform = lbox.transform;
+                                    ch_transform.x = px;
+                                    ch_transform.y = py;
+                                    ch_transform.rotation_deg =
+                                        lbox.transform.rotation_deg + ty.atan2(tx).to_degrees();
+                                    let single_style = TextStyle {
+                                        size,
+                                        weight,
+                                        letter_spacing: 0.0,
+                                        line_height,
+                                        align: TextAlign::Center,
+                                        max_width: g.advance.max(size),
+                                        max_height: size * line_height,
+                                        auto_fit: false,
+                                        min_size: size,
+                                        max_size: size,
+                                        highlight: None,
+                                    };
+                                    let ch_str = g.ch.to_string();
+                                    let ch_layout = if let Some(ref f) = ttf {
+                                        let metrics = crate::fonts::TrueTypeFontMetrics {
+                                            font: std::sync::Arc::clone(f),
+                                        };
+                                        layout_text(&ch_str, &single_style, &metrics)
+                                    } else {
+                                        layout_text(&ch_str, &single_style, &BuiltinFont)
+                                    };
+                                    let ch_rect = RectPx {
+                                        x: px - g.advance * 0.5,
+                                        y: py - size * 0.5,
+                                        width: g.advance.max(size),
+                                        height: size * line_height,
+                                    };
+                                    ops.push(DrawOp {
+                                        item_id: format!("{}_g{}", node.id, glyph_idx),
+                                        transform: ch_transform,
+                                        effects: effects.clone(),
+                                        shape: DrawShape::Text {
+                                            rect: ch_rect,
+                                            layout: ch_layout,
+                                            color,
+                                            highlight_color,
+                                            weight,
+                                            font_name: font_opt.clone(),
+                                        },
+                                    });
+                                    glyph_idx += 1;
+                                }
+                            }
+                            continue;
+                        }
+                    }
+                }
                 ops.push(DrawOp {
                     item_id: node.id.clone(),
                     transform: lbox.transform,
@@ -569,6 +711,7 @@ fn resolve_effects(
         blur_radius,
         shadow,
         glow,
+        mask_polygon: None,
     }
 }
 

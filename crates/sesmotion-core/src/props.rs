@@ -514,6 +514,11 @@ fn common_transform_props() -> Vec<PropSpec> {
             kind: PropKind::Color,
             default: PropValue::Color(Color::Token("accent".to_owned())),
         },
+        PropSpec {
+            name: "mask_path",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
     ]
 }
 
@@ -534,6 +539,16 @@ fn text_props() -> Vec<PropSpec> {
             name: "font",
             kind: PropKind::Text,
             default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "path",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "path_offset",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
         },
         PropSpec {
             name: "weight",
@@ -710,6 +725,21 @@ fn line_props() -> Vec<PropSpec> {
             name: "stroke_width",
             kind: PropKind::Number,
             default: PropValue::Number(4.0),
+        },
+        PropSpec {
+            name: "path",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "trim_start",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "trim_end",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.0),
         },
     ]);
     props

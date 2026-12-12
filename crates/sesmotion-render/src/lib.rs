@@ -12,8 +12,9 @@ pub mod svg;
 pub mod video;
 
 pub use display_list::{
-    build_display_list, decode_image_bytes, load_image_file, DisplayList, DrawOp, DrawShape,
-    GradientStop, ImageData, ImageFit, LinearGradient, Paint, Rgba8, Stroke,
+    build_display_list, build_display_list_with_paths, decode_image_bytes, load_image_file,
+    DisplayList, DrawOp, DrawShape, GradientStop, ImageData, ImageFit, LinearGradient, Paint,
+    Rgba8, Stroke,
 };
 pub use effects::{
     apply_alpha_mask, apply_clip_rect, apply_matte, blend_transition_frames, check_seamless_loop,

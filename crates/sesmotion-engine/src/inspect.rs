@@ -12,7 +12,8 @@ use sesmotion_core::{ItemRegistry, Project, StructuredError};
 use sesmotion_encode::{export_png_file, render_project_frame};
 use sesmotion_layout::{resolve_tree_layout, RectPx};
 use sesmotion_render::{
-    build_display_list, DisplayList, DrawShape, FrameBuffer, Renderer, Rgba8, SoftwareRenderer,
+    build_display_list_with_paths, DisplayList, DrawShape, FrameBuffer, Renderer, Rgba8,
+    SoftwareRenderer,
 };
 
 /// Supported `inspect` modes (`Section 4` & `Section 12`).
@@ -621,13 +622,14 @@ fn render_onion_png(
                 });
             }
         }
-        let mut list = build_display_list(
+        let mut list = build_display_list_with_paths(
             &scene_eval.tree,
             registry,
             project.canvas.width,
             project.canvas.height,
             bg,
             theme,
+            &project.paths,
         )
         .map_err(|e| {
             StructuredError::new(

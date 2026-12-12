@@ -4,7 +4,9 @@ use crate::bitmap_font::glyph_5x7;
 use crate::display_list::{
     DisplayList, DrawOp, DrawShape, ImageData, ImageFit, LinearGradient, Paint, Rgba8, Stroke,
 };
-use crate::effects::{composite_rgba_over, gaussian_blur_rgba, tint_alpha_mask};
+use crate::effects::{
+    apply_polygon_mask, composite_rgba_over, gaussian_blur_rgba, tint_alpha_mask,
+};
 use crate::renderer::{FrameBuffer, RenderError, Renderer};
 use sesmotion_layout::{RectPx, TextLayout, Transform2D};
 
@@ -64,6 +66,10 @@ fn rasterize_op(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {
 
     let mut offscreen = vec![0_u8; rgba.len()];
     rasterize_op_direct(op, canvas_w, canvas_h, &mut offscreen);
+
+    if let Some(poly) = &op.effects.mask_polygon {
+        apply_polygon_mask(&mut offscreen, canvas_w, canvas_h, poly);
+    }
 
     if let Some(shadow) = op.effects.shadow {
         let mut sh = tint_alpha_mask(&offscreen, shadow.color);

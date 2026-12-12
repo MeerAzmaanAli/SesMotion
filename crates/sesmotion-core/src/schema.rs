@@ -412,6 +412,12 @@ pub struct CameraStub {
     /// Optional camera preset (`"slow_push"`, `"drift"`, `"shake"`, `"whip_pan"`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preset: Option<String>,
+    /// Optional path name in `Project.paths` driving camera pan (`P20-T4`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// Optional easing curve for camera `path` (default `"in_out_cubic"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path_ease: Option<String>,
 }
 
 /// Alias for [`CameraStub`].

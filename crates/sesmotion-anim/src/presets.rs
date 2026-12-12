@@ -87,8 +87,25 @@ pub fn apply_preset(
             scale_unit(resolved, raw, "width", t);
         }
         "draw_on" => {
-            if resolved.contains_key("x2") {
+            let has_path =
+                matches!(resolved.get("path"), Some(PropValue::Text(s)) if !s.is_empty());
+            if has_path {
+                set_prop(
+                    resolved,
+                    raw,
+                    "trim_end",
+                    PropValue::Number(t.clamp(0.0, 1.0)),
+                );
+            } else if resolved.contains_key("x2") {
                 scale_unit(resolved, raw, "x2", t);
+                if resolved.contains_key("trim_end") {
+                    set_prop(
+                        resolved,
+                        raw,
+                        "trim_end",
+                        PropValue::Number(t.clamp(0.0, 1.0)),
+                    );
+                }
             } else {
                 let target = get_number(resolved, "opacity", 1.0);
                 set_prop(resolved, raw, "opacity", PropValue::Number(target * t));

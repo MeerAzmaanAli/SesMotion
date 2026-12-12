@@ -27,6 +27,7 @@ fn eval_text(preset: &str, text: &str, frame: u64) -> Result<String, AnimError> 
                 ease: Some("linear".to_owned()),
                 stagger: None,
                 follow_path: None,
+                motion: None,
             }],
             children: Vec::new(),
         }],

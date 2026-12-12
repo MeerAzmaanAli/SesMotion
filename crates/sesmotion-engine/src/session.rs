@@ -651,6 +651,10 @@ impl Session {
                 Some(Command::FollowPath { items, .. }) => {
                     items.first().map_or("follow_path", String::as_str)
                 }
+                Some(Command::Motion { id: Some(id), .. }) => id.as_str(),
+                Some(Command::Motion { items, .. }) => {
+                    items.first().map_or("motion", String::as_str)
+                }
                 _ => "unknown",
             };
             e.to_structured(item_id)

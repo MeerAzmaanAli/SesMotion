@@ -318,6 +318,7 @@ pub fn build_component_commands(
             ease: Some("out_cubic".to_owned()),
             stagger: None,
             follow_path: None,
+            motion: None,
         }],
     });
 

@@ -1,0 +1,217 @@
+[
+  {
+    "name": "pop",
+    "category": "entrance",
+    "default_dur": 0.3,
+    "easing": "out_back",
+    "params": [
+      { "name": "from_scale", "kind": "number", "default": 0.0, "description": "Initial scale factor before popping to target scale." }
+    ],
+    "mood_tags": ["punchy", "playful", "crisp"],
+    "description": "Scales in from zero with overshoot while snapping opacity to 1.",
+    "spec_line": "pop (entrance, 0.30s, out_back): scale pop with overshoot"
+  },
+  {
+    "name": "slide",
+    "category": "entrance",
+    "default_dur": 0.35,
+    "easing": "out_cubic",
+    "params": [
+      { "name": "side", "kind": "side", "default": "left", "description": "Entry side: left, right, top, or bottom." },
+      { "name": "distance", "kind": "number", "default": 160.0, "description": "Slide offset distance in pixels." }
+    ],
+    "mood_tags": ["crisp", "editorial", "smooth"],
+    "description": "Slides in from the given side with ease-out deceleration.",
+    "spec_line": "slide(side, distance) (entrance, 0.35s, out_cubic): directional slide in"
+  },
+  {
+    "name": "drop",
+    "category": "entrance",
+    "default_dur": 0.35,
+    "easing": "out_cubic",
+    "params": [
+      { "name": "distance", "kind": "number", "default": 180.0, "description": "Drop height in pixels above target y." }
+    ],
+    "mood_tags": ["punchy", "editorial"],
+    "description": "Drops in from above with a subtle scale settle.",
+    "spec_line": "drop(distance) (entrance, 0.35s, out_cubic): vertical drop entrance"
+  },
+  {
+    "name": "stamp",
+    "category": "entrance",
+    "default_dur": 0.25,
+    "easing": "out_cubic",
+    "params": [
+      { "name": "from_scale", "kind": "number", "default": 2.0, "description": "Starting oversized scale before slamming down." }
+    ],
+    "mood_tags": ["punchy", "collage", "bold"],
+    "description": "Slams down from oversized scale onto the canvas.",
+    "spec_line": "stamp(from_scale) (entrance, 0.25s, out_cubic): oversized stamp slam"
+  },
+  {
+    "name": "draw_on",
+    "category": "entrance",
+    "default_dur": 0.6,
+    "easing": "in_out_cubic",
+    "params": [],
+    "mood_tags": ["handmade", "editorial", "smooth"],
+    "description": "Reveals a line or path stroke progressively via trim_end.",
+    "spec_line": "draw_on (entrance, 0.60s, in_out_cubic): progressive stroke reveal"
+  },
+  {
+    "name": "hilite",
+    "category": "entrance",
+    "default_dur": 0.35,
+    "easing": "out_cubic",
+    "params": [],
+    "mood_tags": ["editorial", "handmade", "crisp"],
+    "description": "Sweeps a highlight bar or text highlight range across from left to right.",
+    "spec_line": "hilite (entrance, 0.35s, out_cubic): highlighter swipe reveal"
+  },
+  {
+    "name": "type",
+    "category": "entrance",
+    "default_dur": 0.5,
+    "easing": "linear",
+    "params": [],
+    "mood_tags": ["crisp", "editorial", "kinetic"],
+    "description": "Reveals text character-by-character like a typewriter.",
+    "spec_line": "type (entrance, 0.50s, linear): character-by-character text reveal"
+  },
+  {
+    "name": "wipe",
+    "category": "entrance",
+    "default_dur": 0.4,
+    "easing": "out_cubic",
+    "params": [
+      { "name": "side", "kind": "side", "default": "left", "description": "Wipe axis: left/right (width) or top/bottom (height)." }
+    ],
+    "mood_tags": ["crisp", "clean"],
+    "description": "Reveals item bounds progressively along width or height.",
+    "spec_line": "wipe(side) (entrance, 0.40s, out_cubic): directional bounds wipe"
+  },
+  {
+    "name": "bounce_in",
+    "category": "entrance",
+    "default_dur": 0.5,
+    "easing": "out_cubic",
+    "params": [
+      { "name": "bounces", "kind": "number", "default": 2.0, "description": "Number of damped bounces." }
+    ],
+    "mood_tags": ["bouncy", "playful"],
+    "description": "Enters with a damped elastic bounce on scale and vertical offset.",
+    "spec_line": "bounce_in(bounces) (entrance, 0.50s, out_cubic): damped bounce entrance"
+  },
+  {
+    "name": "spin_in",
+    "category": "entrance",
+    "default_dur": 0.4,
+    "easing": "out_back",
+    "params": [
+      { "name": "angle", "kind": "number", "default": -180.0, "description": "Starting rotation offset in degrees." }
+    ],
+    "mood_tags": ["playful", "bouncy", "punchy"],
+    "description": "Rotates and scales into place with overshoot.",
+    "spec_line": "spin_in(angle) (entrance, 0.40s, out_back): rotating scale-in"
+  },
+  {
+    "name": "bob",
+    "category": "ambient",
+    "default_dur": 2.0,
+    "easing": "linear",
+    "params": [
+      { "name": "amplitude", "kind": "number", "default": 12.0, "description": "Vertical bob amplitude in pixels." },
+      { "name": "cycles", "kind": "number", "default": 1.0, "description": "Full sine cycles over dur." }
+    ],
+    "mood_tags": ["floaty", "smooth"],
+    "description": "Gentle sinusoidal vertical floating motion.",
+    "spec_line": "bob(amplitude, cycles) (ambient, 2.00s, linear): gentle vertical float"
+  },
+  {
+    "name": "drift",
+    "category": "ambient",
+    "default_dur": 2.0,
+    "easing": "linear",
+    "params": [
+      { "name": "dx", "kind": "number", "default": 24.0, "description": "Horizontal drift in pixels." },
+      { "name": "dy", "kind": "number", "default": -10.0, "description": "Vertical drift in pixels." }
+    ],
+    "mood_tags": ["floaty", "smooth", "editorial"],
+    "description": "Slow continuous positional drift to keep shots alive.",
+    "spec_line": "drift(dx, dy) (ambient, 2.00s, linear): slow continuous drift"
+  },
+  {
+    "name": "sway",
+    "category": "ambient",
+    "default_dur": 2.0,
+    "easing": "linear",
+    "params": [
+      { "name": "angle", "kind": "number", "default": 4.0, "description": "Peak rotation angle in degrees." },
+      { "name": "cycles", "kind": "number", "default": 1.0, "description": "Full pendulum cycles over dur." }
+    ],
+    "mood_tags": ["floaty", "playful"],
+    "description": "Gentle pendulum rotation sway.",
+    "spec_line": "sway(angle, cycles) (ambient, 2.00s, linear): pendulum rotation sway"
+  },
+  {
+    "name": "shake",
+    "category": "ambient",
+    "default_dur": 0.35,
+    "easing": "linear",
+    "params": [
+      { "name": "amplitude", "kind": "number", "default": 10.0, "description": "Peak shake displacement in pixels." },
+      { "name": "freq", "kind": "number", "default": 6.0, "description": "Oscillation frequency over dur." }
+    ],
+    "mood_tags": ["punchy", "impact"],
+    "description": "Decaying high-frequency positional shake for impacts.",
+    "spec_line": "shake(amplitude, freq) (ambient, 0.35s, linear): decaying impact shake"
+  },
+  {
+    "name": "boil",
+    "category": "ambient",
+    "default_dur": 2.0,
+    "easing": "linear",
+    "params": [
+      { "name": "amplitude", "kind": "number", "default": 2.0, "description": "Max jitter displacement in pixels." },
+      { "name": "fps", "kind": "number", "default": 10.0, "description": "Stepped boil update rate in Hz." }
+    ],
+    "mood_tags": ["handmade", "collage"],
+    "description": "Stepped 1-2px cutout jitter on twos/threes for handmade feel.",
+    "spec_line": "boil(amplitude, fps) (ambient, 2.00s, linear): stepped handmade jitter"
+  },
+  {
+    "name": "camera_push",
+    "category": "ambient",
+    "default_dur": 2.0,
+    "easing": "in_out_cubic",
+    "params": [
+      { "name": "zoom_delta", "kind": "number", "default": 0.06, "description": "Relative scale push amount (e.g. 0.06 = +6%)." }
+    ],
+    "mood_tags": ["smooth", "editorial"],
+    "description": "Subtle slow push-in scale drift.",
+    "spec_line": "camera_push(zoom_delta) (ambient, 2.00s, in_out_sine): subtle slow push-in"
+  },
+  {
+    "name": "pull_off",
+    "category": "exit",
+    "default_dur": 0.3,
+    "easing": "in_cubic",
+    "params": [
+      { "name": "side", "kind": "side", "default": "right", "description": "Exit side: left, right, top, or bottom." },
+      { "name": "distance", "kind": "number", "default": 420.0, "description": "Pull-off travel distance in pixels." }
+    ],
+    "mood_tags": ["punchy", "collage", "crisp"],
+    "description": "Pulls an item cleanly off-canvas without fading out.",
+    "spec_line": "pull_off(side, distance) (exit, 0.30s, in_cubic): off-canvas pull exit"
+  },
+  {
+    "name": "shrink_out",
+    "category": "exit",
+    "default_dur": 0.25,
+    "easing": "in_back",
+    "params": [],
+    "mood_tags": ["crisp", "bouncy"],
+    "description": "Shrinks item scale smoothly to zero.",
+    "spec_line": "shrink_out (exit, 0.25s, in_back): scale-to-zero exit"
+  }
+]

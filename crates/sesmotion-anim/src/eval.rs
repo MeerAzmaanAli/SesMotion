@@ -3,6 +3,7 @@
 use crate::camera::{evaluate_camera_with_paths, ResolvedCamera};
 use crate::easing::Easing;
 use crate::keyframes::{evaluate_keyframe_track, AnimError};
+use crate::library::{apply_library_motion, MotionLibrary};
 use crate::paths::{apply_loop, CompiledPath, LoopMode};
 use crate::time::{seconds_to_frames, FrameRange, TimeError};
 use indexmap::IndexMap;
@@ -292,6 +293,24 @@ fn evaluate_item_recursive(
                     resolved.insert("rotation".to_owned(), rot_val);
                 }
             }
+        } else if let Some(m) = &anim.motion {
+            let range = FrameRange::from_seconds(start_s, dur_s, fps)?;
+            let raw_t = range.progress(frame, subframe)?;
+            let lib = MotionLibrary::builtin();
+            let default_ease_name = lib.get(&m.name).map_or("out_cubic", |e| e.easing.as_str());
+            let ease = match &anim.ease {
+                Some(name) => Easing::parse(name)?,
+                None => Easing::parse(default_ease_name)?,
+            };
+            let eased_t = ease.sample(raw_t);
+            apply_library_motion(
+                &m.name,
+                raw_t,
+                eased_t,
+                &m.params,
+                &mut resolved,
+                &mut raw_props,
+            )?;
         }
     }
 
@@ -334,7 +353,18 @@ fn resolve_anim_timing(
     markers: &[MarkerStub],
     scene_offset_s: f64,
 ) -> Result<(f64, f64), AnimError> {
-    let dur_s = anim.dur.unwrap_or(0.5);
+    let dur_s = match anim.dur {
+        Some(d) => d,
+        None => {
+            if let Some(m) = &anim.motion {
+                MotionLibrary::builtin()
+                    .get(&m.name)
+                    .map_or(0.5, |e| e.default_dur)
+            } else {
+                0.5
+            }
+        }
+    };
     if !dur_s.is_finite() || dur_s < 0.0 {
         return Err(AnimError::Time(TimeError::NegativeOrNonFiniteSeconds(
             dur_s,

@@ -5,6 +5,7 @@ pub mod captions;
 pub mod easing;
 pub mod eval;
 pub mod keyframes;
+pub mod library;
 pub mod paths;
 pub mod presets;
 pub mod rigging;
@@ -27,6 +28,9 @@ pub use eval::{
 pub use keyframes::{
     evaluate_keyframe_track, interpolate_color, interpolate_number, interpolate_prop_value,
     interpolate_unit, AnimError,
+};
+pub use library::{
+    apply_library_motion, MotionCategory, MotionEntry, MotionLibrary, MotionParamSpec,
 };
 pub use paths::{apply_loop, CompiledPath, LoopMode, MotionPath};
 pub use presets::{apply_preset, KINETIC_PRESET_NAMES, PRESET_NAMES};

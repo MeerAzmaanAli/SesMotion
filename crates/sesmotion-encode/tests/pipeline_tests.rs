@@ -62,6 +62,7 @@ fn sample_project() -> Project {
                     ease: Some("linear".to_owned()),
                     stagger: None,
                     follow_path: None,
+                    motion: None,
                 }],
                 children: Vec::new(),
             }],

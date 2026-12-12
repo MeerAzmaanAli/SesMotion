@@ -250,6 +250,19 @@ pub struct Animation {
     /// Optional path-following specification (`P20-T3`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub follow_path: Option<FollowPathSpec>,
+    /// Optional motion-library entry specification (`P21-T1`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<MotionSpec>,
+}
+
+/// Motion-library animation reference on an [`Animation`] (`P21-T1`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct MotionSpec {
+    /// Name of the motion entry (e.g. `"pop"`, `"slide"`, `"pull_off"`).
+    pub name: String,
+    /// Optional parameter overrides (e.g. `{"side": "left", "distance": 200}`).
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub params: IndexMap<String, serde_json::Value>,
 }
 
 /// Orientation mode when following a path (`P20-T3`).

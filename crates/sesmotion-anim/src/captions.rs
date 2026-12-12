@@ -212,6 +212,7 @@ pub fn build_caption_items(
                 ease: Some("out_cubic".to_owned()),
                 stagger: None,
                 follow_path: None,
+                motion: None,
             }],
             children: Vec::new(),
         });

@@ -133,6 +133,7 @@ fn passing_clean_scene_has_zero_issues() {
         ease: None,
         stagger: None,
         follow_path: None,
+        motion: None,
     });
     let proj = base_project(AspectRatio::R9x16, vec![title], 2.0);
     let cfg = ValidationConfig::for_platform(PlatformProfile::Reels);
@@ -232,6 +233,7 @@ fn failing_and_passing_fixtures_for_every_rule() {
         ease: None,
         stagger: None,
         follow_path: None,
+        motion: None,
     });
     let issues = validate_project(
         &base_project(AspectRatio::R9x16, vec![bad_time], 2.0),
@@ -252,6 +254,7 @@ fn failing_and_passing_fixtures_for_every_rule() {
         ease: None,
         stagger: None,
         follow_path: None,
+        motion: None,
     });
     let mut gap_proj = base_project(AspectRatio::R9x16, vec![gap_item], 5.0);
     gap_proj.scenes[0].transition = Some(Transition {
@@ -382,6 +385,7 @@ fn agent_repairs_broken_scene_using_validate_output() {
         ease: None,
         stagger: None,
         follow_path: None,
+        motion: None,
     });
     let mut proj = base_project(AspectRatio::R9x16, vec![broken], 2.0);
     let initial = validate_project(&proj, &reg, &cfg, &tokens);
@@ -441,6 +445,7 @@ fn p20_t6_path_lint_flags_sharp_corners_short_off_canvas_and_missing_refs() {
             loop_mode: PathLoop::Once,
             cycles: 1.0,
         }),
+        motion: None,
     });
 
     let mut proj = base_project(AspectRatio::R9x16, vec![mover], 2.0);

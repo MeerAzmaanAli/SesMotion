@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sesmotion_core::{
     is_valid_snake_case, Anchor, Animation, FollowPathSpec, Item, ItemRegistry, ItemType,
-    PathAsset, PathLoop, PathOrient, PropError, SceneTree, StructuredError, TimingOffset,
-    Transition, TreeError,
+    MotionSpec, PathAsset, PathLoop, PathOrient, PropError, SceneTree, StructuredError,
+    TimingOffset, Transition, TreeError,
 };
 use std::fmt;
 
@@ -82,6 +82,32 @@ pub enum Command {
         id: String,
         /// Animation preset or keyframe track.
         anim: Animation,
+    },
+    /// Applies a data-driven Motion Library entry to one or more items (`P21-T1`–`P21-T3`).
+    Motion {
+        /// Target item ID.
+        #[serde(default)]
+        id: Option<String>,
+        /// Optional list of item IDs to stagger.
+        #[serde(default)]
+        items: Vec<String>,
+        /// Motion library name (e.g. `"pop"`, `"slide"`, `"bob"`, `"pull_off"`).
+        motion: String,
+        /// Start time in seconds or relative keyword.
+        #[serde(default)]
+        at: Option<TimingOffset>,
+        /// Optional duration override in seconds (defaults to library `default_dur`).
+        #[serde(default)]
+        dur: Option<f64>,
+        /// Optional easing override (defaults to library `easing`).
+        #[serde(default)]
+        ease: Option<String>,
+        /// Optional motion parameter overrides (e.g. `{"side": "left"}`).
+        #[serde(default)]
+        params: IndexMap<String, Value>,
+        /// Optional stagger offset in seconds between `items`.
+        #[serde(default)]
+        stagger: Option<f64>,
     },
     /// Defines or updates a named path asset in `Project.paths` (`P20-T1`).
     PathSet {
@@ -429,6 +455,58 @@ pub fn apply_command(
                         offset: *offset,
                         loop_mode: *loop_mode,
                         cycles: cycles.unwrap_or(1.0),
+                    }),
+                    motion: None,
+                };
+                if let Some(node) = tree.node_mut(idx) {
+                    node.anims.push(anim);
+                }
+            }
+            Ok(())
+        }
+        Command::Motion {
+            id,
+            items,
+            motion,
+            at,
+            dur,
+            ease,
+            params,
+            stagger,
+        } => {
+            let mut targets: Vec<String> = Vec::new();
+            if let Some(single) = id {
+                targets.push(single.clone());
+            }
+            targets.extend(items.iter().cloned());
+            if targets.is_empty() {
+                return Err(CommandError::EmptyGroup("motion".to_owned()));
+            }
+            let base_at_s = match at {
+                Some(TimingOffset::Seconds(s)) => Some(*s),
+                None => Some(0.0),
+                Some(TimingOffset::Relative(_)) => None,
+            };
+            let step_stagger = stagger.unwrap_or(0.0);
+            for (i, target_id) in targets.iter().enumerate() {
+                let idx = tree
+                    .get(target_id)
+                    .ok_or_else(|| TreeError::UnknownItem(target_id.clone()))?;
+                let computed_at = match base_at_s {
+                    Some(s) => Some(TimingOffset::Seconds(s + (i as f64) * step_stagger)),
+                    None => at.clone(),
+                };
+                let anim = Animation {
+                    preset: None,
+                    track: None,
+                    at: computed_at,
+                    dur: *dur,
+                    ease: ease.clone(),
+                    stagger: *stagger,
+                    follow_path: None,
+                    motion: Some(MotionSpec {
+                        name: motion.clone(),
+                        params: params.clone(),
                     }),
                 };
                 if let Some(node) = tree.node_mut(idx) {

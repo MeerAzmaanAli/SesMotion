@@ -149,3 +149,30 @@ fn p20_t2_all_seven_named_shapes_compile_and_sample() {
     assert!((start.0 - 500.0).abs() < 1e-3);
     assert!((start.1 - 400.0).abs() < 1e-3);
 }
+
+#[test]
+fn p20_t5_path_operations_reverse_split_offset_simplify_smooth() {
+    let corner = CompiledPath::compile(&PathAsset::Polyline {
+        points: vec![[0.0, 0.0], [50.0, 0.1], [100.0, 0.0], [100.0, 100.0]],
+        closed: false,
+    })
+    .expect("compile polyline");
+
+    let rev = corner.reverse().expect("reverse");
+    assert!((rev.sample_by_arc_length(0.0).0 - 100.0).abs() < 1e-4);
+    assert!((rev.sample_by_arc_length(1.0).0 - 0.0).abs() < 1e-4);
+
+    let (left, right) = corner.split(0.5).expect("split");
+    assert!((left.length() + right.length() - corner.length()).abs() < 1e-2);
+    assert!((left.length() - corner.length() * 0.5).abs() < 1e-2);
+
+    let off = corner.offset(10.0).expect("offset");
+    assert!((off.sample_by_arc_length(0.0).1 - 10.0).abs() < 0.5);
+
+    let simp = corner.simplify(1.0).expect("simplify");
+    assert_eq!(simp.points().len(), 3);
+
+    let smoothed = simp.smooth_corners(2).expect("smooth");
+    assert!(smoothed.points().len() > simp.points().len());
+    assert!(smoothed.length() < simp.length());
+}

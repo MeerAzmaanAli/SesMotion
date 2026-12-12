@@ -90,6 +90,31 @@ pub enum Command {
         /// Path asset definition.
         path: PathAsset,
     },
+    /// Applies a geometric operation (`reverse`, `split`, `offset`, `simplify`, `smooth_corners`) to a named path (`P20-T5`).
+    PathOp {
+        /// Operation name: `"reverse"`, `"split"`, `"offset"`, `"simplify"`, `"smooth_corners"`.
+        op: String,
+        /// Source path name in `Project.paths`.
+        path: String,
+        /// Destination path name (defaults to overwriting `path` when omitted).
+        #[serde(default)]
+        out: Option<String>,
+        /// Second destination path name for `"split"` (defaults to `"<out>_b"`).
+        #[serde(default)]
+        out_b: Option<String>,
+        /// Split position `u` in `0.0..=1.0` (for `"split"`).
+        #[serde(default)]
+        u: Option<f64>,
+        /// Lateral offset in pixels (for `"offset"`).
+        #[serde(default)]
+        distance: Option<f64>,
+        /// Simplification tolerance in pixels (for `"simplify"`).
+        #[serde(default)]
+        tolerance: Option<f64>,
+        /// Subdivision passes `1..=5` (for `"smooth_corners"`).
+        #[serde(default)]
+        iterations: Option<usize>,
+    },
     /// Attaches one or more items to follow a named path (`P20-T3`).
     FollowPath {
         /// Target item ID (or group ID).
@@ -413,6 +438,7 @@ pub fn apply_command(
             Ok(())
         }
         Command::PathSet { .. }
+        | Command::PathOp { .. }
         | Command::SceneAdd { .. }
         | Command::ThemeSet { .. }
         | Command::Tool { .. } => Ok(()),

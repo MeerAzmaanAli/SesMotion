@@ -453,6 +453,120 @@ impl Session {
                     }
                     self.project.paths.insert(name.clone(), path.clone());
                 }
+                Command::PathOp {
+                    op,
+                    path,
+                    out,
+                    out_b,
+                    u,
+                    distance,
+                    tolerance,
+                    iterations,
+                } => {
+                    let asset = self.project.paths.get(path).ok_or_else(|| {
+                        StructuredError::new(
+                            "E_PATH_NOT_FOUND",
+                            format!("paths.{path}"),
+                            format!("unknown path '{path}'"),
+                            "Define the path first with `path_set`.",
+                        )
+                    })?;
+                    let compiled = sesmotion_anim::CompiledPath::compile(asset).map_err(|msg| {
+                        StructuredError::new(
+                            "E_PATH_INVALID",
+                            format!("paths.{path}"),
+                            msg,
+                            "Provide a valid non-empty path.",
+                        )
+                    })?;
+                    let dest_a = out.clone().unwrap_or_else(|| path.clone());
+                    if !is_valid_snake_case(&dest_a) {
+                        return Err(StructuredError::new(
+                            "E_INVALID_ID",
+                            format!("paths.{dest_a}"),
+                            format!("invalid path name '{dest_a}': must be snake_case"),
+                            "Use lowercase letters, digits, and underscores.",
+                        ));
+                    }
+                    match op.as_str() {
+                        "reverse" => {
+                            let res = compiled.reverse().map_err(|msg| {
+                                StructuredError::new(
+                                    "E_PATH_OP",
+                                    format!("paths.{path}"),
+                                    msg,
+                                    "Check path geometry.",
+                                )
+                            })?;
+                            self.project.paths.insert(dest_a, res.to_path_asset());
+                        }
+                        "split" => {
+                            let (a, b) = compiled.split(u.unwrap_or(0.5)).map_err(|msg| {
+                                StructuredError::new(
+                                    "E_PATH_OP",
+                                    format!("paths.{path}"),
+                                    msg,
+                                    "Provide u in 0.0..=1.0.",
+                                )
+                            })?;
+                            let dest_b = out_b.clone().unwrap_or_else(|| format!("{dest_a}_b"));
+                            if !is_valid_snake_case(&dest_b) {
+                                return Err(StructuredError::new(
+                                    "E_INVALID_ID",
+                                    format!("paths.{dest_b}"),
+                                    format!("invalid path name '{dest_b}': must be snake_case"),
+                                    "Use lowercase letters, digits, and underscores.",
+                                ));
+                            }
+                            self.project.paths.insert(dest_a, a.to_path_asset());
+                            self.project.paths.insert(dest_b, b.to_path_asset());
+                        }
+                        "offset" => {
+                            let res = compiled.offset(distance.unwrap_or(10.0)).map_err(|msg| {
+                                StructuredError::new(
+                                    "E_PATH_OP",
+                                    format!("paths.{path}"),
+                                    msg,
+                                    "Provide finite distance.",
+                                )
+                            })?;
+                            self.project.paths.insert(dest_a, res.to_path_asset());
+                        }
+                        "simplify" => {
+                            let res =
+                                compiled.simplify(tolerance.unwrap_or(2.0)).map_err(|msg| {
+                                    StructuredError::new(
+                                        "E_PATH_OP",
+                                        format!("paths.{path}"),
+                                        msg,
+                                        "Provide tolerance >= 0.",
+                                    )
+                                })?;
+                            self.project.paths.insert(dest_a, res.to_path_asset());
+                        }
+                        "smooth_corners" => {
+                            let res = compiled.smooth_corners(iterations.unwrap_or(2)).map_err(
+                                |msg| {
+                                    StructuredError::new(
+                                        "E_PATH_OP",
+                                        format!("paths.{path}"),
+                                        msg,
+                                        "Provide valid iterations.",
+                                    )
+                                },
+                            )?;
+                            self.project.paths.insert(dest_a, res.to_path_asset());
+                        }
+                        other => {
+                            return Err(StructuredError::new(
+                                "E_PATH_OP",
+                                format!("paths.{path}"),
+                                format!("unknown path_op '{other}'"),
+                                "Use one of: reverse, split, offset, simplify, smooth_corners.",
+                            ));
+                        }
+                    }
+                }
                 Command::ThemeSet { theme } => {
                     self.project.theme = theme.clone();
                     self.theme_tokens = default_theme_tokens(theme);

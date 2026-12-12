@@ -307,6 +307,198 @@ impl CompiledPath {
             })
             .collect()
     }
+
+    /// Converts this compiled path back into a [`sesmotion_core::PathAsset::Polyline`].
+    #[must_use]
+    pub fn to_path_asset(&self) -> sesmotion_core::PathAsset {
+        sesmotion_core::PathAsset::Polyline {
+            points: self.points.iter().map(|&(x, y)| [x, y]).collect(),
+            closed: self.closed,
+        }
+    }
+
+    /// Returns a new [`CompiledPath`] with point order reversed (`P20-T5`).
+    pub fn reverse(&self) -> Result<Self, String> {
+        let mut pts = self.points.clone();
+        pts.reverse();
+        Self::from_polyline(pts, self.closed)
+    }
+
+    /// Splits this path at normalized arc-length `u` in `0.0..=1.0` into `(first, second)` (`P20-T5`).
+    pub fn split(&self, u: f64) -> Result<(Self, Self), String> {
+        if self.points.len() <= 1 || self.total_length <= 1e-9 {
+            let pt = self.points.first().copied().unwrap_or((0.0, 0.0));
+            return Ok((
+                Self::from_polyline(vec![pt], false)?,
+                Self::from_polyline(vec![pt], false)?,
+            ));
+        }
+        let target_s = u.clamp(0.0, 1.0) * self.total_length;
+        let idx = match self.cum_len.binary_search_by(|s| s.total_cmp(&target_s)) {
+            Ok(i) => i.min(self.points.len() - 2),
+            Err(i) => i.saturating_sub(1).min(self.points.len() - 2),
+        };
+        let s0 = self.cum_len[idx];
+        let s1 = self.cum_len[idx + 1];
+        let seg_len = s1 - s0;
+        let frac = if seg_len > 1e-9 {
+            ((target_s - s0) / seg_len).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let a = self.points[idx];
+        let b = self.points[idx + 1];
+        let mid = (a.0 + (b.0 - a.0) * frac, a.1 + (b.1 - a.1) * frac);
+
+        let mut left = self.points[..=idx].to_vec();
+        if left
+            .last()
+            .is_none_or(|p| (p.0 - mid.0).abs() > 1e-6 || (p.1 - mid.1).abs() > 1e-6)
+        {
+            left.push(mid);
+        }
+        let mut right = vec![mid];
+        for &p in &self.points[idx + 1..] {
+            if right
+                .last()
+                .is_none_or(|q| (q.0 - p.0).abs() > 1e-6 || (q.1 - p.1).abs() > 1e-6)
+            {
+                right.push(p);
+            }
+        }
+        Ok((
+            Self::from_polyline(left, false)?,
+            Self::from_polyline(right, false)?,
+        ))
+    }
+
+    /// Offsets the path laterally along its smoothed normal by `distance` pixels (`P20-T5`).
+    pub fn offset(&self, distance: f64) -> Result<Self, String> {
+        if !distance.is_finite() {
+            return Err("offset distance must be finite".to_owned());
+        }
+        if self.points.len() <= 1 || distance.abs() < 1e-9 {
+            return Self::from_polyline(self.points.clone(), self.closed);
+        }
+        let n = self.points.len();
+        let mut out = Vec::with_capacity(n);
+        for i in 0..n {
+            let (tx, ty) = if i == 0 {
+                segment_tangent(&self.points, 0)
+            } else if i + 1 == n {
+                segment_tangent(&self.points, n - 2)
+            } else {
+                let t1 = segment_tangent(&self.points, i - 1);
+                let t2 = segment_tangent(&self.points, i);
+                let sx = t1.0 + t2.0;
+                let sy = t1.1 + t2.1;
+                let sl = (sx * sx + sy * sy).sqrt();
+                if sl > 1e-9 {
+                    (sx / sl, sy / sl)
+                } else {
+                    t2
+                }
+            };
+            let nx = -ty;
+            let ny = tx;
+            out.push((
+                self.points[i].0 + nx * distance,
+                self.points[i].1 + ny * distance,
+            ));
+        }
+        Self::from_polyline(out, self.closed)
+    }
+
+    /// Simplifies the path using Ramer-Douglas-Peucker with `tolerance` in pixels (`P20-T5`).
+    pub fn simplify(&self, tolerance: f64) -> Result<Self, String> {
+        if !tolerance.is_finite() || tolerance < 0.0 {
+            return Err("simplify tolerance must be finite and >= 0".to_owned());
+        }
+        if self.points.len() <= 2 {
+            return Self::from_polyline(self.points.clone(), self.closed);
+        }
+        let simplified = rdp_simplify(&self.points, tolerance);
+        Self::from_polyline(simplified, self.closed)
+    }
+
+    /// Rounds sharp corners using Chaikin subdivision (`iterations` clamped to `1..=5`) (`P20-T5`).
+    pub fn smooth_corners(&self, iterations: usize) -> Result<Self, String> {
+        if self.points.len() <= 2 {
+            return Self::from_polyline(self.points.clone(), self.closed);
+        }
+        let iters = iterations.clamp(1, 5);
+        let mut pts = self.points.clone();
+        if self.closed && pts.len() >= 2 {
+            if let (Some(&f), Some(&l)) = (pts.first(), pts.last()) {
+                if (f.0 - l.0).abs() < 1e-6 && (f.1 - l.1).abs() < 1e-6 {
+                    pts.pop();
+                }
+            }
+        }
+        for _ in 0..iters {
+            if pts.len() < 3 {
+                break;
+            }
+            let mut next = Vec::with_capacity(pts.len() * 2);
+            if self.closed {
+                for i in 0..pts.len() {
+                    let a = pts[i];
+                    let b = pts[(i + 1) % pts.len()];
+                    next.push((0.75 * a.0 + 0.25 * b.0, 0.75 * a.1 + 0.25 * b.1));
+                    next.push((0.25 * a.0 + 0.75 * b.0, 0.25 * a.1 + 0.75 * b.1));
+                }
+            } else {
+                next.push(pts[0]);
+                for pair in pts.windows(2) {
+                    let a = pair[0];
+                    let b = pair[1];
+                    next.push((0.75 * a.0 + 0.25 * b.0, 0.75 * a.1 + 0.25 * b.1));
+                    next.push((0.25 * a.0 + 0.75 * b.0, 0.25 * a.1 + 0.75 * b.1));
+                }
+                if let Some(&last) = pts.last() {
+                    next.push(last);
+                }
+            }
+            pts = next;
+        }
+        Self::from_polyline(pts, self.closed)
+    }
+}
+
+fn rdp_simplify(points: &[(f64, f64)], tolerance: f64) -> Vec<(f64, f64)> {
+    if points.len() <= 2 {
+        return points.to_vec();
+    }
+    let start = points[0];
+    let end = points[points.len() - 1];
+    let mut max_dist = 0.0_f64;
+    let mut max_idx = 0usize;
+    for (i, &p) in points.iter().enumerate().take(points.len() - 1).skip(1) {
+        let d = point_line_dist(p, start, end);
+        if d > max_dist {
+            max_dist = d;
+            max_idx = i;
+        }
+    }
+    if max_dist > tolerance {
+        let mut left = rdp_simplify(&points[..=max_idx], tolerance);
+        let right = rdp_simplify(&points[max_idx..], tolerance);
+        left.pop();
+        left.extend(right);
+        left
+    } else {
+        vec![start, end]
+    }
+}
+
+fn point_line_dist(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
+    let dx = b.0 - a.0;
+    let dy = b.1 - a.1;
+    let len_sq = dx * dx + dy * dy;
+    if len_sq <= 1e-12 {
+        return ((p.0 - a.0).powi(2) + (p.1 - a.1).powi(2)).sqrt();
+    }
+    ((dy * p.0 - dx * p.1 + b.0 * a.1 - b.1 * a.0).abs()) / len_sq.sqrt()
 }
 
 fn segment_tangent(points: &[(f64, f64)], idx: usize) -> (f64, f64) {

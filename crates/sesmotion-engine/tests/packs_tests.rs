@@ -102,3 +102,26 @@ fn p22_t2_seven_recipes_with_slots_instantiate_cleanly() {
     let hook = reg.get("hook").expect("hook");
     assert!(hook.instantiate("s_fail", &IndexMap::new()).is_err());
 }
+
+#[test]
+fn p22_t3_t4_builtin_paper_collage_and_kinetic_type_packs() {
+    let reg = PackRegistry::builtin();
+    reg.validate().expect("builtin packs must validate");
+
+    let collage = reg.get("pack:paper_collage").expect("paper_collage");
+    assert_eq!(collage.feel, Feel::Bouncy);
+    assert!(collage
+        .palette_rules
+        .banned_hues
+        .contains(&"blue".to_owned()));
+    assert!(collage
+        .allowed_transitions
+        .contains(&TransitionKind::PaperSwipe));
+
+    let kinetic = reg.get("pack:kinetic_type").expect("kinetic_type");
+    assert_eq!(kinetic.feel, Feel::Snappy);
+    assert!(kinetic.palette_rules.min_contrast >= 7.0);
+    assert!(kinetic
+        .allowed_transitions
+        .contains(&TransitionKind::FlashCut));
+}

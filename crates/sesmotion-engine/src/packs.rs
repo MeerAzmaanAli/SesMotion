@@ -117,6 +117,15 @@ impl PackRegistry {
         }
     }
 
+    /// Returns the built-in curated [`PackRegistry`] (`pack:paper_collage`, `pack:kinetic_type`) (`P22-T3`, `P22-T4`).
+    #[must_use]
+    pub fn builtin() -> Self {
+        let mut reg = Self::new();
+        let _ = reg.register(builtin_paper_collage());
+        let _ = reg.register(builtin_kinetic_type());
+        reg
+    }
+
     /// Parses and validates a JSON array of [`StylePack`]s.
     ///
     /// # Errors
@@ -451,5 +460,129 @@ fn slot(
         required,
         default_motion: default_motion.to_owned(),
         description: description.to_owned(),
+    }
+}
+
+fn builtin_paper_collage() -> StylePack {
+    StylePack {
+        id: "pack:paper_collage".to_owned(),
+        name: "paper_collage".to_owned(),
+        description: "Vox-style tactile paper cutout collage with 10fps boil, sticker outlines, and handmade transitions.".to_owned(),
+        feel: Feel::Bouncy,
+        allowed_motions: vec![
+            "pop", "slide", "stamp", "draw_on", "hilite", "type", "bob", "drift", "sway",
+            "shake", "boil", "camera_push", "pull_off", "shrink_out",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect(),
+        allowed_transitions: vec![
+            TransitionKind::Cut,
+            TransitionKind::MatchCut,
+            TransitionKind::PaperSwipe,
+            TransitionKind::ZoomThrough,
+            TransitionKind::WhipPan,
+            TransitionKind::TearReveal,
+        ],
+        shot_rhythm: ShotRhythmRule {
+            min_dur_s: 1.2,
+            max_dur_s: 2.5,
+            min_hold_s: 0.4,
+            punch_in_dur_s: 0.6,
+        },
+        default_effects: PackEffectsRule {
+            grain: true,
+            boil_fps: 10.0,
+            sticker_outline_px: 8.0,
+            shadow_blur: 6.0,
+            motion_blur: true,
+        },
+        typography: PackTypographyRule {
+            max_fonts: 2,
+            primary_font: "BricolageGrotesque".to_owned(),
+            accent_font: "JetBrainsMono".to_owned(),
+            max_words_per_shot: 8,
+        },
+        layout: PackLayoutRule {
+            hero_scale_min: 0.4,
+            hero_scale_max: 0.6,
+            layers: 3,
+        },
+        palette_rules: PaletteRule {
+            min_contrast: 4.5,
+            max_colors: 5,
+            banned_hues: vec!["blue".to_owned(), "navy".to_owned(), "teal".to_owned()],
+        },
+        recipes: vec![
+            "hook",
+            "stat_reveal",
+            "list_build",
+            "quote",
+            "comparison",
+            "timeline",
+            "outro",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect(),
+        spec_line: "pack:paper_collage (bouncy, 10fps boil, sticker outline, paper_swipe/match_cut/tear_reveal, no blue/navy/teal)".to_owned(),
+    }
+}
+
+fn builtin_kinetic_type() -> StylePack {
+    StylePack {
+        id: "pack:kinetic_type".to_owned(),
+        name: "kinetic_type".to_owned(),
+        description: "High-contrast snappy editorial typography with rhythmic cuts, wipes, and flash transitions.".to_owned(),
+        feel: Feel::Snappy,
+        allowed_motions: vec![
+            "pop", "slide", "drop", "hilite", "type", "wipe", "bounce_in", "spin_in", "drift",
+            "shake", "camera_push", "pull_off", "shrink_out",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect(),
+        allowed_transitions: vec![
+            TransitionKind::Cut,
+            TransitionKind::MatchCut,
+            TransitionKind::WhipPan,
+            TransitionKind::FlashCut,
+            TransitionKind::Push,
+            TransitionKind::ShapeWipe,
+        ],
+        shot_rhythm: ShotRhythmRule {
+            min_dur_s: 0.8,
+            max_dur_s: 2.2,
+            min_hold_s: 0.25,
+            punch_in_dur_s: 0.5,
+        },
+        default_effects: PackEffectsRule {
+            grain: false,
+            boil_fps: 0.0,
+            sticker_outline_px: 0.0,
+            shadow_blur: 0.0,
+            motion_blur: true,
+        },
+        typography: PackTypographyRule {
+            max_fonts: 2,
+            primary_font: "BricolageGrotesque".to_owned(),
+            accent_font: "InstrumentSerif".to_owned(),
+            max_words_per_shot: 6,
+        },
+        layout: PackLayoutRule {
+            hero_scale_min: 0.5,
+            hero_scale_max: 0.85,
+            layers: 2,
+        },
+        palette_rules: PaletteRule {
+            min_contrast: 7.0,
+            max_colors: 3,
+            banned_hues: Vec::new(),
+        },
+        recipes: vec!["hook", "stat_reveal", "list_build", "quote", "outro"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
+        spec_line: "pack:kinetic_type (snappy, high-contrast 7.0+, bold type, whip_pan/flash_cut/push)".to_owned(),
     }
 }

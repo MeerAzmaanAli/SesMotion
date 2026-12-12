@@ -5,7 +5,7 @@ use std::path::Path;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sesmotion_anim::{evaluate_project, seconds_to_frames};
+use sesmotion_anim::{evaluate_project, seconds_to_frames, CompiledPath};
 use sesmotion_core::{Color, Item, ItemRegistry, ItemType, Project, PropValue, Scene, SceneTree};
 use sesmotion_layout::{
     layout_text, resolve_tree_layout, BuiltinFont, LayoutBox, RectPx, TextAlign, TextStyle,
@@ -63,6 +63,7 @@ pub fn validate_project(
 
     check_timing_and_gaps(project, registry, config, &mut issues);
     check_camera_and_depth(project, canvas_rect, config, &mut issues);
+    check_paths(project, canvas_rect, config, &mut issues);
 
     for (scene_idx, scene) in project.scenes.iter().enumerate() {
         check_transition_gap(project, scene_idx, scene, config, &mut issues);
@@ -817,4 +818,183 @@ fn wcag_contrast_ratio(fg: (u8, u8, u8), bg: (u8, u8, u8)) -> f64 {
     let l2 = relative_luminance(bg);
     let (hi, lo) = if l1 >= l2 { (l1, l2) } else { (l2, l1) };
     (hi + 0.05) / (lo + 0.05)
+}
+
+/// Path lint rules (`P20-T6`):
+/// - `E_PATH_INVALID`: path fails compilation
+/// - `E_PATH_NOT_FOUND`: item/camera references an undefined path name
+/// - `W_PATH_TOO_SHORT`: path arc length `< 10 px`
+/// - `W_PATH_OFF_CANVAS`: all path points lie outside the canvas
+/// - `W_PATH_SHARP_CORNER`: adjacent segment turn angle `>= 75°` (causes speed/orientation jumps)
+fn check_paths(
+    project: &Project,
+    canvas_rect: RectPx,
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    // 1. Validate defined paths in project.paths
+    const SHARP_COS_THRESHOLD: f64 = 0.2588; // cos(75 deg)
+    for (name, asset) in &project.paths {
+        let compiled = match CompiledPath::compile(asset) {
+            Ok(c) => c,
+            Err(err) => {
+                push_rule(
+                    issues,
+                    config,
+                    RuleId::PathGeometry,
+                    ValidationSeverity::Error,
+                    "E_PATH_INVALID",
+                    format!("paths.{name}"),
+                    format!("path '{name}' is invalid: {err}"),
+                    "Provide valid path points, segments, or SVG `d` data.".to_owned(),
+                );
+                continue;
+            }
+        };
+
+        if compiled.length() < 10.0 {
+            push_rule(
+                issues,
+                config,
+                RuleId::PathGeometry,
+                ValidationSeverity::Warn,
+                "W_PATH_TOO_SHORT",
+                format!("paths.{name}"),
+                format!(
+                    "path '{name}' is very short ({:.1} px < 10 px)",
+                    compiled.length()
+                ),
+                "Increase path span so motion or stroke reveal is readable.".to_owned(),
+            );
+        }
+
+        let pts = compiled.points();
+        let any_on_canvas = pts.iter().any(|&(x, y)| {
+            x >= canvas_rect.x
+                && x <= canvas_rect.x + canvas_rect.width
+                && y >= canvas_rect.y
+                && y <= canvas_rect.y + canvas_rect.height
+        });
+        if !pts.is_empty() && !any_on_canvas {
+            push_rule(
+                issues,
+                config,
+                RuleId::PathGeometry,
+                ValidationSeverity::Warn,
+                "W_PATH_OFF_CANVAS",
+                format!("paths.{name}"),
+                format!("path '{name}' lies completely outside the canvas"),
+                "Move path coordinates within canvas bounds.".to_owned(),
+            );
+        }
+
+        let mut max_turn_deg = 0.0_f64;
+        for win in pts.windows(3) {
+            let dx1 = win[1].0 - win[0].0;
+            let dy1 = win[1].1 - win[0].1;
+            let l1 = (dx1 * dx1 + dy1 * dy1).sqrt();
+            let dx2 = win[2].0 - win[1].0;
+            let dy2 = win[2].1 - win[1].1;
+            let l2 = (dx2 * dx2 + dy2 * dy2).sqrt();
+            if l1 > 1e-6 && l2 > 1e-6 {
+                let cos_a = ((dx1 * dx2 + dy1 * dy2) / (l1 * l2)).clamp(-1.0, 1.0);
+                if cos_a < SHARP_COS_THRESHOLD {
+                    let deg = cos_a.acos().to_degrees();
+                    if deg > max_turn_deg {
+                        max_turn_deg = deg;
+                    }
+                }
+            }
+        }
+        if max_turn_deg > 0.0 {
+            push_rule(
+                issues,
+                config,
+                RuleId::PathGeometry,
+                ValidationSeverity::Warn,
+                "W_PATH_SHARP_CORNER",
+                format!("paths.{name}"),
+                format!(
+                    "path '{name}' has a sharp corner ({max_turn_deg:.0} deg) that can cause speed/orientation jumps"
+                ),
+                "Run `path_op` with `smooth_corners` or use Bezier curves.".to_owned(),
+            );
+        }
+    }
+
+    // 2. Validate path references from scenes, cameras, and items
+    for scene in &project.scenes {
+        if let Some(cam) = &scene.camera {
+            if let Some(ref_name) = cam.path.as_deref() {
+                if !ref_name.is_empty() && !project.paths.contains_key(ref_name) {
+                    push_rule(
+                        issues,
+                        config,
+                        RuleId::PathGeometry,
+                        ValidationSeverity::Error,
+                        "E_PATH_NOT_FOUND",
+                        format!("scenes.{}.camera.path", scene.id),
+                        format!("camera references undefined path '{ref_name}'"),
+                        "Define the path via `path_set` or fix the path name.".to_owned(),
+                    );
+                }
+            }
+        }
+        check_item_path_refs(project, &scene.id, &scene.items, config, issues);
+    }
+}
+
+fn check_item_path_refs(
+    project: &Project,
+    scene_id: &str,
+    items: &[Item],
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    for item in items {
+        for (idx, anim) in item.anims.iter().enumerate() {
+            if let Some(fp) = &anim.follow_path {
+                if !project.paths.contains_key(&fp.path) {
+                    push_rule(
+                        issues,
+                        config,
+                        RuleId::PathGeometry,
+                        ValidationSeverity::Error,
+                        "E_PATH_NOT_FOUND",
+                        format!(
+                            "scenes.{scene_id}.items.{}.anims[{idx}].follow_path",
+                            item.id
+                        ),
+                        format!(
+                            "item '{}' follow_path references undefined path '{}'",
+                            item.id, fp.path
+                        ),
+                        "Define the path via `path_set` or fix the path name.".to_owned(),
+                    );
+                }
+            }
+        }
+        for prop_key in ["path", "mask_path"] {
+            if let Some(Value::String(ref_name)) = item.props.get(prop_key) {
+                if !ref_name.is_empty() && !project.paths.contains_key(ref_name) {
+                    push_rule(
+                        issues,
+                        config,
+                        RuleId::PathGeometry,
+                        ValidationSeverity::Error,
+                        "E_PATH_NOT_FOUND",
+                        format!("scenes.{scene_id}.items.{}.{prop_key}", item.id),
+                        format!(
+                            "item '{}' {prop_key} references undefined path '{ref_name}'",
+                            item.id
+                        ),
+                        "Define the path via `path_set` or fix the path name.".to_owned(),
+                    );
+                }
+            }
+        }
+        if !item.children.is_empty() {
+            check_item_path_refs(project, scene_id, &item.children, config, issues);
+        }
+    }
 }

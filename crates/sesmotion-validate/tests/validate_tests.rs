@@ -402,3 +402,78 @@ fn agent_repairs_broken_scene_using_validate_output() {
         "expected 0 issues after repair, got: {after:?}"
     );
 }
+
+#[test]
+fn p20_t6_path_lint_flags_sharp_corners_short_off_canvas_and_missing_refs() {
+    use sesmotion_core::{FollowPathSpec, PathAsset, PathLoop, PathOrient};
+
+    let reg = ItemRegistry::v1();
+    let cfg = ValidationConfig::for_platform(PlatformProfile::Reels);
+    let tokens = dark_tokens();
+
+    let mut props = IndexMap::new();
+    props.insert("text".to_owned(), json!("Hi"));
+    props.insert("x".to_owned(), json!("50%"));
+    props.insert("y".to_owned(), json!("50%"));
+    props.insert("size".to_owned(), json!(44.0));
+    props.insert("fill".to_owned(), json!("$fg"));
+    let mut mover = Item {
+        id: "mover".to_owned(),
+        item_type: ItemType::Text,
+        props,
+        z: None,
+        pivot: None,
+        anims: Vec::new(),
+        children: Vec::new(),
+    };
+    mover.anims.push(Animation {
+        preset: None,
+        track: None,
+        at: Some(TimingOffset::Seconds(0.0)),
+        dur: Some(1.0),
+        ease: None,
+        stagger: None,
+        follow_path: Some(FollowPathSpec {
+            path: "missing_path".to_owned(),
+            orient: PathOrient::Tangent,
+            orient_offset_deg: 0.0,
+            offset: 0.0,
+            loop_mode: PathLoop::Once,
+            cycles: 1.0,
+        }),
+    });
+
+    let mut proj = base_project(AspectRatio::R9x16, vec![mover], 2.0);
+    // Sharp 90-deg corner
+    proj.paths.insert(
+        "sharp".to_owned(),
+        PathAsset::Polyline {
+            points: vec![[100.0, 100.0], [300.0, 100.0], [300.0, 300.0]],
+            closed: false,
+        },
+    );
+    // Too short (< 10 px)
+    proj.paths.insert(
+        "tiny".to_owned(),
+        PathAsset::Polyline {
+            points: vec![[100.0, 100.0], [103.0, 100.0]],
+            closed: false,
+        },
+    );
+    // Completely off-canvas
+    proj.paths.insert(
+        "off".to_owned(),
+        PathAsset::Polyline {
+            points: vec![[-500.0, -500.0], [-200.0, -200.0]],
+            closed: false,
+        },
+    );
+
+    let issues = validate_project(&proj, &reg, &cfg, &tokens);
+    let codes: Vec<&str> = issues.iter().map(|i| i.code.as_str()).collect();
+    assert!(codes.contains(&"W_PATH_SHARP_CORNER"), "codes: {codes:?}");
+    assert!(codes.contains(&"W_PATH_TOO_SHORT"), "codes: {codes:?}");
+    assert!(codes.contains(&"W_PATH_OFF_CANVAS"), "codes: {codes:?}");
+    assert!(codes.contains(&"E_PATH_NOT_FOUND"), "codes: {codes:?}");
+    assert_all_have_hints(&issues);
+}

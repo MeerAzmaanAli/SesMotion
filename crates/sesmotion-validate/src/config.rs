@@ -65,6 +65,8 @@ pub enum RuleId {
     TimelineGap,
     /// Image or SVG asset path does not exist on disk.
     MissingAsset,
+    /// Path asset geometry or reference lint (`P20-T6`).
+    PathGeometry,
 }
 
 /// Target platform profile controlling safe zones and readability thresholds.

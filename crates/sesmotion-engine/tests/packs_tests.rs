@@ -1,0 +1,104 @@
+#![allow(missing_docs)]
+#![allow(clippy::expect_used)]
+
+use indexmap::IndexMap;
+use serde_json::json;
+use sesmotion_core::{AspectRatio, Feel, TransitionKind};
+use sesmotion_engine::{
+    PackEffectsRule, PackLayoutRule, PackRegistry, PackTypographyRule, PaletteRule, RecipeRegistry,
+    Session, ShotRhythmRule, StylePack,
+};
+
+fn sample_pack(name: &str) -> StylePack {
+    StylePack {
+        id: format!("pack:{name}"),
+        name: name.to_owned(),
+        description: "Sample pack".to_owned(),
+        feel: Feel::Bouncy,
+        allowed_motions: vec!["pop".to_owned(), "stamp".to_owned(), "pull_off".to_owned()],
+        allowed_transitions: vec![TransitionKind::PaperSwipe, TransitionKind::MatchCut],
+        shot_rhythm: ShotRhythmRule {
+            min_dur_s: 1.2,
+            max_dur_s: 2.5,
+            min_hold_s: 0.4,
+            punch_in_dur_s: 0.6,
+        },
+        default_effects: PackEffectsRule {
+            grain: true,
+            boil_fps: 10.0,
+            sticker_outline_px: 8.0,
+            shadow_blur: 6.0,
+            motion_blur: true,
+        },
+        typography: PackTypographyRule {
+            max_fonts: 2,
+            primary_font: "BricolageGrotesque".to_owned(),
+            accent_font: "JetBrainsMono".to_owned(),
+            max_words_per_shot: 8,
+        },
+        layout: PackLayoutRule {
+            hero_scale_min: 0.4,
+            hero_scale_max: 0.6,
+            layers: 3,
+        },
+        palette_rules: PaletteRule {
+            min_contrast: 4.5,
+            max_colors: 5,
+            banned_hues: vec!["blue".to_owned(), "navy".to_owned(), "teal".to_owned()],
+        },
+        recipes: vec!["hook".to_owned(), "stat_reveal".to_owned()],
+        spec_line: format!("pack:{name}: sample"),
+    }
+}
+
+#[test]
+fn p22_t1_pack_format_loader_and_validation() {
+    let mut reg = PackRegistry::new();
+    reg.register(sample_pack("test_pack")).expect("valid pack");
+    assert!(reg.get("pack:test_pack").is_some());
+    assert!(reg.get("test_pack").is_some());
+    reg.validate().expect("registry valid");
+
+    // Roundtrip JSON loader
+    let json = serde_json::to_string(&[sample_pack("json_pack")]).expect("serialize");
+    let loaded = PackRegistry::from_json_str(&json).expect("load from json");
+    assert_eq!(loaded.list().len(), 1);
+
+    // Reject unknown motion
+    let mut bad = sample_pack("bad_pack");
+    bad.allowed_motions.push("nonexistent_motion".to_owned());
+    assert!(reg.register(bad).is_err());
+}
+
+#[test]
+fn p22_t2_seven_recipes_with_slots_instantiate_cleanly() {
+    let reg = RecipeRegistry::builtin();
+    let names = [
+        "hook",
+        "stat_reveal",
+        "list_build",
+        "quote",
+        "comparison",
+        "timeline",
+        "outro",
+    ];
+    assert_eq!(reg.list().len(), 7);
+
+    let mut session = Session::new(AspectRatio::R9x16, 30, "default_dark");
+    for name in names {
+        let recipe = reg.get(&format!("recipe:{name}")).expect("recipe exists");
+        let mut values = IndexMap::new();
+        for slot in &recipe.slots {
+            values.insert(slot.name.clone(), json!(format!("Sample {}", slot.name)));
+        }
+        let cmds = recipe
+            .instantiate(&format!("scene_{name}"), &values)
+            .expect("instantiate");
+        session.apply(None, &cmds).expect("apply recipe cmds");
+    }
+    assert_eq!(session.project().scenes.len(), 8); // initial + 7 recipes
+
+    // Missing required slot fails
+    let hook = reg.get("hook").expect("hook");
+    assert!(hook.instantiate("s_fail", &IndexMap::new()).is_err());
+}

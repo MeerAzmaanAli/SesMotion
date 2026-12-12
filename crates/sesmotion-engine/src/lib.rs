@@ -3,6 +3,7 @@
 pub mod commands;
 pub mod inspect;
 pub mod macros;
+pub mod packs;
 pub mod preview;
 pub mod session;
 pub mod spec;
@@ -12,6 +13,10 @@ pub mod transaction;
 pub use commands::{apply_command, Command, CommandError};
 pub use inspect::{inspect_project, parse_range, InspectKind, InspectOutput, InspectRequest};
 pub use macros::{builtin_component_macros, MacroDef, MacroParam, MacroStore};
+pub use packs::{
+    PackEffectsRule, PackLayoutRule, PackRegistry, PackTypographyRule, PaletteRule, Recipe,
+    RecipeRegistry, RecipeSlot, ShotRhythmRule, StylePack,
+};
 pub use preview::{render_preview, PreviewFrameSummary, PreviewResult};
 pub use sesmotion_core::{AspectRatio, StructuredError};
 pub use sesmotion_encode::QualityPreset;

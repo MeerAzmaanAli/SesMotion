@@ -64,6 +64,7 @@ pub fn validate_project(
     check_timing_and_gaps(project, registry, config, &mut issues);
     check_camera_and_depth(project, canvas_rect, config, &mut issues);
     check_paths(project, canvas_rect, config, &mut issues);
+    check_motion_and_rhythm(project, config, &mut issues);
 
     for (scene_idx, scene) in project.scenes.iter().enumerate() {
         check_transition_gap(project, scene_idx, scene, config, &mut issues);
@@ -996,5 +997,223 @@ fn check_item_path_refs(
         if !item.children.is_empty() {
             check_item_path_refs(project, scene_id, &item.children, config, issues);
         }
+    }
+}
+
+/// Auto-variety, rhythm, and motion lint rules (`P21-T7`, `P21-T8`).
+fn check_motion_and_rhythm(
+    project: &Project,
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    use std::collections::HashSet;
+
+    // 1. Transition variety & beat alignment (P21-T7)
+    let mut prev_trans: Option<sesmotion_core::TransitionKind> = None;
+    let mut distinct_trans: HashSet<String> = HashSet::new();
+    let beat_times: Vec<f64> = project
+        .markers
+        .iter()
+        .filter(|m| m.kind.as_deref() == Some("beat"))
+        .map(|m| m.at)
+        .collect();
+    let mut cursor_s = 0.0_f64;
+
+    for scene in &project.scenes {
+        if let Some(trans) = &scene.transition {
+            if trans.kind != sesmotion_core::TransitionKind::Cut {
+                distinct_trans.insert(format!("{:?}", trans.kind));
+                if prev_trans == Some(trans.kind) {
+                    push_rule(
+                        issues,
+                        config,
+                        RuleId::MotionRhythm,
+                        ValidationSeverity::Warn,
+                        "W_MOTION_REPEAT_TRANSITION",
+                        format!("scenes.{}.transition", scene.id),
+                        format!("transition '{:?}' repeats twice in a row", trans.kind),
+                        "Alternate transition types across consecutive cuts.".to_owned(),
+                    );
+                }
+            }
+            prev_trans = Some(trans.kind);
+        } else {
+            prev_trans = None;
+        }
+
+        cursor_s += scene.duration;
+        if !beat_times.is_empty() && scene.duration > 0.0 {
+            let nearest = beat_times
+                .iter()
+                .map(|b| (b - cursor_s).abs())
+                .fold(f64::INFINITY, f64::min);
+            if nearest > 0.12 {
+                push_rule(
+                    issues,
+                    config,
+                    RuleId::MotionRhythm,
+                    ValidationSeverity::Info,
+                    "W_MOTION_OFF_BEAT_CUT",
+                    format!("scenes.{}", scene.id),
+                    format!(
+                        "scene '{}' ends at {cursor_s:.2}s, {nearest:.2}s away from nearest beat",
+                        scene.id
+                    ),
+                    "Align scene duration to a beat marker.".to_owned(),
+                );
+            }
+        }
+    }
+
+    if distinct_trans.len() > 3 {
+        push_rule(
+            issues,
+            config,
+            RuleId::MotionRhythm,
+            ValidationSeverity::Warn,
+            "W_MOTION_TOO_MANY_TRANSITIONS",
+            "scenes".to_owned(),
+            format!(
+                "project uses {} transition types (recommended max 3)",
+                distinct_trans.len()
+            ),
+            "Limit transition variety to at most 3 types per video.".to_owned(),
+        );
+    }
+
+    if project.scenes.len() >= 3 {
+        let first_dur = project.scenes[0].duration;
+        if project
+            .scenes
+            .iter()
+            .all(|s| (s.duration - first_dur).abs() < 0.05)
+        {
+            push_rule(
+                issues,
+                config,
+                RuleId::MotionRhythm,
+                ValidationSeverity::Info,
+                "W_MOTION_UNIFORM_SHOTS",
+                "scenes".to_owned(),
+                "all scenes have identical duration; vary shot lengths for rhythm".to_owned(),
+                "Mix 1.2-2.5s shots with 0.6s punch-ins.".to_owned(),
+            );
+        }
+    }
+
+    // 2. Per-scene motion lint (P21-T8)
+    let mut all_easings: HashSet<String> = HashSet::new();
+    let mut anim_count = 0usize;
+
+    for scene in &project.scenes {
+        let mut scene_has_anim = false;
+        let mut max_anim_end = 0.0_f64;
+        let mut text_items_same_start = 0usize;
+        let mut first_text_at: Option<f64> = None;
+
+        for item in &scene.items {
+            if !item.anims.is_empty() {
+                scene_has_anim = true;
+            }
+            for anim in &item.anims {
+                anim_count += 1;
+                if let Some(e) = &anim.ease {
+                    all_easings.insert(e.clone());
+                }
+                let at_s = match &anim.at {
+                    Some(sesmotion_core::TimingOffset::Seconds(s)) => *s,
+                    _ => 0.0,
+                };
+                let dur_s = anim.dur.unwrap_or(0.5);
+                if at_s + dur_s > max_anim_end {
+                    max_anim_end = at_s + dur_s;
+                }
+            }
+            if item.item_type == ItemType::Text && !item.anims.is_empty() {
+                let at_s = match &item.anims[0].at {
+                    Some(sesmotion_core::TimingOffset::Seconds(s)) => *s,
+                    _ => 0.0,
+                };
+                if let Some(prev) = first_text_at {
+                    if (at_s - prev).abs() < 0.01 && item.anims[0].stagger.is_none() {
+                        text_items_same_start += 1;
+                    }
+                } else {
+                    first_text_at = Some(at_s);
+                    text_items_same_start = 1;
+                }
+            }
+        }
+
+        if !scene.items.is_empty() && !scene_has_anim {
+            push_rule(
+                issues,
+                config,
+                RuleId::MotionRhythm,
+                ValidationSeverity::Warn,
+                "W_MOTION_NO_ENTRANCE",
+                format!("scenes.{}", scene.id),
+                format!("scene '{}' has items but no animations", scene.id),
+                "Add an entrance motion (e.g. `pop`, `slide`, `stamp`).".to_owned(),
+            );
+        }
+
+        if scene.duration > 1.2 && !scene_has_anim && scene.camera.is_none() {
+            push_rule(
+                issues,
+                config,
+                RuleId::MotionRhythm,
+                ValidationSeverity::Warn,
+                "W_MOTION_STATIC_GAP",
+                format!("scenes.{}", scene.id),
+                format!(
+                    "scene '{}' is static for {:.1}s (> 1.0s)",
+                    scene.id, scene.duration
+                ),
+                "Add ambient motion (`bob`, `drift`, `boil`) or `camera_push`.".to_owned(),
+            );
+        }
+
+        if text_items_same_start >= 3 {
+            push_rule(
+                issues,
+                config,
+                RuleId::MotionRhythm,
+                ValidationSeverity::Info,
+                "W_MOTION_TEXT_NO_STAGGER",
+                format!("scenes.{}", scene.id),
+                format!("scene '{}' animates {text_items_same_start} text items simultaneously without stagger", scene.id),
+                "Stagger text entrances by 0.08-0.15s.".to_owned(),
+            );
+        }
+
+        if scene_has_anim && scene.duration >= 0.8 && (scene.duration - max_anim_end) < 0.15 {
+            push_rule(
+                issues,
+                config,
+                RuleId::MotionRhythm,
+                ValidationSeverity::Info,
+                "W_MOTION_NO_HOLD",
+                format!("scenes.{}", scene.id),
+                format!(
+                    "scene '{}' ends immediately after its last animation with no hold",
+                    scene.id
+                ),
+                "Leave at least 0.2-0.4s hold at the end of key beats.".to_owned(),
+            );
+        }
+    }
+
+    if anim_count >= 4 && all_easings.len() == 1 {
+        push_rule(
+            issues,
+            config,
+            RuleId::MotionRhythm,
+            ValidationSeverity::Info,
+            "W_MOTION_MONOTONE_EASING",
+            "scenes".to_owned(),
+            "all animations use the exact same easing curve".to_owned(),
+            "Mix easing families or set project `feel`.".to_owned(),
+        );
     }
 }

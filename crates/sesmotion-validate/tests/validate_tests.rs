@@ -337,6 +337,9 @@ fn per_platform_and_severity_overrides_work() {
     off_cfg
         .rule_overrides
         .insert(RuleId::SafeZone, RuleSeverity::Off);
+    off_cfg
+        .rule_overrides
+        .insert(RuleId::MotionRhythm, RuleSeverity::Off);
     let off_issues = validate_project(&reels_proj, &reg, &off_cfg, &tokens);
     assert!(off_issues.is_empty());
 }
@@ -481,5 +484,65 @@ fn p20_t6_path_lint_flags_sharp_corners_short_off_canvas_and_missing_refs() {
     assert!(codes.contains(&"W_PATH_TOO_SHORT"), "codes: {codes:?}");
     assert!(codes.contains(&"W_PATH_OFF_CANVAS"), "codes: {codes:?}");
     assert!(codes.contains(&"E_PATH_NOT_FOUND"), "codes: {codes:?}");
+    assert_all_have_hints(&issues);
+}
+
+#[test]
+fn p21_t7_t8_rhythm_and_motion_lint_rules() {
+    let reg = ItemRegistry::v1();
+    let cfg = ValidationConfig::for_platform(PlatformProfile::Reels);
+    let tokens = dark_tokens();
+
+    let mut props = IndexMap::new();
+    props.insert("text".to_owned(), json!("Beat"));
+    props.insert("x".to_owned(), json!("50%"));
+    props.insert("y".to_owned(), json!("50%"));
+    props.insert("size".to_owned(), json!(44.0));
+    props.insert("fill".to_owned(), json!("$fg"));
+    let static_item = Item {
+        id: "static_txt".to_owned(),
+        item_type: ItemType::Text,
+        props,
+        z: None,
+        pivot: None,
+        anims: Vec::new(),
+        children: Vec::new(),
+    };
+
+    let mut proj = base_project(AspectRatio::R9x16, vec![static_item.clone()], 1.5);
+    proj.scenes[0].transition = Some(Transition {
+        kind: TransitionKind::PaperSwipe,
+        dur: Some(0.3),
+    });
+    proj.scenes.push(Scene {
+        id: "s2".to_owned(),
+        duration: 1.5,
+        transition: Some(Transition {
+            kind: TransitionKind::PaperSwipe,
+            dur: Some(0.3),
+        }),
+        camera: None,
+        items: vec![static_item.clone()],
+    });
+    proj.scenes.push(Scene {
+        id: "s3".to_owned(),
+        duration: 1.5,
+        transition: None,
+        camera: None,
+        items: vec![static_item],
+    });
+
+    let issues = validate_project(&proj, &reg, &cfg, &tokens);
+    let codes: Vec<&str> = issues.iter().map(|i| i.code.as_str()).collect();
+    assert!(
+        codes.contains(&"W_MOTION_REPEAT_TRANSITION"),
+        "codes: {codes:?}"
+    );
+    assert!(
+        codes.contains(&"W_MOTION_UNIFORM_SHOTS"),
+        "codes: {codes:?}"
+    );
+    assert!(codes.contains(&"W_MOTION_NO_ENTRANCE"), "codes: {codes:?}");
+    assert!(codes.contains(&"W_MOTION_STATIC_GAP"), "codes: {codes:?}");
     assert_all_have_hints(&issues);
 }

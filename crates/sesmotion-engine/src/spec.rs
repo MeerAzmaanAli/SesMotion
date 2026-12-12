@@ -26,6 +26,9 @@ pub struct SpecOutput {
     pub theme_tokens: Vec<&'static str>,
     /// Built-in parameterized components (`P7-T3`).
     pub components: Vec<ComponentSpec>,
+    /// Data-driven Motion Library entries as one-line summaries (`P21-T9`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub motion_library: Vec<String>,
     /// Registered extension tools as one-line summaries (`P9-T6`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tools: Vec<String>,
@@ -51,6 +54,11 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
                 t.manifest.name, t.manifest.version, t.manifest.description
             )
         })
+        .collect();
+    let motion_library = sesmotion_anim::MotionLibrary::builtin()
+        .list()
+        .into_iter()
+        .map(|e| e.spec_line.clone())
         .collect();
     SpecOutput {
         version: 1,
@@ -94,6 +102,7 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
             "$accent_fg",
         ],
         components: component_specs(),
+        motion_library,
         tools,
         example: r#"[{"cmd":"add","id":"title","type":"text","props":{"text":"Hello","x":"50%","y":"40%","size":72}}]"#,
     }

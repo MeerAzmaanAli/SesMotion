@@ -333,3 +333,15 @@ fn p20_t7_path_overlay_renders_in_preview_and_onion() {
     assert!(onion.image_path.is_some());
     assert!(onion_out.exists());
 }
+
+#[test]
+fn p21_t9_spec_includes_18_line_motion_library() {
+    let s = Session::new(AspectRatio::R9x16, 30, "default_dark");
+    let spec = s.spec();
+    assert_eq!(spec.motion_library.len(), 18);
+    assert!(spec.motion_library.iter().any(|l| l.starts_with("pop ")));
+    assert!(spec
+        .motion_library
+        .iter()
+        .any(|l| l.starts_with("pull_off(")));
+}

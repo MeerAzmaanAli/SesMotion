@@ -67,6 +67,8 @@ pub enum RuleId {
     MissingAsset,
     /// Path asset geometry or reference lint (`P20-T6`).
     PathGeometry,
+    /// Motion variety, rhythm, and choreography lint (`P21-T7`, `P21-T8`).
+    MotionRhythm,
 }
 
 /// Target platform profile controlling safe zones and readability thresholds.

@@ -37,8 +37,12 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
 
     match sub {
         "spec" => {
-            let s = Session::new(AspectRatio::R9x16, 30, "default_dark").spec();
-            to_pretty(&s)
+            let sess = Session::new(AspectRatio::R9x16, 30, "default_dark");
+            if let Some(t) = opt_flag(args, "--tier").and_then(|v| v.parse::<u8>().ok()) {
+                to_pretty(&sess.spec_tier(t))
+            } else {
+                to_pretty(&sess.spec())
+            }
         }
         "doctor" => {
             let report = Session::doctor();
@@ -258,11 +262,39 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
             let res = session.extend(action)?;
             to_pretty(&res)
         }
+        "inspect" => {
+            let path = PathBuf::from(req_arg(args, 1, "inspect <file> --kind <kind>")?);
+            let kind_str = opt_flag(args, "--kind").ok_or_else(|| {
+                StructuredError::new(
+                    "E_CLI_USAGE",
+                    "cli.inspect.kind",
+                    "missing --kind <kind>",
+                    "Pass `--kind <trace|onion|timeline|curves|energy|grid|filmstrip|compare>`.",
+                )
+            })?;
+            let kind = sesmotion_engine::InspectKind::parse(&kind_str)?;
+            let target = opt_flag(args, "--target");
+            let range = match opt_flag(args, "--range") {
+                Some(r) => Some(sesmotion_engine::parse_range(&r)?),
+                None => None,
+            };
+            let out_path = opt_flag(args, "--out").map(PathBuf::from);
+            let ref_path = opt_flag(args, "--reference").map(PathBuf::from);
+            let session = Session::load(&path)?;
+            let res = session.inspect(&sesmotion_engine::InspectRequest {
+                kind,
+                target: target.as_deref(),
+                range,
+                out_path: out_path.as_deref(),
+                reference_path: ref_path.as_deref(),
+            })?;
+            to_pretty(&res)
+        }
         other => Err(StructuredError::new(
             "E_CLI_USAGE",
             "cli",
             format!("unknown subcommand '{other}'"),
-            "Use one of: new, apply, get, validate, preview, export, extend, spec, doctor.",
+            "Use one of: new, apply, get, validate, preview, export, extend, inspect, spec, doctor.",
         )),
     }
 }

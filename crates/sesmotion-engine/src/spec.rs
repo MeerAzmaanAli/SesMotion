@@ -98,3 +98,37 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
         example: r#"[{"cmd":"add","id":"title","type":"text","props":{"text":"Hello","x":"50%","y":"40%","size":72}}]"#,
     }
 }
+
+/// Returns a tiered specification view (`tier`: 1 = curated presets/packs/inspect,
+/// 2 = commands/item props/paths/easings, 3 = expressions/scripts/tools) (`D-018`, `P19-T8`).
+#[must_use]
+pub fn spec_for_tier(tier: u8, registry: &ToolRegistry) -> serde_json::Value {
+    let full = build_spec_with_tools(registry);
+    match tier {
+        1 => serde_json::json!({
+            "tier": 1,
+            "presets": full.presets,
+            "text_reveals": full.text_reveals,
+            "themes": full.themes,
+            "components": full.components,
+            "inspect_kinds": ["trace", "onion", "timeline", "curves", "energy", "grid", "filmstrip", "compare"],
+            "packs": ["pack:paper_collage", "pack:kinetic_type", "pack:flat_explainer"],
+            "hint": "Call spec(tier=2) for properties/commands/easings or spec(tier=3) for expressions/tools."
+        }),
+        2 => serde_json::json!({
+            "tier": 2,
+            "item_types": ["text", "rect", "ellipse", "line", "image", "svg", "group", "chart", "map", "video"],
+            "commands": full.commands,
+            "easings": full.easings,
+            "theme_tokens": full.theme_tokens,
+            "example": full.example,
+        }),
+        _ => serde_json::json!({
+            "tier": 3,
+            "tools": full.tools,
+            "expressions": ["time", "frame", "value", "index", "wiggle", "loopOut", "linear", "ease", "clamp", "noise"],
+            "extend_actions": ["define", "test", "list", "remove"],
+            "full_spec": full,
+        }),
+    }
+}

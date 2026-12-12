@@ -43,10 +43,10 @@ fn call_tool(server: &mut McpServer, id: u64, name: &str, args: Value) -> Value 
 }
 
 #[test]
-fn p5_t6_tool_definitions_stay_under_1500_tokens() {
+fn p19_t8_tool_definitions_stay_under_2000_tokens_for_9_tools() {
     let defs = tool_definitions();
     let arr = defs.as_array().expect("tool definitions must be an array");
-    assert_eq!(arr.len(), 8, "expected exactly 8 MCP tools");
+    assert_eq!(arr.len(), 9, "expected exactly 9 MCP tools");
 
     let names: Vec<&str> = arr
         .iter()
@@ -54,14 +54,16 @@ fn p5_t6_tool_definitions_stay_under_1500_tokens() {
         .collect();
     assert_eq!(
         names,
-        vec!["spec", "apply", "get", "validate", "preview", "export", "history", "extend"]
+        vec![
+            "spec", "apply", "get", "validate", "preview", "export", "history", "extend", "inspect"
+        ]
     );
 
     let serialized = serde_json::to_string(&defs).expect("serialize tool definitions");
     let estimated = estimate_tokens(&serialized);
     assert!(
-        estimated < 1500,
-        "tool definitions exceeded 1,500 tokens: estimated {estimated} tokens ({} bytes)",
+        estimated < 2000,
+        "tool definitions exceeded 2,000 tokens: estimated {estimated} tokens ({} bytes)",
         serialized.len()
     );
 }
@@ -116,7 +118,7 @@ fn mcp_client_completes_three_scene_reel_and_errors_have_code_and_hint() {
             .as_array()
             .expect("tools array")
             .len(),
-        8
+        9
     );
 
     // 3. spec

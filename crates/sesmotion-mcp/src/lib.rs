@@ -17,10 +17,12 @@ pub fn tool_definitions() -> Value {
     json!([
         {
             "name": "spec",
-            "description": "Get schema, command grammar, presets, easings, theme tokens, and examples.",
+            "description": "Get tiered engine spec (tier 1 presets/packs, 2 props/cmds, 3 scripts/tools).",
             "inputSchema": {
                 "type": "object",
-                "properties": {}
+                "properties": {
+                    "tier": { "type": "integer", "enum": [1, 2, 3] }
+                }
             }
         },
         {
@@ -110,6 +112,21 @@ pub fn tool_definitions() -> Value {
                     "manifest": { "type": "object" },
                     "script": { "type": "string" },
                     "scope": { "type": "string", "enum": ["project", "personal"] }
+                }
+            }
+        },
+        {
+            "name": "inspect",
+            "description": "Inspect motion as trace, onion, timeline, curves, energy, grid, filmstrip, or compare.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["kind"],
+                "properties": {
+                    "project": { "type": "string" },
+                    "kind": { "type": "string", "enum": ["trace", "onion", "timeline", "curves", "energy", "grid", "filmstrip", "compare"] },
+                    "target": { "type": "string" },
+                    "range": { "type": "string" },
+                    "out": { "type": "string" }
                 }
             }
         }
@@ -259,8 +276,12 @@ impl McpServer {
 
         match name {
             "spec" => {
-                let spec = self.default_session.spec();
-                serde_json::to_value(&spec).map_err(|e| ser_err("SPEC_SERIALIZE", &e.to_string()))
+                if let Some(tier) = args.get("tier").and_then(Value::as_u64) {
+                    Ok(self.default_session.spec_tier(tier as u8))
+                } else {
+                    let spec = self.default_session.spec();
+                    serde_json::to_value(&spec).map_err(|e| ser_err("SPEC_SERIALIZE", &e.to_string()))
+                }
             }
             "apply" => {
                 let scene_id = args
@@ -444,11 +465,38 @@ impl McpServer {
                 let session = self.session_mut(project_key.as_deref(), create_if_missing)?;
                 session.extend(action)
             }
+            "inspect" => {
+                let kind_str = args.get("kind").and_then(Value::as_str).ok_or_else(|| {
+                    StructuredError::new(
+                        "E_MISSING_INSPECT_KIND",
+                        "arguments.kind",
+                        "inspect requires a 'kind' string",
+                        "Use trace, onion, timeline, curves, energy, grid, filmstrip, or compare.",
+                    )
+                })?;
+                let kind = sesmotion_engine::InspectKind::parse(kind_str)?;
+                let target = args.get("target").and_then(Value::as_str);
+                let range = match args.get("range").and_then(Value::as_str) {
+                    Some(r) => Some(sesmotion_engine::parse_range(r)?),
+                    None => None,
+                };
+                let out_path = args.get("out").and_then(Value::as_str).map(Path::new);
+                let reference_path = args.get("vs").and_then(Value::as_str).map(Path::new);
+                let session = self.session_mut(project_key.as_deref(), false)?;
+                let res = session.inspect(&sesmotion_engine::InspectRequest {
+                    kind,
+                    target,
+                    range,
+                    out_path,
+                    reference_path,
+                })?;
+                serde_json::to_value(&res).map_err(|e| ser_err("INSPECT_SERIALIZE", &e.to_string()))
+            }
             _ => Err(StructuredError::new(
                 "E_UNKNOWN_TOOL",
                 format!("tools.{name}"),
                 format!("unknown tool '{name}'"),
-                "Use one of: spec, apply, get, validate, preview, export, history, extend.",
+                "Use one of: spec, apply, get, validate, preview, export, history, extend, inspect.",
             )),
         }
     }

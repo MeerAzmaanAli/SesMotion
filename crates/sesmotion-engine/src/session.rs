@@ -662,6 +662,23 @@ impl Session {
         build_spec_with_tools(&self.tool_registry)
     }
 
+    /// Returns a tiered specification view (`tier` 1, 2, or 3) (`D-018`, `P19-T8`).
+    #[must_use]
+    pub fn spec_tier(&self, tier: u8) -> Value {
+        crate::spec::spec_for_tier(tier, &self.tool_registry)
+    }
+
+    /// Runs agent-vision inspection (`P19-T1`..`P19-T8`).
+    ///
+    /// # Errors
+    /// Returns [`StructuredError`] on invalid kind/range or render failure.
+    pub fn inspect(
+        &self,
+        req: &crate::inspect::InspectRequest<'_>,
+    ) -> Result<crate::inspect::InspectOutput, StructuredError> {
+        crate::inspect::inspect_project(&self.project, &self.registry, &self.theme_tokens, req)
+    }
+
     /// Renders preview frames and an optional contact sheet (`P5-T5`).
     ///
     /// # Errors

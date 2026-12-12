@@ -558,6 +558,13 @@
           "enum": [
             "map"
           ]
+        },
+        {
+          "description": "Video clip item (`P16-T1`).",
+          "type": "string",
+          "enum": [
+            "video"
+          ]
         }
       ]
     },

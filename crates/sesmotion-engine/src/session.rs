@@ -180,6 +180,7 @@ impl Session {
             audio_tracks: Vec::new(),
             markers: Vec::new(),
             tools: IndexMap::new(),
+            paths: IndexMap::new(),
         };
         let registry = ItemRegistry::v1();
         let histories = vec![TransactionHistory::new(SceneTree::new(), registry.clone())];

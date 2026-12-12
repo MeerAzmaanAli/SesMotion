@@ -96,6 +96,7 @@ fn p13_five_layer_parallax_camera_presets_dof_and_validation() {
         audio_tracks: Vec::new(),
         markers: Vec::new(),
         tools: IndexMap::new(),
+        paths: IndexMap::new(),
     };
     let mut theme = IndexMap::new();
     theme.insert(

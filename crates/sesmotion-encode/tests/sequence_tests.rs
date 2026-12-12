@@ -23,6 +23,7 @@ fn tiny_project() -> Project {
         },
         theme: "default_dark".to_owned(),
         tools: Default::default(),
+        paths: Default::default(),
         scenes: vec![Scene {
             id: "s1".to_owned(),
             duration: 0.3,

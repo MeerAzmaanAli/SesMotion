@@ -16,8 +16,9 @@ pub use props::{
     parse_anchor, Color, ItemRegistry, PropError, PropKind, PropSpec, PropValue, Unit,
 };
 pub use schema::{
-    scene_schema_v1, Anchor, Animation, AspectRatio, AudioClip, AudioTrack, AudioTrackStub, Camera,
-    CameraStub, Canvas, Item, ItemType, Keyframe, KeyframeTrack, Marker, MarkerStub,
-    MotionBlurConfig, Project, Scene, TimingOffset, Transition, TransitionKind, SCHEMA_VERSION_V1,
+    scene_schema_v1, Anchor, Animation, AspectRatio, AudioClip, AudioTrack, AudioTrackStub,
+    BezierSegment, Camera, CameraStub, Canvas, Item, ItemType, Keyframe, KeyframeTrack, Marker,
+    MarkerStub, MotionBlurConfig, NamedPathShape, PathAsset, Project, Scene, TimingOffset,
+    Transition, TransitionKind, SCHEMA_VERSION_V1,
 };
 pub use tree::{is_valid_snake_case, ItemIndex, ItemNode, SceneTree, TreeError};

@@ -77,6 +77,7 @@ fn base_project(ratio: AspectRatio, items: Vec<Item>, duration: f64) -> Project 
         },
         theme: "default_dark".to_owned(),
         tools: Default::default(),
+        paths: Default::default(),
         scenes: vec![Scene {
             id: "scene_1".to_owned(),
             duration,

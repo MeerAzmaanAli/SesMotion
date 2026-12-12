@@ -29,6 +29,13 @@
         "$ref": "#/definitions/MarkerStub"
       }
     },
+    "paths": {
+      "description": "Reusable named vector path assets (`P20-T1`).",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/PathAsset"
+      }
+    },
     "scenes": {
       "description": "Ordered list of scenes in the project.",
       "default": [],
@@ -313,6 +320,58 @@
           "default": 1.0,
           "type": "number",
           "format": "double"
+        }
+      }
+    },
+    "BezierSegment": {
+      "description": "A single cubic Bezier segment `(p0, p1, p2, p3)` in canvas pixels (`P20-T1`).",
+      "type": "object",
+      "required": [
+        "p0",
+        "p1",
+        "p2",
+        "p3"
+      ],
+      "properties": {
+        "p0": {
+          "description": "Start point `[x, y]`.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "p1": {
+          "description": "First control point `[x, y]`.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "p2": {
+          "description": "Second control point `[x, y]`.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "p3": {
+          "description": "End point `[x, y]`.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
         }
       }
     },
@@ -663,6 +722,267 @@
           "format": "double"
         }
       }
+    },
+    "NamedPathShape": {
+      "description": "Built-in procedural path shapes (`P20-T2`).",
+      "oneOf": [
+        {
+          "description": "Smooth single arc.",
+          "type": "string",
+          "enum": [
+            "arc"
+          ]
+        },
+        {
+          "description": "S-shaped cubic curve.",
+          "type": "string",
+          "enum": [
+            "s_curve"
+          ]
+        },
+        {
+          "description": "Closed or figure-loop path.",
+          "type": "string",
+          "enum": [
+            "loop"
+          ]
+        },
+        {
+          "description": "Elliptical orbit around `origin`.",
+          "type": "string",
+          "enum": [
+            "orbit"
+          ]
+        },
+        {
+          "description": "Sharp-cornered alternating zigzag.",
+          "type": "string",
+          "enum": [
+            "zigzag"
+          ]
+        },
+        {
+          "description": "Expanding/contracting Archimedean spiral.",
+          "type": "string",
+          "enum": [
+            "spiral"
+          ]
+        },
+        {
+          "description": "Sinusoidal wave.",
+          "type": "string",
+          "enum": [
+            "wave"
+          ]
+        }
+      ]
+    },
+    "PathAsset": {
+      "description": "Reusable 2D vector path asset (`P20-T1`, `P20-T2`).",
+      "oneOf": [
+        {
+          "description": "Multi-segment cubic Bezier path.",
+          "type": "object",
+          "required": [
+            "kind",
+            "segments"
+          ],
+          "properties": {
+            "closed": {
+              "description": "Whether the path is closed back to the first point.",
+              "default": false,
+              "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "bezier"
+              ]
+            },
+            "segments": {
+              "description": "Ordered cubic Bezier segments.",
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/BezierSegment"
+              }
+            }
+          }
+        },
+        {
+          "description": "Piecewise-linear polyline.",
+          "type": "object",
+          "required": [
+            "kind",
+            "points"
+          ],
+          "properties": {
+            "closed": {
+              "description": "Whether the polyline is closed back to the first point.",
+              "default": false,
+              "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "polyline"
+              ]
+            },
+            "points": {
+              "description": "Ordered `[x, y]` vertices in canvas pixels.",
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 2,
+                "minItems": 2
+              }
+            }
+          }
+        },
+        {
+          "description": "Circular or elliptical arc.",
+          "type": "object",
+          "required": [
+            "center",
+            "end_deg",
+            "kind",
+            "radius",
+            "start_deg"
+          ],
+          "properties": {
+            "center": {
+              "description": "Center `[x, y]` in canvas pixels.",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "end_deg": {
+              "description": "End angle in degrees.",
+              "type": "number",
+              "format": "double"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "arc"
+              ]
+            },
+            "radius": {
+              "description": "Horizontal (or uniform) radius in pixels.",
+              "type": "number",
+              "format": "double"
+            },
+            "radius_y": {
+              "description": "Optional vertical radius in pixels (defaults to `radius`).",
+              "type": [
+                "number",
+                "null"
+              ],
+              "format": "double"
+            },
+            "start_deg": {
+              "description": "Start angle in degrees (`0` = +X right, `90` = +Y down).",
+              "type": "number",
+              "format": "double"
+            }
+          }
+        },
+        {
+          "description": "SVG path `d` string (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z`).",
+          "type": "object",
+          "required": [
+            "d",
+            "kind"
+          ],
+          "properties": {
+            "d": {
+              "description": "SVG path data string.",
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "svg"
+              ]
+            }
+          }
+        },
+        {
+          "description": "Named procedural path shape (`P20-T2`).",
+          "type": "object",
+          "required": [
+            "kind",
+            "shape"
+          ],
+          "properties": {
+            "cycles": {
+              "description": "Number of cycles/turns/teeth for `zigzag`, `spiral`, `wave`, `loop`.",
+              "default": 3.0,
+              "type": "number",
+              "format": "double"
+            },
+            "direction": {
+              "description": "Direction (`1.0` = forward/clockwise, `-1.0` = reverse/counter-clockwise).",
+              "default": 1.0,
+              "type": "number",
+              "format": "double"
+            },
+            "height": {
+              "description": "Primary height / amplitude in pixels.",
+              "default": 200.0,
+              "type": "number",
+              "format": "double"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "shape"
+              ]
+            },
+            "origin": {
+              "description": "Origin/center `[x, y]` in canvas pixels.",
+              "default": [
+                0.0,
+                0.0
+              ],
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "rotation_deg": {
+              "description": "Optional rotation in degrees around `origin`.",
+              "default": 0.0,
+              "type": "number",
+              "format": "double"
+            },
+            "shape": {
+              "description": "Procedural shape kind.",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/NamedPathShape"
+                }
+              ]
+            },
+            "width": {
+              "description": "Primary width / span in pixels.",
+              "default": 200.0,
+              "type": "number",
+              "format": "double"
+            }
+          }
+        }
+      ]
     },
     "Scene": {
       "description": "A single scene within a project.",

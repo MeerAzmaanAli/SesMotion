@@ -46,6 +46,7 @@ fn unit_px_positions_stay_centered_at_downscaled_preview_resolution() {
         audio_tracks: Vec::new(),
         markers: Vec::new(),
         tools: IndexMap::new(),
+        paths: IndexMap::new(),
     };
 
     let mut theme = IndexMap::new();

@@ -23,7 +23,7 @@ pub use keyframes::{
     evaluate_keyframe_track, interpolate_color, interpolate_number, interpolate_prop_value,
     interpolate_unit, AnimError,
 };
-pub use paths::{apply_loop, LoopMode, MotionPath};
+pub use paths::{apply_loop, CompiledPath, LoopMode, MotionPath};
 pub use presets::{apply_preset, KINETIC_PRESET_NAMES, PRESET_NAMES};
 pub use rigging::{
     boil_offset, build_cutout_character_items, mouth_shape_for_word, quantize_frame_hold,

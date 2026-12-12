@@ -72,6 +72,7 @@ fn p14_motion_blur_streak_and_animation_principles() {
         audio_tracks: Vec::new(),
         markers: Vec::new(),
         tools: IndexMap::new(),
+        paths: IndexMap::new(),
     };
 
     let registry = ItemRegistry::v1();

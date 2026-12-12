@@ -38,6 +38,9 @@ pub struct Project {
     /// Recorded custom tool versions (`tool_name` -> `version`) used in this project.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub tools: IndexMap<String, String>,
+    /// Reusable named vector path assets (`P20-T1`).
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub paths: IndexMap<String, PathAsset>,
 }
 
 /// Supported v1 canvas aspect ratios.
@@ -364,6 +367,115 @@ pub struct CameraStub {
 
 /// Alias for [`CameraStub`].
 pub type Camera = CameraStub;
+
+fn default_origin() -> [f64; 2] {
+    [0.0, 0.0]
+}
+
+fn default_shape_size() -> f64 {
+    200.0
+}
+
+fn default_cycles() -> f64 {
+    3.0
+}
+
+/// A single cubic Bezier segment `(p0, p1, p2, p3)` in canvas pixels (`P20-T1`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct BezierSegment {
+    /// Start point `[x, y]`.
+    pub p0: [f64; 2],
+    /// First control point `[x, y]`.
+    pub p1: [f64; 2],
+    /// Second control point `[x, y]`.
+    pub p2: [f64; 2],
+    /// End point `[x, y]`.
+    pub p3: [f64; 2],
+}
+
+/// Built-in procedural path shapes (`P20-T2`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NamedPathShape {
+    /// Smooth single arc.
+    Arc,
+    /// S-shaped cubic curve.
+    SCurve,
+    /// Closed or figure-loop path.
+    Loop,
+    /// Elliptical orbit around `origin`.
+    Orbit,
+    /// Sharp-cornered alternating zigzag.
+    Zigzag,
+    /// Expanding/contracting Archimedean spiral.
+    Spiral,
+    /// Sinusoidal wave.
+    Wave,
+}
+
+/// Reusable 2D vector path asset (`P20-T1`, `P20-T2`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PathAsset {
+    /// Multi-segment cubic Bezier path.
+    Bezier {
+        /// Ordered cubic Bezier segments.
+        segments: Vec<BezierSegment>,
+        /// Whether the path is closed back to the first point.
+        #[serde(default)]
+        closed: bool,
+    },
+    /// Piecewise-linear polyline.
+    Polyline {
+        /// Ordered `[x, y]` vertices in canvas pixels.
+        points: Vec<[f64; 2]>,
+        /// Whether the polyline is closed back to the first point.
+        #[serde(default)]
+        closed: bool,
+    },
+    /// Circular or elliptical arc.
+    Arc {
+        /// Center `[x, y]` in canvas pixels.
+        center: [f64; 2],
+        /// Horizontal (or uniform) radius in pixels.
+        radius: f64,
+        /// Optional vertical radius in pixels (defaults to `radius`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        radius_y: Option<f64>,
+        /// Start angle in degrees (`0` = +X right, `90` = +Y down).
+        start_deg: f64,
+        /// End angle in degrees.
+        end_deg: f64,
+    },
+    /// SVG path `d` string (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z`).
+    Svg {
+        /// SVG path data string.
+        d: String,
+    },
+    /// Named procedural path shape (`P20-T2`).
+    Shape {
+        /// Procedural shape kind.
+        shape: NamedPathShape,
+        /// Origin/center `[x, y]` in canvas pixels.
+        #[serde(default = "default_origin")]
+        origin: [f64; 2],
+        /// Primary width / span in pixels.
+        #[serde(default = "default_shape_size")]
+        width: f64,
+        /// Primary height / amplitude in pixels.
+        #[serde(default = "default_shape_size")]
+        height: f64,
+        /// Direction (`1.0` = forward/clockwise, `-1.0` = reverse/counter-clockwise).
+        #[serde(default = "default_one")]
+        direction: f64,
+        /// Number of cycles/turns/teeth for `zigzag`, `spiral`, `wave`, `loop`.
+        #[serde(default = "default_cycles")]
+        cycles: f64,
+        /// Optional rotation in degrees around `origin`.
+        #[serde(default)]
+        rotation_deg: f64,
+    },
+}
 
 /// Generate the JSON Schema for Scene schema v1 (`Project`).
 #[must_use]

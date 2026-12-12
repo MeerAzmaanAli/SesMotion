@@ -19,6 +19,7 @@ fn two_scene_project(kind: TransitionKind) -> Project {
         },
         theme: "default_dark".to_owned(),
         tools: Default::default(),
+        paths: Default::default(),
         scenes: vec![
             Scene {
                 id: "s1".to_owned(),

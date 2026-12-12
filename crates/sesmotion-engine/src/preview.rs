@@ -54,15 +54,17 @@ pub fn render_preview(
                 "Provide non-negative finite frame times in seconds.",
             )
         })?;
-        let fb = render_project_frame(project, registry, &SoftwareRenderer, theme, frame, scale)
-            .map_err(|e| {
-                StructuredError::new(
-                    "E_PREVIEW_FAILED",
-                    "preview",
-                    e.to_string(),
-                    "Check project scenes and item properties.",
-                )
-            })?;
+        let mut fb =
+            render_project_frame(project, registry, &SoftwareRenderer, theme, frame, scale)
+                .map_err(|e| {
+                    StructuredError::new(
+                        "E_PREVIEW_FAILED",
+                        "preview",
+                        e.to_string(),
+                        "Check project scenes and item properties.",
+                    )
+                })?;
+        crate::inspect::draw_paths_overlay(&mut fb, project, scale);
         let desc = describe_project_at(project, t);
         summaries.push(PreviewFrameSummary {
             time_s: t,

@@ -706,6 +706,7 @@ fn render_onion_png(
             draw_dot_rgba(&mut canvas, p.x * scale, p.y * scale, 3, dot_col);
         }
     }
+    draw_paths_overlay(&mut canvas, project, scale);
     export_png_file(&canvas, out_path).map_err(|e| {
         StructuredError::new(
             "E_INSPECT_FAILED",
@@ -1147,4 +1148,45 @@ pub fn inspect_project(
         events,
         data,
     })
+}
+
+/// Draws all [`Project::paths`] curves and evenly spaced time dots onto `fb` (`P20-T7`).
+pub(crate) fn draw_paths_overlay(fb: &mut FrameBuffer, project: &Project, scale: f64) {
+    if project.paths.is_empty() {
+        return;
+    }
+    let path_col = Rgba8 {
+        r: 80,
+        g: 200,
+        b: 220,
+        a: 255,
+    };
+    let time_dot_col = Rgba8 {
+        r: 245,
+        g: 196,
+        b: 60,
+        a: 255,
+    };
+    for asset in project.paths.values() {
+        let Ok(compiled) = sesmotion_anim::CompiledPath::compile(asset) else {
+            continue;
+        };
+        let curve_pts = compiled.sample_evenly(32);
+        for w in curve_pts.windows(2) {
+            draw_line_rgba(
+                fb,
+                w[0].0 * scale,
+                w[0].1 * scale,
+                w[1].0 * scale,
+                w[1].1 * scale,
+                path_col,
+                1,
+            );
+        }
+        let time_dots = compiled.sample_evenly(6);
+        for (i, pt) in time_dots.iter().enumerate() {
+            let radius = if i == 0 { 4 } else { 3 };
+            draw_dot_rgba(fb, pt.0 * scale, pt.1 * scale, radius, time_dot_col);
+        }
+    }
 }

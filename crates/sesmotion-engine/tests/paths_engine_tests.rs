@@ -273,3 +273,63 @@ fn p20_t4_path_reuse_draw_on_trim_text_camera_and_mask() {
         std::fs::read(&p_late).expect("read late")
     );
 }
+
+#[test]
+fn p20_t7_path_overlay_renders_in_preview_and_onion() {
+    let mut s_plain = Session::new(AspectRatio::R1x1, 30, "default_dark");
+    let cmds_item: Vec<Command> = serde_json::from_value(json!([
+        {
+            "cmd": "add",
+            "id": "box1",
+            "type": "rect",
+            "props": { "x": "20%", "y": "20%", "width": "10%", "height": "10%", "fill": "#334455" }
+        }
+    ]))
+    .expect("parse item");
+    s_plain.apply(None, &cmds_item).expect("apply item");
+
+    let mut s_path = Session::from_project(s_plain.project().clone()).expect("clone");
+    let cmds_path: Vec<Command> = serde_json::from_value(json!([
+        {
+            "cmd": "path_set",
+            "name": "overlay_curve",
+            "path": {
+                "kind": "shape",
+                "shape": "s_curve",
+                "origin": [540.0, 540.0],
+                "width": 600.0,
+                "height": 300.0
+            }
+        }
+    ]))
+    .expect("parse path");
+    s_path.apply(None, &cmds_path).expect("apply path");
+
+    let tmp = std::env::temp_dir().join("sesmotion_p20_t7");
+    std::fs::create_dir_all(&tmp).expect("mkdir");
+    let prev_plain = tmp.join("prev_plain.png");
+    let prev_path = tmp.join("prev_path.png");
+    s_plain
+        .preview(&[0.5], Some(&prev_plain), None)
+        .expect("preview plain");
+    s_path
+        .preview(&[0.5], Some(&prev_path), None)
+        .expect("preview path");
+    assert_ne!(
+        std::fs::read(&prev_plain).expect("read prev_plain"),
+        std::fs::read(&prev_path).expect("read prev_path")
+    );
+
+    let onion_out = tmp.join("onion_path.png");
+    let onion = s_path
+        .inspect(&InspectRequest {
+            kind: InspectKind::Onion,
+            target: None,
+            range: Some((0.0, 1.0)),
+            out_path: Some(&onion_out),
+            reference_path: None,
+        })
+        .expect("inspect onion");
+    assert!(onion.image_path.is_some());
+    assert!(onion_out.exists());
+}

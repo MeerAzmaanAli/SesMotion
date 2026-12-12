@@ -18,7 +18,9 @@ pub use captions::{
     WordTimestamp,
 };
 pub use easing::{Easing, EasingError, SpringParams};
-pub use eval::{evaluate, evaluate_with_markers, prop_value_to_json, EvaluatedScene};
+pub use eval::{
+    evaluate, evaluate_with_markers, evaluate_with_paths, prop_value_to_json, EvaluatedScene,
+};
 pub use keyframes::{
     evaluate_keyframe_track, interpolate_color, interpolate_number, interpolate_prop_value,
     interpolate_unit, AnimError,

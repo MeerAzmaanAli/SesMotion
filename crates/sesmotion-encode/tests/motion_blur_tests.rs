@@ -41,6 +41,7 @@ fn p14_motion_blur_streak_and_animation_principles() {
         dur: Some(0.5),
         ease: None,
         stagger: None,
+        follow_path: None,
     }];
 
     let mut project = Project {

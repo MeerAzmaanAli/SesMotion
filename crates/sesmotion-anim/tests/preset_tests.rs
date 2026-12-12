@@ -38,6 +38,7 @@ fn all_ten_presets_evaluate_at_start_middle_and_end() -> Result<(), AnimError> {
                     dur: Some(1.0),
                     ease: Some("linear".to_owned()),
                     stagger: None,
+                    follow_path: None,
                 }],
                 children: Vec::new(),
             }],

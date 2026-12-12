@@ -163,6 +163,17 @@
             "null"
           ]
         },
+        "follow_path": {
+          "description": "Optional path-following specification (`P20-T3`).",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FollowPathSpec"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "preset": {
           "description": "Preset name (e.g., `\"fade_in\"`, `\"slide_up\"`).",
           "type": [
@@ -489,6 +500,55 @@
           "type": "integer",
           "format": "uint32",
           "minimum": 0.0
+        }
+      }
+    },
+    "FollowPathSpec": {
+      "description": "Path-following specification on an [`Animation`] (`P20-T3`).",
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "cycles": {
+          "description": "Number of cycles over `dur` (default `1.0`).",
+          "default": 1.0,
+          "type": "number",
+          "format": "double"
+        },
+        "loop": {
+          "description": "Loop behavior (`once`, `loop`, `ping_pong`).",
+          "default": "once",
+          "allOf": [
+            {
+              "$ref": "#/definitions/PathLoop"
+            }
+          ]
+        },
+        "offset": {
+          "description": "Normalized arc-length offset in `0.0..=1.0`.",
+          "default": 0.0,
+          "type": "number",
+          "format": "double"
+        },
+        "orient": {
+          "description": "Orientation mode (`none` or `tangent`).",
+          "default": "none",
+          "allOf": [
+            {
+              "$ref": "#/definitions/PathOrient"
+            }
+          ]
+        },
+        "orient_offset_deg": {
+          "description": "Optional tangent angle offset in degrees (added when `orient == tangent`).",
+          "default": 0.0,
+          "type": "number",
+          "format": "double"
+        },
+        "path": {
+          "description": "Name of the path in `Project.paths`.",
+          "type": "string"
         }
       }
     },
@@ -981,6 +1041,51 @@
               "format": "double"
             }
           }
+        }
+      ]
+    },
+    "PathLoop": {
+      "description": "Loop mode for `follow_path` (`P20-T3`).",
+      "oneOf": [
+        {
+          "description": "Play once (`0.0..=1.0`).",
+          "type": "string",
+          "enum": [
+            "once"
+          ]
+        },
+        {
+          "description": "Wrap around (`0..1`, `0..1`, ...).",
+          "type": "string",
+          "enum": [
+            "loop"
+          ]
+        },
+        {
+          "description": "Alternate forward and backward.",
+          "type": "string",
+          "enum": [
+            "ping_pong"
+          ]
+        }
+      ]
+    },
+    "PathOrient": {
+      "description": "Orientation mode when following a path (`P20-T3`).",
+      "oneOf": [
+        {
+          "description": "Keep item's own rotation unchanged.",
+          "type": "string",
+          "enum": [
+            "none"
+          ]
+        },
+        {
+          "description": "Rotate item to align with the path tangent (`angle_deg + orient_offset_deg`).",
+          "type": "string",
+          "enum": [
+            "tangent"
+          ]
         }
       ]
     },

@@ -247,6 +247,55 @@ pub struct Animation {
     /// Stagger offset in seconds across siblings/children.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stagger: Option<f64>,
+    /// Optional path-following specification (`P20-T3`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub follow_path: Option<FollowPathSpec>,
+}
+
+/// Orientation mode when following a path (`P20-T3`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PathOrient {
+    /// Keep item's own rotation unchanged.
+    #[default]
+    None,
+    /// Rotate item to align with the path tangent (`angle_deg + orient_offset_deg`).
+    Tangent,
+}
+
+/// Loop mode for `follow_path` (`P20-T3`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PathLoop {
+    /// Play once (`0.0..=1.0`).
+    #[default]
+    Once,
+    /// Wrap around (`0..1`, `0..1`, ...).
+    Loop,
+    /// Alternate forward and backward.
+    PingPong,
+}
+
+/// Path-following specification on an [`Animation`] (`P20-T3`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct FollowPathSpec {
+    /// Name of the path in `Project.paths`.
+    pub path: String,
+    /// Orientation mode (`none` or `tangent`).
+    #[serde(default)]
+    pub orient: PathOrient,
+    /// Optional tangent angle offset in degrees (added when `orient == tangent`).
+    #[serde(default)]
+    pub orient_offset_deg: f64,
+    /// Normalized arc-length offset in `0.0..=1.0`.
+    #[serde(default)]
+    pub offset: f64,
+    /// Loop behavior (`once`, `loop`, `ping_pong`).
+    #[serde(default, rename = "loop")]
+    pub loop_mode: PathLoop,
+    /// Number of cycles over `dur` (default `1.0`).
+    #[serde(default = "default_one")]
+    pub cycles: f64,
 }
 
 /// Explicit keyframe track targeting a single property.

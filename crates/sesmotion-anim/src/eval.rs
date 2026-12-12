@@ -3,12 +3,13 @@
 use crate::camera::{evaluate_camera, ResolvedCamera};
 use crate::easing::Easing;
 use crate::keyframes::{evaluate_keyframe_track, AnimError};
+use crate::paths::{apply_loop, CompiledPath, LoopMode};
 use crate::time::{seconds_to_frames, FrameRange, TimeError};
 use indexmap::IndexMap;
 use serde_json::{json, Value};
 use sesmotion_core::{
-    Anchor, Animation, Color, Item, ItemRegistry, MarkerStub, PropError, PropValue, Scene,
-    SceneTree, TimingOffset, Unit,
+    Anchor, Animation, Color, Item, ItemRegistry, MarkerStub, PathAsset, PathLoop, PathOrient,
+    PropError, PropValue, Scene, SceneTree, TimingOffset, Unit,
 };
 
 /// Result of evaluating a [`Scene`] at a specific `(frame, subframe)`.
@@ -57,6 +58,35 @@ pub fn evaluate_with_markers(
     markers: &[MarkerStub],
     scene_offset_s: f64,
 ) -> Result<EvaluatedScene, AnimError> {
+    let empty_paths = IndexMap::new();
+    evaluate_with_paths(
+        scene,
+        fps,
+        registry,
+        frame,
+        subframe,
+        markers,
+        scene_offset_s,
+        &empty_paths,
+    )
+}
+
+/// Purely evaluates `scene` at `(frame, subframe)` with timeline `markers`, `scene_offset_s`, and `paths`.
+///
+/// # Errors
+/// Returns [`AnimError`] on invalid `fps`/`subframe`, out-of-scene animation timing,
+/// invalid properties, or unknown presets/easings/paths.
+#[allow(clippy::too_many_arguments)]
+pub fn evaluate_with_paths(
+    scene: &Scene,
+    fps: u32,
+    registry: &ItemRegistry,
+    frame: u64,
+    subframe: f64,
+    markers: &[MarkerStub],
+    scene_offset_s: f64,
+    paths: &IndexMap<String, PathAsset>,
+) -> Result<EvaluatedScene, AnimError> {
     if fps == 0 {
         return Err(AnimError::Time(TimeError::InvalidFps(fps)));
     }
@@ -65,6 +95,7 @@ pub fn evaluate_with_markers(
     }
 
     let mut props_by_id = IndexMap::new();
+    let mut compiled_paths: IndexMap<String, CompiledPath> = IndexMap::new();
     let evaluated_items = evaluate_items_slice(
         &scene.items,
         scene.duration,
@@ -75,6 +106,8 @@ pub fn evaluate_with_markers(
         0.0,
         markers,
         scene_offset_s,
+        paths,
+        &mut compiled_paths,
         &mut props_by_id,
     )?;
 
@@ -110,6 +143,8 @@ fn evaluate_items_slice(
     stagger_step_s: f64,
     markers: &[MarkerStub],
     scene_offset_s: f64,
+    paths: &IndexMap<String, PathAsset>,
+    compiled_paths: &mut IndexMap<String, CompiledPath>,
     props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
 ) -> Result<Vec<Item>, AnimError> {
     let mut evaluated_items = Vec::with_capacity(items.len());
@@ -130,6 +165,8 @@ fn evaluate_items_slice(
             prev_end_s,
             markers,
             scene_offset_s,
+            paths,
+            compiled_paths,
             props_by_id,
         )?;
         prev_start_s = next_start;
@@ -153,6 +190,8 @@ fn evaluate_item_recursive(
     initial_prev_end_s: f64,
     markers: &[MarkerStub],
     scene_offset_s: f64,
+    paths: &IndexMap<String, PathAsset>,
+    compiled_paths: &mut IndexMap<String, CompiledPath>,
     props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
 ) -> Result<(Item, f64, f64), AnimError> {
     let mut resolved = registry.resolve_props(item.item_type, &item.props)?;
@@ -208,6 +247,51 @@ fn evaluate_item_recursive(
             };
             let eased_t = ease.sample(raw_t);
             crate::presets::apply_preset(preset_name, eased_t, &mut resolved, &mut raw_props)?;
+        } else if let Some(fp) = &anim.follow_path {
+            if !compiled_paths.contains_key(&fp.path) {
+                let asset =
+                    paths
+                        .get(&fp.path)
+                        .ok_or_else(|| AnimError::IncompatibleInterpolation {
+                            prop: "follow_path".to_owned(),
+                            detail: format!("E_PATH_NOT_FOUND: unknown path '{}'", fp.path),
+                        })?;
+                let compiled = CompiledPath::compile(asset).map_err(|detail| {
+                    AnimError::IncompatibleInterpolation {
+                        prop: "follow_path".to_owned(),
+                        detail,
+                    }
+                })?;
+                compiled_paths.insert(fp.path.clone(), compiled);
+            }
+            if let Some(compiled) = compiled_paths.get(&fp.path) {
+                let range = FrameRange::from_seconds(start_s, dur_s, fps)?;
+                let raw_t = range.progress(frame, subframe)?;
+                let ease = match &anim.ease {
+                    Some(name) => Easing::parse(name)?,
+                    None => Easing::Linear,
+                };
+                let eased_t = ease.sample(raw_t);
+                let mode = match fp.loop_mode {
+                    PathLoop::Once => LoopMode::Once,
+                    PathLoop::Loop => LoopMode::Loop,
+                    PathLoop::PingPong => LoopMode::PingPong,
+                };
+                let u = apply_loop(fp.offset + eased_t * fp.cycles, mode);
+                let ((px, py), (tx, ty)) = compiled.sample_with_tangent(u);
+                let x_val = PropValue::Unit(Unit::Px(px));
+                let y_val = PropValue::Unit(Unit::Px(py));
+                raw_props.insert("x".to_owned(), prop_value_to_json(&x_val));
+                raw_props.insert("y".to_owned(), prop_value_to_json(&y_val));
+                resolved.insert("x".to_owned(), x_val);
+                resolved.insert("y".to_owned(), y_val);
+                if fp.orient == PathOrient::Tangent {
+                    let angle_deg = ty.atan2(tx).to_degrees() + fp.orient_offset_deg;
+                    let rot_val = PropValue::Number(angle_deg);
+                    raw_props.insert("rotation".to_owned(), prop_value_to_json(&rot_val));
+                    resolved.insert("rotation".to_owned(), rot_val);
+                }
+            }
         }
     }
 
@@ -223,6 +307,8 @@ fn evaluate_item_recursive(
         child_stagger_s,
         markers,
         scene_offset_s,
+        paths,
+        compiled_paths,
         props_by_id,
     )?;
 

@@ -215,6 +215,7 @@ pub fn build_cutout_character_items(id_prefix: &str, words: &[WordTimestamp]) ->
                 dur: Some((w.end - w.start).max(0.05)),
                 ease: None,
                 stagger: None,
+                follow_path: None,
             }],
             children: Vec::new(),
         });

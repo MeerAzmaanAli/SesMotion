@@ -1,7 +1,7 @@
 //! Multi-scene timeline resolution and transitions (`cut`, `fade`, `slide`).
 
 use crate::easing::Easing;
-use crate::eval::{evaluate_with_markers, EvaluatedScene};
+use crate::eval::{evaluate_with_paths, EvaluatedScene};
 use crate::keyframes::AnimError;
 use crate::time::{seconds_to_frames, TimeError};
 use sesmotion_core::{ItemRegistry, Project, TransitionKind};
@@ -78,7 +78,7 @@ pub fn evaluate_project(
                         let raw_p = (((local_frame - trans_start) as f64) + subframe)
                             / (trans_frames as f64);
                         let progress = Easing::OutCubic.sample(raw_p.clamp(0.0, 1.0));
-                        let from = evaluate_with_markers(
+                        let from = evaluate_with_paths(
                             scene,
                             fps,
                             registry,
@@ -86,10 +86,11 @@ pub fn evaluate_project(
                             subframe,
                             &project.markers,
                             time_offset_s,
+                            &project.paths,
                         )?;
                         let to_local = local_frame - trans_start;
                         let next_offset = time_offset_s + scene.duration;
-                        let to = evaluate_with_markers(
+                        let to = evaluate_with_paths(
                             &project.scenes[idx + 1],
                             fps,
                             registry,
@@ -97,6 +98,7 @@ pub fn evaluate_project(
                             subframe,
                             &project.markers,
                             next_offset,
+                            &project.paths,
                         )?;
                         return Ok(TimelineSample::Transition {
                             kind: trans.kind,
@@ -108,7 +110,7 @@ pub fn evaluate_project(
                 }
             }
 
-            let eval = evaluate_with_markers(
+            let eval = evaluate_with_paths(
                 scene,
                 fps,
                 registry,
@@ -116,6 +118,7 @@ pub fn evaluate_project(
                 subframe,
                 &project.markers,
                 time_offset_s,
+                &project.paths,
             )?;
             return Ok(TimelineSample::Single(Box::new(eval)));
         }

@@ -442,6 +442,17 @@ impl Session {
                     ));
                     self.active_scene = self.project.scenes.len() - 1;
                 }
+                Command::PathSet { name, path } => {
+                    if !is_valid_snake_case(name) {
+                        return Err(StructuredError::new(
+                            "E_INVALID_ID",
+                            format!("paths.{name}"),
+                            format!("invalid path name '{name}': must be snake_case"),
+                            "Use lowercase letters, digits, and underscores.",
+                        ));
+                    }
+                    self.project.paths.insert(name.clone(), path.clone());
+                }
                 Command::ThemeSet { theme } => {
                     self.project.theme = theme.clone();
                     self.theme_tokens = default_theme_tokens(theme);
@@ -522,6 +533,10 @@ impl Session {
                     | Command::Group { id, .. }
                     | Command::Animate { id, .. },
                 ) => id.as_str(),
+                Some(Command::FollowPath { id: Some(id), .. }) => id.as_str(),
+                Some(Command::FollowPath { items, .. }) => {
+                    items.first().map_or("follow_path", String::as_str)
+                }
                 _ => "unknown",
             };
             e.to_structured(item_id)

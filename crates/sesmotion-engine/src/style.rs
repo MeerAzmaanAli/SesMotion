@@ -317,6 +317,7 @@ pub fn build_component_commands(
             dur: Some(0.45),
             ease: Some("out_cubic".to_owned()),
             stagger: None,
+            follow_path: None,
         }],
     });
 

@@ -4,8 +4,9 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sesmotion_core::{
-    is_valid_snake_case, Anchor, Animation, Item, ItemRegistry, ItemType, PropError, SceneTree,
-    StructuredError, Transition, TreeError,
+    is_valid_snake_case, Anchor, Animation, FollowPathSpec, Item, ItemRegistry, ItemType,
+    PathAsset, PathLoop, PathOrient, PropError, SceneTree, StructuredError, TimingOffset,
+    Transition, TreeError,
 };
 use std::fmt;
 
@@ -81,6 +82,51 @@ pub enum Command {
         id: String,
         /// Animation preset or keyframe track.
         anim: Animation,
+    },
+    /// Defines or updates a named path asset in `Project.paths` (`P20-T1`).
+    PathSet {
+        /// `snake_case` path identifier.
+        name: String,
+        /// Path asset definition.
+        path: PathAsset,
+    },
+    /// Attaches one or more items to follow a named path (`P20-T3`).
+    FollowPath {
+        /// Target item ID (or group ID).
+        #[serde(default)]
+        id: Option<String>,
+        /// Optional list of item IDs to stagger along the same path.
+        #[serde(default)]
+        items: Vec<String>,
+        /// Path name in `Project.paths`.
+        path: String,
+        /// Start time in seconds or relative keyword.
+        #[serde(default)]
+        at: Option<TimingOffset>,
+        /// Duration in seconds (default `1.0`).
+        #[serde(default)]
+        dur: Option<f64>,
+        /// Progress easing curve (default `"linear"`).
+        #[serde(default)]
+        ease: Option<String>,
+        /// Orientation mode (`"none"` or `"tangent"`).
+        #[serde(default)]
+        orient: PathOrient,
+        /// Optional tangent angle offset in degrees.
+        #[serde(default)]
+        orient_offset_deg: f64,
+        /// Initial normalized arc-length offset (`0.0..=1.0`).
+        #[serde(default)]
+        offset: f64,
+        /// Loop behavior (`"once"`, `"loop"`, `"ping_pong"`).
+        #[serde(default, rename = "loop")]
+        loop_mode: PathLoop,
+        /// Number of cycles over `dur` (default `1.0`).
+        #[serde(default)]
+        cycles: Option<f64>,
+        /// Stagger offset in seconds between `items` (or group children).
+        #[serde(default)]
+        stagger: Option<f64>,
     },
     /// Adds a new scene to the project.
     SceneAdd {
@@ -308,6 +354,67 @@ pub fn apply_command(
             }
             Ok(())
         }
-        Command::SceneAdd { .. } | Command::ThemeSet { .. } | Command::Tool { .. } => Ok(()),
+        Command::FollowPath {
+            id,
+            items,
+            path,
+            at,
+            dur,
+            ease,
+            orient,
+            orient_offset_deg,
+            offset,
+            loop_mode,
+            cycles,
+            stagger,
+        } => {
+            let mut targets: Vec<String> = Vec::new();
+            if let Some(single) = id {
+                targets.push(single.clone());
+            }
+            targets.extend(items.iter().cloned());
+            if targets.is_empty() {
+                return Err(CommandError::EmptyGroup("follow_path".to_owned()));
+            }
+            let base_at_s = match at {
+                Some(TimingOffset::Seconds(s)) => Some(*s),
+                None => Some(0.0),
+                Some(TimingOffset::Relative(_)) => None,
+            };
+            let step_stagger = stagger.unwrap_or(0.0);
+            for (i, target_id) in targets.iter().enumerate() {
+                let idx = tree
+                    .get(target_id)
+                    .ok_or_else(|| TreeError::UnknownItem(target_id.clone()))?;
+                let computed_at = match base_at_s {
+                    Some(s) => Some(TimingOffset::Seconds(s + (i as f64) * step_stagger)),
+                    None => at.clone(),
+                };
+                let anim = Animation {
+                    preset: None,
+                    track: None,
+                    at: computed_at,
+                    dur: Some(dur.unwrap_or(1.0)),
+                    ease: ease.clone(),
+                    stagger: *stagger,
+                    follow_path: Some(FollowPathSpec {
+                        path: path.clone(),
+                        orient: *orient,
+                        orient_offset_deg: *orient_offset_deg,
+                        offset: *offset,
+                        loop_mode: *loop_mode,
+                        cycles: cycles.unwrap_or(1.0),
+                    }),
+                };
+                if let Some(node) = tree.node_mut(idx) {
+                    node.anims.push(anim);
+                }
+            }
+            Ok(())
+        }
+        Command::PathSet { .. }
+        | Command::SceneAdd { .. }
+        | Command::ThemeSet { .. }
+        | Command::Tool { .. } => Ok(()),
     }
 }

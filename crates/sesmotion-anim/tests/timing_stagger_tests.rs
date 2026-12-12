@@ -25,6 +25,7 @@ fn relative_timing_chains_across_siblings() -> Result<(), AnimError> {
                     dur: Some(1.0),
                     ease: Some("linear".to_owned()),
                     stagger: None,
+                    follow_path: None,
                 }],
                 children: Vec::new(),
             },
@@ -41,6 +42,7 @@ fn relative_timing_chains_across_siblings() -> Result<(), AnimError> {
                     dur: Some(1.0),
                     ease: Some("linear".to_owned()),
                     stagger: None,
+                    follow_path: None,
                 }],
                 children: Vec::new(),
             },
@@ -57,6 +59,7 @@ fn relative_timing_chains_across_siblings() -> Result<(), AnimError> {
                     dur: Some(1.0),
                     ease: Some("linear".to_owned()),
                     stagger: None,
+                    follow_path: None,
                 }],
                 children: Vec::new(),
             },
@@ -92,6 +95,7 @@ fn group_stagger_offsets_children() -> Result<(), AnimError> {
         dur: Some(1.0),
         ease: Some("linear".to_owned()),
         stagger: None,
+        follow_path: None,
     };
     let scene = Scene {
         id: "staggered".to_owned(),
@@ -111,6 +115,7 @@ fn group_stagger_offsets_children() -> Result<(), AnimError> {
                 dur: Some(0.5),
                 ease: Some("linear".to_owned()),
                 stagger: Some(0.5),
+                follow_path: None,
             }],
             children: vec![
                 Item {

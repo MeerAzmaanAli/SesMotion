@@ -1,10 +1,13 @@
 //! Tests for P23-T1..T3 color pipeline, antialiasing, text shaping, and falloff.
 
 use sesmotion_render::{
-    aa_coverage_smoothstep, calibration_suite_12, compare_frame_buffers, gaussian_falloff,
-    linear_to_srgb, shape_text_positions, srgb_to_linear, BenchmarkReelProtocol, BlindPair,
-    BlindWinner, EffectsStack, LayerStyleBevel, LayerStyleGlow, LayerStyleShadow, LayerStyleStroke,
-    LayerStyles, LinearFrameBuffer, MotionBlurDefaults, StackEffect, StackEffectKind,
+    aa_coverage_smoothstep, apply_chromatic_aberration, apply_film_grain, blend_channel,
+    calibration_suite_12, compare_frame_buffers, evaluate_text_animator, gaussian_falloff,
+    linear_to_srgb, matte_coverage, morph_points, repeat_points, shape_text_positions,
+    srgb_to_linear, trim_polyline, vector_bool_sdf, BenchmarkReelProtocol, BlindPair, BlindWinner,
+    EffectsStack, ExtendedBlendMode, GeneralMatteMode, LayerStyleBevel, LayerStyleGlow,
+    LayerStyleShadow, LayerStyleStroke, LayerStyles, LinearFrameBuffer, MotionBlurDefaults,
+    RangeSelector, StackEffect, StackEffectKind, VectorBoolOp,
 };
 
 #[test]
@@ -173,4 +176,58 @@ fn p25_t2_layer_styles_construct_cleanly() {
     assert!(styles.inner_shadow.is_some());
     assert!(styles.glow.is_some());
     assert!(styles.bevel.is_some());
+}
+
+#[test]
+fn p25_t3_blend_modes_and_general_mattes() {
+    assert!((blend_channel(0.5, 0.5, ExtendedBlendMode::Multiply) - 0.25).abs() < 1e-6);
+    assert!((blend_channel(0.5, 0.5, ExtendedBlendMode::Screen) - 0.75).abs() < 1e-6);
+    assert!((matte_coverage([255, 255, 255, 255], GeneralMatteMode::Luma) - 1.0).abs() < 1e-4);
+    assert!(
+        (matte_coverage([255, 255, 255, 255], GeneralMatteMode::LumaInverted) - 0.0).abs() < 1e-4
+    );
+}
+
+#[test]
+fn p25_t4_vector_engine_bool_trim_repeat_morph() {
+    assert!((vector_bool_sdf(-2.0, 1.0, VectorBoolOp::Union) - (-2.0)).abs() < 1e-6);
+    assert!((vector_bool_sdf(-2.0, 1.0, VectorBoolOp::Intersect) - 1.0).abs() < 1e-6);
+    assert!((vector_bool_sdf(-2.0, -1.0, VectorBoolOp::Subtract) - 1.0).abs() < 1e-6);
+
+    let pts = vec![[0.0, 0.0], [50.0, 0.0], [100.0, 0.0]];
+    assert_eq!(trim_polyline(&pts, 0.0, 0.5).len(), 2);
+    assert_eq!(repeat_points(&pts, 3, [0.0, 10.0]).len(), 3);
+    let morphed = morph_points(&[[0.0, 0.0]], &[[100.0, 50.0]], 0.5);
+    assert_eq!(morphed, vec![[50.0, 25.0]]);
+}
+
+#[test]
+fn p25_t5_text_animator_range_selector() {
+    let states = evaluate_text_animator(
+        5,
+        RangeSelector {
+            start: 0.0,
+            end: 0.5,
+            offset: 0.0,
+        },
+        20.0,
+    );
+    assert_eq!(states.len(), 5);
+    assert!((states[0].opacity - 1.0).abs() < 1e-6);
+    assert!((states[4].opacity - 0.0).abs() < 1e-6);
+    assert!((states[4].y_offset - 20.0).abs() < 1e-6);
+}
+
+#[test]
+fn p25_t6_grain_and_chromatic_aberration() {
+    let mut buf = vec![128_u8; 4 * 4 * 4];
+    apply_film_grain(&mut buf, 0.5, 42);
+    assert!(buf.iter().any(|&v| v != 128));
+
+    let mut src = vec![0_u8; 16];
+    src[4] = 255; // pixel (1,0) R=255
+    src[6] = 255; // pixel (1,0) B=255
+    let ab = apply_chromatic_aberration(4, 1, &src, 1);
+    assert_eq!(ab[8], 255); // R shifted right to (2,0)
+    assert_eq!(ab[2], 255); // B shifted left to (0,0)
 }

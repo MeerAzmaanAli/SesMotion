@@ -12,6 +12,7 @@ pub mod map;
 pub mod renderer;
 pub mod software;
 pub mod svg;
+pub mod v3_effects;
 pub mod video;
 
 pub use calibration::{
@@ -40,6 +41,11 @@ pub use fonts::{list_available_fonts, resolve_font, TrueTypeFontMetrics};
 pub use renderer::{FrameBuffer, RenderError, Renderer};
 pub use software::SoftwareRenderer;
 pub use svg::parse_svg_to_ops;
+pub use v3_effects::{
+    apply_chromatic_aberration, apply_film_grain, blend_channel, evaluate_text_animator,
+    matte_coverage, morph_points, repeat_points, trim_polyline, vector_bool_sdf, CharAnimState,
+    ExtendedBlendMode, GeneralMatteMode, RangeSelector, VectorBoolOp,
+};
 pub use video::{compute_video_source_time, decode_video_frame_ffmpeg};
 
 /// Renders a 3D scene into a 2D `FrameBuffer` layer for compositing (`P17-T3`).

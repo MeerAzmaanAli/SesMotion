@@ -437,8 +437,8 @@ pub fn analyze_video_file(
         }
     }
 
-    // Sample 2fps 160x90 RGB24 frames for shot-cut & palette analysis.
-    let sample_fps = 2_u32;
+    // Sample 5fps 160x90 RGB24 frames for shot-cut & palette analysis.
+    let sample_fps = 5_u32;
     let sw = 160_usize;
     let sh = 90_usize;
     let frame_bytes = sw * sh * 3;
@@ -447,7 +447,7 @@ pub fn analyze_video_file(
         .arg(video_path)
         .args([
             "-vf",
-            "fps=2,scale=160:90",
+            "fps=5,scale=160:90",
             "-f",
             "rawvideo",
             "-pix_fmt",
@@ -467,7 +467,7 @@ pub fn analyze_video_file(
             .sum();
         diffs.push((sum as f32) / ((frame_bytes * 255) as f32));
     }
-    let sample_shots = detect_shot_cuts(&diffs, 0.14, 2);
+    let sample_shots = detect_shot_cuts(&diffs, 0.14, sample_fps);
     let shots: Vec<ShotSegment> = sample_shots
         .into_iter()
         .map(|s| ShotSegment {
@@ -489,7 +489,7 @@ pub fn analyze_video_file(
     let _ = ProcCommand::new("ffmpeg")
         .args(["-y", "-v", "error", "-i"])
         .arg(video_path)
-        .args(["-vf", "fps=1,scale=360:-1,tile=5x6", "-frames:v", "1"])
+        .args(["-vf", "fps=5,scale=270:-1,tile=10x12", "-frames:v", "1"])
         .arg(&storyboard_path)
         .output();
 
@@ -529,7 +529,7 @@ pub fn analyze_video_file(
 
     let video_md_path = out_dir.join("VIDEO.md");
     let video_md_body = format!(
-        "---\nformat: videomd\nversion: 1\nsource: {}\nresolution: {}x{}\nfps: {:.2}\nduration_s: {:.2}\nshots: {}\npalette: [{}]\n---\n\n# Reference Video Breakdown\n\n- `video/timeline.md` | {} shots\n- `storyboard.png` | 1fps contact sheet\n- `shots/shot_XX.png` | per-shot midpoint keyframes\n- `breakdown.json` | structured JSON\n",
+        "---\nformat: videomd\nversion: 1\nsource: {}\nresolution: {}x{}\nfps: {:.2}\nduration_s: {:.2}\nshots: {}\npalette: [{}]\n---\n\n# Reference Video Breakdown\n\n- `video/timeline.md` | {} shots\n- `storyboard.png` | 5fps contact sheet\n- `shots/shot_XX.png` | per-shot midpoint keyframes\n- `breakdown.json` | structured JSON\n",
         video_path.display(),
         width,
         height,

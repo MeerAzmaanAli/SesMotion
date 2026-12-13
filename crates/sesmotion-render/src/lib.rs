@@ -1,6 +1,7 @@
 //! Display list, Renderer trait, rasterizer, and layer effects for SesMotion.
 
 pub mod bitmap_font;
+pub mod calibration;
 pub mod charts;
 pub mod color_pipeline;
 pub mod display_list;
@@ -12,6 +13,10 @@ pub mod software;
 pub mod svg;
 pub mod video;
 
+pub use calibration::{
+    calibration_suite_12, compare_frame_buffers, BenchmarkReelProtocol, BlindPair, BlindSummary,
+    BlindWinner, CalibrationResult, CalibrationScene,
+};
 pub use color_pipeline::{
     aa_coverage_smoothstep, gaussian_falloff, linear_to_srgb, shape_text_positions, srgb_to_linear,
     LinearFrameBuffer, MotionBlurDefaults,

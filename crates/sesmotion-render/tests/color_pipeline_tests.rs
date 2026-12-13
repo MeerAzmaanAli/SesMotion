@@ -1,8 +1,9 @@
 //! Tests for P23-T1..T3 color pipeline, antialiasing, text shaping, and falloff.
 
 use sesmotion_render::{
-    aa_coverage_smoothstep, gaussian_falloff, linear_to_srgb, shape_text_positions, srgb_to_linear,
-    LinearFrameBuffer, MotionBlurDefaults,
+    aa_coverage_smoothstep, calibration_suite_12, compare_frame_buffers, gaussian_falloff,
+    linear_to_srgb, shape_text_positions, srgb_to_linear, BenchmarkReelProtocol, BlindPair,
+    BlindWinner, LinearFrameBuffer, MotionBlurDefaults,
 };
 
 #[test]
@@ -41,4 +42,64 @@ fn p23_t3_gaussian_falloff_and_motion_blur_defaults() {
     assert!((mb.shutter_phase_deg - (-90.0)).abs() < 1e-5);
     assert_eq!(mb.samples, 8);
     assert!(mb.adaptive);
+}
+
+#[test]
+fn p23_t4_calibration_suite_12_scenes_and_thresholds() {
+    let suite = calibration_suite_12();
+    assert_eq!(suite.len(), 12);
+
+    let ref_buf = vec![128_u8; 64];
+    let ok_buf = vec![129_u8; 64];
+    let res_ok = compare_frame_buffers(
+        &ok_buf,
+        &ref_buf,
+        suite[0].max_rmse_threshold,
+        suite[0].max_channel_delta,
+    );
+    assert!(res_ok.passed);
+    assert_eq!(res_ok.max_delta, 1);
+
+    let bad_buf = vec![200_u8; 64];
+    let res_bad = compare_frame_buffers(
+        &bad_buf,
+        &ref_buf,
+        suite[0].max_rmse_threshold,
+        suite[0].max_channel_delta,
+    );
+    assert!(!res_bad.passed);
+}
+
+#[test]
+fn p23_t5_benchmark_reel_protocol_blind_summary() {
+    let proto = BenchmarkReelProtocol {
+        reel_name: "v3_parity_reel".to_owned(),
+        fps: 30,
+        duration_s: 15.0,
+        pairs: vec![
+            BlindPair {
+                pair_id: "p1".to_owned(),
+                label_a: "sesmotion".to_owned(),
+                label_b: "reference".to_owned(),
+                winner: BlindWinner::A,
+            },
+            BlindPair {
+                pair_id: "p2".to_owned(),
+                label_a: "reference".to_owned(),
+                label_b: "sesmotion".to_owned(),
+                winner: BlindWinner::Tie,
+            },
+            BlindPair {
+                pair_id: "p3".to_owned(),
+                label_a: "reference".to_owned(),
+                label_b: "sesmotion".to_owned(),
+                winner: BlindWinner::B,
+            },
+        ],
+    };
+    let summary = proto.summarize();
+    assert_eq!(summary.total, 3);
+    assert_eq!(summary.sesmotion_wins, 2);
+    assert_eq!(summary.reference_wins, 0);
+    assert_eq!(summary.ties, 1);
 }

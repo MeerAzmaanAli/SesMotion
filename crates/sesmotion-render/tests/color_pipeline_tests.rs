@@ -231,3 +231,57 @@ fn p25_t6_grain_and_chromatic_aberration() {
     assert_eq!(ab[8], 255); // R shifted right to (2,0)
     assert_eq!(ab[2], 255); // B shifted left to (0,0)
 }
+
+#[test]
+fn p26_t1_t2_t3_custom_effect_cpu_gpu_fallback_and_registry() {
+    let prog = sesmotion_render::CustomEffectProgram {
+        name: "warm_boost".to_owned(),
+        ops: vec![sesmotion_render::CustomEffectOp::ScaleRgb {
+            param: "gain".to_owned(),
+        }],
+        defaults: vec![("gain".to_owned(), 1.5)],
+    };
+    let mut reg = sesmotion_render::CustomEffectRegistry::new();
+    reg.register(prog.clone());
+    assert_eq!(reg.list_spec_lines(), vec!["effect:warm_boost (ops=1)"]);
+
+    let input = [100_u8, 100, 100, 255];
+    let params = std::collections::HashMap::new();
+    let cpu = sesmotion_render::execute_custom_effect_cpu(&prog, 1, 1, &input, &params);
+    let gpu = sesmotion_render::execute_custom_effect_with_fallback(
+        &prog,
+        1,
+        1,
+        &input,
+        &params,
+        sesmotion_render::EffectBackend::GpuWithCpuFallback,
+    );
+    assert_eq!(cpu, gpu);
+    assert_eq!(cpu[0], 150);
+}
+
+#[test]
+fn p26_t4_particles_are_deterministic_for_same_seed() {
+    let emitter = sesmotion_render::ParticleEmitter {
+        kind: sesmotion_render::ParticleEmitterKind::Shape { radius: 20.0 },
+        origin: [540.0, 960.0],
+        gravity: [0.0, 100.0],
+        count: 16,
+        lifetime_s: 2.0,
+    };
+    let a = sesmotion_render::simulate_particles(&emitter, 0.5, 42);
+    let b = sesmotion_render::simulate_particles(&emitter, 0.5, 42);
+    let c = sesmotion_render::simulate_particles(&emitter, 0.5, 99);
+    assert_eq!(a, b);
+    assert_ne!(a, c);
+    assert_eq!(a.len(), 16);
+}
+
+#[test]
+fn p26_t5_3d_layer_projection() {
+    let p_near = sesmotion_render::project_3d_point_to_2d([100.0, 0.0, 0.0], 500.0, [540.0, 960.0]);
+    let p_far =
+        sesmotion_render::project_3d_point_to_2d([100.0, 0.0, 500.0], 500.0, [540.0, 960.0]);
+    assert!((p_near[0] - 640.0).abs() < 1e-4);
+    assert!((p_far[0] - 590.0).abs() < 1e-4);
+}

@@ -4,6 +4,7 @@ pub mod bitmap_font;
 pub mod calibration;
 pub mod charts;
 pub mod color_pipeline;
+pub mod custom_effects;
 pub mod display_list;
 pub mod effects;
 pub mod effects_stack;
@@ -22,6 +23,11 @@ pub use calibration::{
 pub use color_pipeline::{
     aa_coverage_smoothstep, gaussian_falloff, linear_to_srgb, shape_text_positions, srgb_to_linear,
     LinearFrameBuffer, MotionBlurDefaults,
+};
+pub use custom_effects::{
+    execute_custom_effect_cpu, execute_custom_effect_with_fallback, project_3d_point_to_2d,
+    simulate_particles, CustomEffectOp, CustomEffectProgram, CustomEffectRegistry, EffectBackend,
+    ParticleEmitter, ParticleEmitterKind, ParticleState,
 };
 pub use display_list::{
     build_display_list, build_display_list_with_paths, decode_image_bytes, load_image_file,

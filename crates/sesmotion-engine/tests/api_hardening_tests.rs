@@ -132,3 +132,50 @@ fn p34_t5_t6_clean_scene_has_zero_false_positive_errors() {
         .collect();
     assert!(errors.is_empty(), "unexpected errors: {errors:?}");
 }
+
+#[test]
+fn p35_t1_t2_agent_single_retry_repair_and_spec_completeness() {
+    let spec = sesmotion_engine::build_spec();
+    assert!(!spec.known_unsupported.is_empty());
+    assert!(!spec.packs.is_empty());
+    assert!(!spec.motion_library.is_empty());
+
+    // Agent sends an invalid command, reads the error hint, and repairs on retry #1.
+    let mut s = Session::new(AspectRatio::R9x16, 30, "default_dark");
+    let err = s
+        .apply(
+            None,
+            &[Command::Remove {
+                id: "missing_node".to_owned(),
+            }],
+        )
+        .expect_err("should fail cleanly");
+    assert!(!err.hint.is_empty());
+
+    let mut props = IndexMap::new();
+    props.insert("x".to_owned(), json!("50%"));
+    props.insert("y".to_owned(), json!("50%"));
+    props.insert("width".to_owned(), json!("30%"));
+    props.insert("height".to_owned(), json!("10%"));
+    props.insert("fill".to_owned(), json!("#FFFFFF"));
+    s.apply(
+        None,
+        &[
+            Command::Add {
+                id: "missing_node".to_owned(),
+                item_type: ItemType::Rect,
+                parent: None,
+                z_index: None,
+                props,
+                z: None,
+                pivot: None,
+                anims: Vec::new(),
+            },
+            Command::Remove {
+                id: "missing_node".to_owned(),
+            },
+        ],
+    )
+    .expect("repaired on single retry");
+    assert!(s.project().scenes[0].items.is_empty());
+}

@@ -38,6 +38,9 @@ pub struct SpecOutput {
     /// Registered extension tools as one-line summaries (`P9-T6`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tools: Vec<String>,
+    /// Known unsupported features and their fallback codes (`P35-T2`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub known_unsupported: Vec<&'static str>,
     /// Minimal command example.
     pub example: &'static str,
 }
@@ -120,6 +123,12 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
             r#"flat_explainer: {"op":"pack_set","pack":"pack:flat_explainer"} -> scene_add(2.4s, transition:"zoom_through") + recipe:timeline(seed:11)"#.to_owned(),
         ],
         tools,
+        known_unsupported: vec![
+            "svg.filter -> W_FALLBACK_RASTER (render subtree as PNG image)",
+            "svg.pattern -> W_FALLBACK_RASTER (render subtree as PNG image)",
+            "svg.use -> W_FALLBACK_RASTER (inline or rasterize symbol)",
+            "expr.cycle -> E_EXPR_CYCLE (acyclic property link required)",
+        ],
         example: r#"[{"cmd":"add","id":"title","type":"text","props":{"text":"Hello","x":"50%","y":"40%","size":72}}]"#,
     }
 }

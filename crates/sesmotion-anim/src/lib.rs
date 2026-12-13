@@ -4,6 +4,7 @@ pub mod camera;
 pub mod captions;
 pub mod easing;
 pub mod eval;
+pub mod expressions;
 pub mod keyframes;
 pub mod library;
 pub mod paths;
@@ -25,6 +26,10 @@ pub use easing::{Easing, EasingError, SpringParams};
 pub use eval::{
     evaluate, evaluate_with_markers, evaluate_with_paths, evaluate_with_paths_and_feel,
     prop_value_to_json, EvaluatedScene,
+};
+pub use expressions::{
+    eval_expr, expr_clamp, expr_ease, expr_linear, expr_loop, expr_wiggle, seeded_noise,
+    ExprContext, ExprError, Precomp, PropertyLinkGraph,
 };
 pub use keyframes::{
     evaluate_keyframe_track, interpolate_color, interpolate_number, interpolate_prop_value,

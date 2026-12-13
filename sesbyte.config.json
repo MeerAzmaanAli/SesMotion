@@ -1,0 +1,23 @@
+{
+  "id": "sesmotion",
+  "name": "SesMotion",
+  "category": "Creative",
+  "summary": "Deterministic, agent-native 2D motion-graphics engine in Rust with CLI and MCP server.",
+  "description": "SesMotion compiles a versioned JSON scene graph into reproducible frames and exports MP4, GIF, and PNG sequences via a unified CLI and stdio MCP server. Built for AI agents and automated pipelines with pre-flight validation, style packs, and kinetic typography.",
+  "status": "beta",
+  "platforms": ["windows", "linux", "macos"],
+  "tags": ["Rust", "Motion Graphics", "MCP", "FFmpeg", "CLI"],
+  "icon": {
+    "glyph": "spark",
+    "tone": "red"
+  },
+  "links": {
+    "launch": "",
+    "download": "https://github.com/MeerAzmaanAli/SesMotion/releases",
+    "github": "https://github.com/MeerAzmaanAli/SesMotion",
+    "docs": ""
+  },
+  "showSource": true,
+  "featured": true,
+  "order": 1
+}

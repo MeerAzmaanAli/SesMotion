@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "canvas": { "ratio": "9:16", "width": 1080, "height": 1920, "fps": 30 },
+  "theme": "default_light",
+  "pack": "pack:flat_explainer",
+  "feel": "smooth",
+  "audio_tracks": [
+    {
+      "id": "ref_audio",
+      "volume": 1.0,
+      "clips": [
+        { "src": "examples/arch_studio/audio.wav", "start": 0.0 }
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1_apply_to_checklist",
+      "duration": 7.4,
+      "transition": { "kind": "cut", "dur": 0.0 },
+      "items": [
+        { "id": "s1_bg", "type": "rect", "props": { "x": "50%", "y": "50%", "width": "100%", "height": "100%", "fill": "#EFC36B" }, "anims": [] },
+
+        {
+          "id": "s1_hall_card",
+          "type": "rect",
+          "props": { "x": "50%", "y": "54%", "width": "68%", "height": "18%", "fill": "#FFFFFF" },
+          "anims": [
+            { "track": { "prop": "height", "keyframes": [ { "t": 0.0, "value": "0%", "ease": "out_cubic" }, { "t": 0.45, "value": "18%" }, { "t": 3.1, "value": "18%", "ease": "in_cubic" }, { "t": 3.45, "value": "0%" } ] } },
+            { "track": { "prop": "opacity", "keyframes": [ { "t": 0.0, "value": 1.0 }, { "t": 3.3, "value": 1.0 }, { "t": 3.48, "value": 0.0 } ] } }
+          ]
+        },
+        {
+          "id": "s1_hall_svg",
+          "type": "svg",
+          "props": { "src": "examples/arch_studio/assets/council_building.svg", "x": "50%", "y": "54%", "width": "34%", "height": "16%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 0.25, "value": 0.0, "ease": "out_back" }, { "t": 0.65, "value": 1.0 }, { "t": 3.05, "value": 1.0, "ease": "in_cubic" }, { "t": 3.4, "value": 0.0 } ] } }
+          ]
+        },
+        {
+          "id": "s1_title",
+          "type": "text",
+          "props": { "x": "50%", "y": "39%", "text": "APPLY", "size": 52, "fill": "#1A1917", "weight": 700 },
+          "anims": [
+            { "preset": "typewriter", "at": 1.0, "dur": 0.4, "ease": "linear" },
+            { "track": { "prop": "opacity", "keyframes": [ { "t": 0.0, "value": 1.0 }, { "t": 3.0, "value": 1.0 }, { "t": 3.25, "value": 0.0 } ] } }
+          ]
+        },
+
+        {
+          "id": "doc1", "type": "svg", "props": { "src": "examples/arch_studio/assets/doc_cream.svg", "x": "20%", "y": "28%", "width": "13%", "height": "9.5%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0, "ease": "out_back" }, { "t": 0.35, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 3.2, "value": "20%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "20%" } ] } },
+            { "track": { "prop": "y", "keyframes": [ { "t": 3.2, "value": "28%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "42%" } ] } }
+          ]
+        },
+        {
+          "id": "doc2", "type": "svg", "props": { "src": "examples/arch_studio/assets/doc_tan.svg", "x": "30%", "y": "25%", "width": "13%", "height": "9.5%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.06, "value": 0.0, "ease": "out_back" }, { "t": 0.41, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 3.2, "value": "30%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "40%" } ] } },
+            { "track": { "prop": "y", "keyframes": [ { "t": 3.2, "value": "25%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "42%" } ] } }
+          ]
+        },
+        {
+          "id": "doc3", "type": "svg", "props": { "src": "examples/arch_studio/assets/doc_green.svg", "x": "40%", "y": "28%", "width": "13%", "height": "9.5%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.12, "value": 0.0, "ease": "out_back" }, { "t": 0.47, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 3.2, "value": "40%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "60%" } ] } },
+            { "track": { "prop": "y", "keyframes": [ { "t": 3.2, "value": "28%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "42%" } ] } }
+          ]
+        },
+        {
+          "id": "doc4", "type": "svg", "props": { "src": "examples/arch_studio/assets/doc_tan.svg", "x": "50%", "y": "25%", "width": "13%", "height": "9.5%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.18, "value": 0.0, "ease": "out_back" }, { "t": 0.53, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 3.2, "value": "50%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "80%" } ] } },
+            { "track": { "prop": "y", "keyframes": [ { "t": 3.2, "value": "25%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "42%" } ] } }
+          ]
+        },
+        {
+          "id": "doc5", "type": "svg", "props": { "src": "examples/arch_studio/assets/doc_green.svg", "x": "60%", "y": "28%", "width": "13%", "height": "9.5%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.24, "value": 0.0, "ease": "out_back" }, { "t": 0.59, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 3.2, "value": "60%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "20%" } ] } },
+            { "track": { "prop": "y", "keyframes": [ { "t": 3.2, "value": "28%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "55%" } ] } }
+          ]
+        },
+        {
+          "id": "doc6", "type": "svg", "props": { "src": "examples/arch_studio/assets/doc_cream.svg", "x": "68%", "y": "25%", "width": "13%", "height": "9.5%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.30, "value": 0.0, "ease": "out_back" }, { "t": 0.65, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 3.2, "value": "68%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "40%" } ] } },
+            { "track": { "prop": "y", "keyframes": [ { "t": 3.2, "value": "25%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "55%" } ] } }
+          ]
+        },
+        {
+          "id": "doc7", "type": "svg", "props": { "src": "examples/arch_studio/assets/doc_tan.svg", "x": "76%", "y": "28%", "width": "13%", "height": "9.5%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.36, "value": 0.0, "ease": "out_back" }, { "t": 0.71, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 3.2, "value": "76%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "60%" } ] } },
+            { "track": { "prop": "y", "keyframes": [ { "t": 3.2, "value": "28%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "55%" } ] } }
+          ]
+        },
+        {
+          "id": "doc8", "type": "svg", "props": { "src": "examples/arch_studio/assets/doc_cream.svg", "x": "82%", "y": "25%", "width": "13%", "height": "9.5%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.42, "value": 0.0, "ease": "out_back" }, { "t": 0.77, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 3.2, "value": "82%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "80%" } ] } },
+            { "track": { "prop": "y", "keyframes": [ { "t": 3.2, "value": "25%", "ease": "in_out_cubic" }, { "t": 3.8, "value": "55%" } ] } }
+          ]
+        },
+
+        { "id": "k1", "type": "svg", "props": { "src": "examples/arch_studio/assets/checkmark.svg", "x": "25%", "y": "38%", "width": "5.5%", "height": "3.8%" }, "anims": [{ "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 4.90, "value": 0.0, "ease": "out_back" }, { "t": 5.10, "value": 1.0 } ] } }] },
+        { "id": "k2", "type": "svg", "props": { "src": "examples/arch_studio/assets/checkmark.svg", "x": "45%", "y": "38%", "width": "5.5%", "height": "3.8%" }, "anims": [{ "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 5.00, "value": 0.0, "ease": "out_back" }, { "t": 5.20, "value": 1.0 } ] } }] },
+        { "id": "k3", "type": "svg", "props": { "src": "examples/arch_studio/assets/checkmark.svg", "x": "65%", "y": "38%", "width": "5.5%", "height": "3.8%" }, "anims": [{ "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 5.10, "value": 0.0, "ease": "out_back" }, { "t": 5.30, "value": 1.0 } ] } }] },
+        { "id": "k4", "type": "svg", "props": { "src": "examples/arch_studio/assets/checkmark.svg", "x": "85%", "y": "38%", "width": "5.5%", "height": "3.8%" }, "anims": [{ "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 5.20, "value": 0.0, "ease": "out_back" }, { "t": 5.40, "value": 1.0 } ] } }] },
+        { "id": "k5", "type": "svg", "props": { "src": "examples/arch_studio/assets/checkmark.svg", "x": "25%", "y": "51%", "width": "5.5%", "height": "3.8%" }, "anims": [{ "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 5.30, "value": 0.0, "ease": "out_back" }, { "t": 5.50, "value": 1.0 } ] } }] },
+        { "id": "k6", "type": "svg", "props": { "src": "examples/arch_studio/assets/checkmark.svg", "x": "45%", "y": "51%", "width": "5.5%", "height": "3.8%" }, "anims": [{ "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 5.40, "value": 0.0, "ease": "out_back" }, { "t": 5.60, "value": 1.0 } ] } }] },
+        { "id": "k7", "type": "svg", "props": { "src": "examples/arch_studio/assets/checkmark.svg", "x": "65%", "y": "51%", "width": "5.5%", "height": "3.8%" }, "anims": [{ "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 5.50, "value": 0.0, "ease": "out_back" }, { "t": 5.70, "value": 1.0 } ] } }] },
+        { "id": "k8", "type": "svg", "props": { "src": "examples/arch_studio/assets/checkmark.svg", "x": "85%", "y": "51%", "width": "5.5%", "height": "3.8%" }, "anims": [{ "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 5.60, "value": 0.0, "ease": "out_back" }, { "t": 5.80, "value": 1.0 } ] } }] },
+
+        { "id": "wipe_g1", "type": "rect", "props": { "x": "155%", "y": "17%", "width": "110%", "height": "35%", "fill": "#97BE64" }, "anims": [{ "track": { "prop": "x", "keyframes": [ { "t": 7.0, "value": "155%", "ease": "in_out_cubic" }, { "t": 7.35, "value": "50%" } ] } }] },
+        { "id": "wipe_g2", "type": "rect", "props": { "x": "155%", "y": "50%", "width": "110%", "height": "35%", "fill": "#97BE64" }, "anims": [{ "track": { "prop": "x", "keyframes": [ { "t": 7.06, "value": "155%", "ease": "in_out_cubic" }, { "t": 7.38, "value": "50%" } ] } }] },
+        { "id": "wipe_g3", "type": "rect", "props": { "x": "155%", "y": "83%", "width": "110%", "height": "35%", "fill": "#97BE64" }, "anims": [{ "track": { "prop": "x", "keyframes": [ { "t": 7.12, "value": "155%", "ease": "in_out_cubic" }, { "t": 7.40, "value": "50%" } ] } }] }
+      ]
+    },
+    {
+      "id": "s2_timeline_to_home",
+      "duration": 13.73,
+      "transition": null,
+      "items": [
+        { "id": "s2_bg", "type": "rect", "props": { "x": "50%", "y": "50%", "width": "100%", "height": "100%", "fill": "#97BE64" }, "anims": [] },
+
+        {
+          "id": "tl_track", "type": "rect", "props": { "x": "50%", "y": "48%", "width": "76%", "height": "0.5%", "fill": "#1A1917" },
+          "anims": [
+            { "track": { "prop": "width", "keyframes": [ { "t": 0.0, "value": "0%", "ease": "out_cubic" }, { "t": 0.45, "value": "76%" } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 7.0, "value": "50%", "ease": "in_cubic" }, { "t": 7.45, "value": "-60%" } ] } }
+          ]
+        },
+        {
+          "id": "tl_n0", "type": "ellipse", "props": { "x": "16%", "y": "48%", "width": "8%", "height": "4.5%", "fill": "#FFFFFF" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.05, "value": 0.0, "ease": "out_back" }, { "t": 0.3, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 7.0, "value": "16%", "ease": "in_cubic" }, { "t": 7.45, "value": "-94%" } ] } }
+          ]
+        },
+        {
+          "id": "tl_n5", "type": "ellipse", "props": { "x": "38%", "y": "48%", "width": "8%", "height": "4.5%", "fill": "#FFFFFF" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.15, "value": 0.0, "ease": "out_back" }, { "t": 0.4, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 7.0, "value": "38%", "ease": "in_cubic" }, { "t": 7.45, "value": "-72%" } ] } }
+          ]
+        },
+        {
+          "id": "tl_n8", "type": "ellipse", "props": { "x": "61%", "y": "48%", "width": "8%", "height": "4.5%", "fill": "#FFFFFF" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.25, "value": 0.0, "ease": "out_back" }, { "t": 0.5, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 7.0, "value": "61%", "ease": "in_cubic" }, { "t": 7.45, "value": "-49%" } ] } }
+          ]
+        },
+        {
+          "id": "tl_n12", "type": "ellipse", "props": { "x": "84%", "y": "48%", "width": "8%", "height": "4.5%", "fill": "#E8A855" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.35, "value": 0.0, "ease": "out_back" }, { "t": 0.6, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 7.0, "value": "84%", "ease": "in_cubic" }, { "t": 7.45, "value": "-26%" } ] } }
+          ]
+        },
+
+        {
+          "id": "tl_hall", "type": "svg", "props": { "src": "examples/arch_studio/assets/council_building.svg", "x": "50%", "y": "39%", "width": "26%", "height": "14%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.1, "value": 0.0, "ease": "out_back" }, { "t": 0.45, "value": 1.0 }, { "t": 3.7, "value": 1.0, "ease": "in_cubic" }, { "t": 4.05, "value": 0.0 } ] } }
+          ]
+        },
+        {
+          "id": "tl_8w", "type": "text", "props": { "x": "38%", "y": "56%", "text": "8 Weeks", "size": 30, "fill": "#1A1917", "weight": 700 },
+          "anims": [
+            { "track": { "prop": "opacity", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 0.45, "value": 0.0 }, { "t": 0.7, "value": 1.0 }, { "t": 3.65, "value": 1.0 }, { "t": 3.9, "value": 0.0 } ] } }
+          ]
+        },
+        {
+          "id": "tl_app", "type": "text", "props": { "x": "72%", "y": "61%", "text": "Appeals Period", "size": 26, "fill": "#1A1917", "weight": 700 },
+          "anims": [
+            { "track": { "prop": "opacity", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 0.6, "value": 0.0 }, { "t": 0.85, "value": 1.0 }, { "t": 3.65, "value": 1.0 }, { "t": 3.9, "value": 0.0 } ] } }
+          ]
+        },
+
+        {
+          "id": "tl_eye", "type": "svg", "props": { "src": "examples/arch_studio/assets/eye.svg", "x": "38%", "y": "40%", "width": "22%", "height": "11%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 3.95, "value": 0.0, "ease": "out_back" }, { "t": 4.3, "value": 1.0 } ] } },
+            { "track": { "prop": "x", "keyframes": [ { "t": 7.0, "value": "38%", "ease": "in_cubic" }, { "t": 7.45, "value": "-72%" } ] } }
+          ]
+        },
+        {
+          "id": "tl_5w", "type": "text", "props": { "x": "38%", "y": "56%", "text": "5 Weeks", "size": 30, "fill": "#1A1917", "weight": 700 },
+          "anims": [
+            { "track": { "prop": "opacity", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 3.9, "value": 0.0 }, { "t": 4.2, "value": 1.0 }, { "t": 7.0, "value": 1.0 }, { "t": 7.25, "value": 0.0 } ] } }
+          ]
+        },
+
+        {
+          "id": "cal_desk", "type": "svg", "props": { "src": "examples/arch_studio/assets/calendar_desk.svg", "x": "140%", "y": "50%", "width": "54%", "height": "22%" },
+          "anims": [
+            { "track": { "prop": "x", "keyframes": [ { "t": 7.1, "value": "140%", "ease": "out_cubic" }, { "t": 7.55, "value": "52%" } ] } }
+          ]
+        },
+        {
+          "id": "cal_badge_bg", "type": "ellipse", "props": { "x": "113%", "y": "52%", "width": "14%", "height": "8%", "fill": "#F9F2E5" },
+          "anims": [
+            { "track": { "prop": "x", "keyframes": [ { "t": 7.15, "value": "113%", "ease": "out_cubic" }, { "t": 7.6, "value": "25%" } ] } }
+          ]
+        },
+        {
+          "id": "cal_badge_hall", "type": "svg", "props": { "src": "examples/arch_studio/assets/council_building.svg", "x": "113%", "y": "52%", "width": "9%", "height": "5%" },
+          "anims": [
+            { "track": { "prop": "x", "keyframes": [ { "t": 7.15, "value": "113%", "ease": "out_cubic" }, { "t": 7.6, "value": "25%" } ] } }
+          ]
+        },
+
+        { "id": "wipe_c1", "type": "rect", "props": { "x": "155%", "y": "17%", "width": "110%", "height": "35%", "fill": "#F9F2E5" }, "anims": [{ "track": { "prop": "x", "keyframes": [ { "t": 8.80, "value": "155%", "ease": "in_out_cubic" }, { "t": 9.15, "value": "50%" } ] } }] },
+        { "id": "wipe_c2", "type": "rect", "props": { "x": "155%", "y": "50%", "width": "110%", "height": "35%", "fill": "#F9F2E5" }, "anims": [{ "track": { "prop": "x", "keyframes": [ { "t": 8.86, "value": "155%", "ease": "in_out_cubic" }, { "t": 9.18, "value": "50%" } ] } }] },
+        { "id": "wipe_c3", "type": "rect", "props": { "x": "155%", "y": "83%", "width": "110%", "height": "35%", "fill": "#F9F2E5" }, "anims": [{ "track": { "prop": "x", "keyframes": [ { "t": 8.92, "value": "155%", "ease": "in_out_cubic" }, { "t": 9.20, "value": "50%" } ] } }] },
+
+        {
+          "id": "h_house", "type": "svg", "props": { "src": "examples/arch_studio/assets/house.svg", "x": "43%", "y": "55%", "width": "32%", "height": "18%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 9.20, "value": 0.0, "ease": "out_back" }, { "t": 9.60, "value": 1.0 } ] } }
+          ]
+        },
+        {
+          "id": "h_couple", "type": "svg", "props": { "src": "examples/arch_studio/assets/couple.svg", "x": "63%", "y": "57%", "width": "22%", "height": "13%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 9.35, "value": 0.0, "ease": "out_back" }, { "t": 9.75, "value": 1.0 } ] } }
+          ]
+        },
+        {
+          "id": "h_b1", "type": "svg", "props": { "src": "examples/arch_studio/assets/stamp_badge.svg", "x": "28%", "y": "36%", "width": "15%", "height": "8.5%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 9.45, "value": 0.0, "ease": "out_back" }, { "t": 9.80, "value": 1.0 } ] } }
+          ]
+        },
+        {
+          "id": "h_b2", "type": "svg", "props": { "src": "examples/arch_studio/assets/arrows_badge.svg", "x": "50%", "y": "36%", "width": "15%", "height": "8.5%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 9.85, "value": 0.0, "ease": "out_back" }, { "t": 10.20, "value": 1.0 } ] } }
+          ]
+        },
+        {
+          "id": "h_b3", "type": "svg", "props": { "src": "examples/arch_studio/assets/search_badge.svg", "x": "72%", "y": "36%", "width": "15%", "height": "8.5%" },
+          "anims": [
+            { "track": { "prop": "scale", "keyframes": [ { "t": 0.0, "value": 0.0 }, { "t": 10.25, "value": 0.0, "ease": "out_back" }, { "t": 10.60, "value": 1.0 } ] } }
+          ]
+        }
+      ]
+    }
+  ]
+}

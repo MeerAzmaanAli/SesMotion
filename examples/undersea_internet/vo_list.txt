@@ -1,0 +1,6 @@
+file 'vo_1.wav'
+file 'vo_2.wav'
+file 'vo_3.wav'
+file 'vo_4.wav'
+file 'vo_5.wav'
+file 'vo_6.wav'

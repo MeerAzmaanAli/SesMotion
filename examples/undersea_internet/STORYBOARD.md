@@ -1,0 +1,19 @@
+# Storyboard — "Your internet lives at the bottom of the ocean" (9:16, 30 fps, 39.24s)
+
+Palette: Kraft paper (`#C8A97E`), off-white (`#F7F2E8`), coral red (`#E63B2E`), mustard (`#E5A93B`), near-black ink (`#171614`), dark olive-green ocean (`#243326`). **Zero blue, navy, or teal anywhere.**
+
+| Shot | Start–End (s) | Dur (s) | VO Line / Beat | Hero Image (40–60% frame, white sticker outline) | Background Texture | On-Screen Words (≤8 words) | Entrance | Transition Out |
+|---|---|---|---|---|---|---|---|---|
+| 01 | 0.00–2.10 | 2.10 | "The cloud? It's a lie." | Torn-paper cloud (`cloud_cutout.png`) | Kraft paper + grain (`bg_kraft.png`) | `THE CLOUD?` / `IT'S A LIE.` (coral highlight) | Pop overshoot (`out_back`, 0.3s) | Paper swipe |
+| 02 | 2.10–5.37 | 3.27 | "Your internet is sitting at the bottom of the ocean." | Cloud pulled off; deep olive ocean (`ocean_halftone.png`) + seabed dot | Dark olive halftone (`bg_olive_halftone.png`) | `AT THE BOTTOM` / `OF THE OCEAN.` | Slide in from bottom + settle | Hard cut |
+| 03 | 5.37–7.80 | 2.43 | "Almost all international data—your reels, your calls, your backups—" | World map scrap (`world_map.png`) + red route arcs | Off-white graph grid (`bg_graph.png`) | `ALMOST ALL` / `GLOBAL DATA` | Pop overshoot (`out_back`, 0.3s) | Whip pan |
+| 04 | 7.80–12.15 | 4.35 | "—travels through cables on the seabed." | Submarine cable cross-section (`cable_cross.png`) | Dark olive halftone (`bg_olive_halftone.png`) | `TRAVELS THROUGH` / `SEABED CABLES.` | Slide in from right + rotation settle | Match cut |
+| 05 | 12.15–15.15 | 3.00 | "Each one is about as thick as a garden hose." | Garden hose (`garden_hose.png`) next to cable cross-section | Kraft paper (`bg_kraft.png`) | `THICK AS A` / `GARDEN HOSE.` | Pop overshoot (`out_back`, 0.3s) | Hard cut (0.6s punch) |
+| 06 | 15.15–17.85 | 2.70 | "Hundreds of them, wrapped around the planet." | Globe (`globe_warm.png`) + mustard/coral wrap rings | Off-white halftone (`bg_offwhite_grain.png`) | `HUNDREDS` / `AROUND THE PLANET.` | Slide in + slow zoom | Paper swipe |
+| 07 | 17.85–20.75 | 2.90 | "In India, much of it comes ashore in Mumbai." | Gateway of India (`gateway_india.png`) + Mumbai pin (`map_pin.png`) | Kraft paper + map scrap (`bg_kraft.png`) | `ASHORE IN` / `MUMBAI.` | Stamp slam (`out_back`, 0.25s) | Hard cut |
+| 08 | 20.75–23.31 | 2.56 | "That's the front door of your internet." | Front door cutout (`door_cutout.png`) + Mumbai pin | Off-white graph grid (`bg_graph.png`) | `THE FRONT DOOR` / `OF YOUR INTERNET.` | Pop overshoot (`out_back`, 0.3s) | Whip pan |
+| 09 | 23.31–26.70 | 3.39 | "What breaks them? Mostly ship anchors and fishing nets." | Heavy anchor (`anchor.png`) + trawler net (`trawler.png`) | Dark olive halftone (`bg_olive_halftone.png`) | `SHIP ANCHORS` / `& FISHING NETS.` | Slide in from top (slam) | Hard cut |
+| 10 | 26.70–28.60 | 1.90 | "Sometimes earthquakes." | Cracked earth (`cracked_earth.png`) + shake | Kraft paper (`bg_kraft.png`) | `SOMETIMES` / `EARTHQUAKES.` | Stamp slam + 2-frame shake | Hard cut |
+| 11 | 28.60–31.44 | 2.84 | "Sharks get the blame." | Shark (`shark.png`) + coral `NOT THE SHARK` stamp | Off-white halftone (`bg_offwhite_grain.png`) | `NOT THE` / `SHARK.` | Slide in + stamp slam (`out_back`) | Paper swipe |
+| 12 | 31.44–35.40 | 3.96 | "When one snaps, a special ship hauls it up and splices it back together." | Cable ship (`cable_ship.png`) + hook & splice (`splice.png`) | Dark olive halftone (`bg_olive_halftone.png`) | `HAULED UP` / `& SPLICED.` | Slide in from left + draw-on line | Match cut |
+| 13 | 35.40–39.24 | 3.84 | "Next time a reel loads, thank a ship." | Phone loading reel (`phone_reel.png`) + ship badge | Kraft paper + grain (`bg_kraft.png`) | `NEXT REEL,` / `THANK A SHIP.` | Pop overshoot (`out_back`, 0.3s) | Hold + 2% drift |

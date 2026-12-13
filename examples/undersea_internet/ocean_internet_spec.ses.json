@@ -1,0 +1,5596 @@
+{
+  "version": 1,
+  "canvas": {
+    "ratio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "background": "$bg"
+  },
+  "theme": "default_light",
+  "scenes": [
+    {
+      "id": "intro",
+      "duration": 2.4,
+      "items": [
+        {
+          "id": "s1_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_kraft.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s1_cloud",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "36%",
+            "rotation": -3.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/cloud_cutout.png",
+            "width": "64%",
+            "x": "50%",
+            "y": "40%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.0,
+              "dur": 0.3,
+              "ease": "out_back"
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.3,
+                    "value": "40.00%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.45,
+                    "value": "40.57%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.6,
+                    "value": "40.80%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.75,
+                    "value": "40.57%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.9,
+                    "value": "40.00%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.05,
+                    "value": "39.43%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.2,
+                    "value": "39.20%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.35,
+                    "value": "39.43%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.5,
+                    "value": "40.00%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.65,
+                    "value": "40.57%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.8,
+                    "value": "40.80%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.95,
+                    "value": "40.57%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.1,
+                    "value": "40.00%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.25,
+                    "value": "39.43%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.4,
+                    "value": "39.20%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s1_tape",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "7%",
+            "rotation": -28.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/tape_strip.png",
+            "width": "24%",
+            "x": "31%",
+            "y": "27%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.15,
+                    "value": "-37.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.5,
+                    "value": "31.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.15,
+                    "value": "27.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.5,
+                    "value": "27.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.15,
+                    "value": -36.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.5,
+                    "value": -28.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s1_hl",
+          "type": "rect",
+          "props": {
+            "corner_radius": 6.0,
+            "fill": "#F2B632",
+            "height": "7%",
+            "width": "38%",
+            "x": "50%",
+            "y": "14%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 0.35,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s1_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "BigShoulders-Bold",
+            "height": "10%",
+            "size": 136.0,
+            "text": "THE CLOUD?",
+            "weight": 700,
+            "width": "84%",
+            "x": "50%",
+            "y": "14%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.0,
+              "dur": 0.3,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s1_lie",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#E8553D",
+            "font": "NothingYouCouldDo",
+            "height": "12%",
+            "rotation": 12.0,
+            "size": 170.0,
+            "text": "LIE",
+            "width": "44%",
+            "x": "70%",
+            "y": "55%"
+          },
+          "z": 6.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "opacity",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.7,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.75,
+                    "value": 1.0,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 1.7,
+                    "value": 1.5,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.88,
+                    "value": 1.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 1.88,
+                    "value": "70.0%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.91,
+                    "value": "69.45%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.94,
+                    "value": "70.55%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.97,
+                    "value": "69.65%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.0,
+                    "value": "70.0%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s1_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s1_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "The cloud? It's a lie.",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 2.15,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s02_ocean",
+      "duration": 2.6,
+      "transition": {
+        "kind": "cut"
+      },
+      "items": [
+        {
+          "id": "s2_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_olive_halftone.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s2_sky",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "21%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/sky_torn_strip.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "10%"
+          },
+          "z": 1.0
+        },
+        {
+          "id": "s2_cloud",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "36%",
+            "rotation": -3.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/cloud_cutout.png",
+            "width": "64%",
+            "x": "50%",
+            "y": "40%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "40%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 0.2,
+                    "value": "40%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.0,
+                    "value": "66%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": "65.5%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "width",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "64%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 0.2,
+                    "value": "64%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.0,
+                    "value": "50%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "height",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "36%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 0.2,
+                    "value": "36%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.0,
+                    "value": "28%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": -3.0,
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 0.2,
+                    "value": -3.0,
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.0,
+                    "value": 7.0,
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s2_bub_0",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F1E6D3",
+            "height": "2.52%",
+            "stroke": "#1B1A17",
+            "stroke_width": 4.0,
+            "width": "4.5%",
+            "x": "28%",
+            "y": "78%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.4,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.0,
+                    "value": "24%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.4,
+                    "value": "28%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 1.2,
+                    "value": "29.5%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.0,
+                    "value": "28%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s2_bub_1",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F1E6D3",
+            "height": "3.36%",
+            "stroke": "#1B1A17",
+            "stroke_width": 4.0,
+            "width": "6.0%",
+            "x": "36%",
+            "y": "78%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.55,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.35,
+                    "value": "24%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.55,
+                    "value": "36%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 1.45,
+                    "value": "34.5%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.35,
+                    "value": "36%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s2_bub_2",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F1E6D3",
+            "height": "2.80%",
+            "stroke": "#1B1A17",
+            "stroke_width": 4.0,
+            "width": "5.0%",
+            "x": "44%",
+            "y": "78%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.7,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": "24%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.7,
+                    "value": "44%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 1.65,
+                    "value": "45.5%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": "44%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s2_bub_3",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F1E6D3",
+            "height": "4.20%",
+            "stroke": "#1B1A17",
+            "stroke_width": 4.0,
+            "width": "7.5%",
+            "x": "56%",
+            "y": "78%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.85,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.55,
+                    "value": "24%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.85,
+                    "value": "56%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 1.7,
+                    "value": "54.5%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.55,
+                    "value": "56%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s2_bub_4",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F1E6D3",
+            "height": "3.08%",
+            "stroke": "#1B1A17",
+            "stroke_width": 4.0,
+            "width": "5.5%",
+            "x": "64%",
+            "y": "78%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.0,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": "24%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 1.0,
+                    "value": "64%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 1.8,
+                    "value": "65.5%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": "64%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s2_bub_5",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F1E6D3",
+            "height": "3.64%",
+            "stroke": "#1B1A17",
+            "stroke_width": 4.0,
+            "width": "6.5%",
+            "x": "72%",
+            "y": "78%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.15,
+                    "value": "78%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": "24%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 1.15,
+                    "value": "72%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 1.875,
+                    "value": "70.5%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": "72%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s2_floor",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "12%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/kraft_seafloor.png",
+            "width": "120%",
+            "x": "50%",
+            "y": "94%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.5,
+                    "value": "50.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.85,
+                    "value": "50.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.5,
+                    "value": "120%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.85,
+                    "value": "94.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.5,
+                    "value": 8.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.85,
+                    "value": 0.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s2_hl",
+          "type": "rect",
+          "props": {
+            "corner_radius": 6.0,
+            "fill": "#E8553D",
+            "height": "5.5%",
+            "width": "42%",
+            "x": "50%",
+            "y": "9%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 1.1,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s2_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "BigShoulders-Bold",
+            "height": "12%",
+            "size": 94.0,
+            "text": "AT THE BOTTOM\nOF THE OCEAN",
+            "weight": 700,
+            "width": "86%",
+            "x": "50%",
+            "y": "12%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.3,
+              "dur": 0.8,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s2_swipe",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/kraft_swipe_strip.png",
+            "width": "130%",
+            "x": "165%",
+            "y": "50%"
+          },
+          "z": 20.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 2.42,
+                    "value": "165%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": "35%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s2_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s2_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "Your internet is sitting at the bottom of the ocean.",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 2.35,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s03_data",
+      "duration": 3.0,
+      "transition": {
+        "kind": "slide"
+      },
+      "items": [
+        {
+          "id": "s3_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_graph.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s3_ocean",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "55%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/ocean_torn_block.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "72.5%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "50.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.3,
+                    "value": "50.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "120%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.3,
+                    "value": "72.5%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 8.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.3,
+                    "value": 0.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s3_i1",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "18%",
+            "rotation": -6.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/phone_show_reel.png",
+            "width": "26%",
+            "x": "22%",
+            "y": "30%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.15,
+              "dur": 0.3,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s3_i2",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "15%",
+            "rotation": 4.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/call_bubble.png",
+            "width": "26%",
+            "x": "50%",
+            "y": "26%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.45,
+              "dur": 0.3,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s3_i3",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "15%",
+            "rotation": -3.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/paper_folder.png",
+            "width": "26%",
+            "x": "78%",
+            "y": "31%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.75,
+              "dur": 0.3,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s3_lhl_0",
+          "type": "rect",
+          "props": {
+            "corner_radius": 4.0,
+            "fill": "#F2B632",
+            "height": "4.2%",
+            "width": "22%",
+            "x": "22%",
+            "y": "41%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 0.5,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s3_lbl_0",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "NothingYouCouldDo",
+            "height": "4.5%",
+            "size": 52.0,
+            "text": "REELS",
+            "width": "24%",
+            "x": "22%",
+            "y": "41%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.5,
+              "dur": 0.25,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s3_lhl_1",
+          "type": "rect",
+          "props": {
+            "corner_radius": 4.0,
+            "fill": "#F2B632",
+            "height": "4.2%",
+            "width": "22%",
+            "x": "50%",
+            "y": "41%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 0.8,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s3_lbl_1",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "NothingYouCouldDo",
+            "height": "4.5%",
+            "size": 52.0,
+            "text": "CALLS",
+            "width": "24%",
+            "x": "50%",
+            "y": "41%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.8,
+              "dur": 0.25,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s3_lhl_2",
+          "type": "rect",
+          "props": {
+            "corner_radius": 4.0,
+            "fill": "#F2B632",
+            "height": "4.2%",
+            "width": "22%",
+            "x": "78%",
+            "y": "41%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 1.1,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s3_lbl_2",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "NothingYouCouldDo",
+            "height": "4.5%",
+            "size": 52.0,
+            "text": "BACKUPS",
+            "width": "24%",
+            "x": "78%",
+            "y": "41%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 1.1,
+              "dur": 0.25,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s3_br_0",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 20.0,
+            "x": "22%",
+            "x2": "28%",
+            "y": "44%",
+            "y2": "12%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.0,
+              "dur": 0.4,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s3_br_1",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 20.0,
+            "x": "50%",
+            "x2": "0%",
+            "y": "44%",
+            "y2": "12%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.1,
+              "dur": 0.4,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s3_br_2",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 20.0,
+            "x": "78%",
+            "x2": "-28%",
+            "y": "44%",
+            "y2": "12%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.2,
+              "dur": 0.4,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s3_trunk",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 20.0,
+            "x": "50%",
+            "x2": "0%",
+            "y": "56%",
+            "y2": "14%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.5,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s3_dot_0",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F2B632",
+            "height": "1.7%",
+            "width": "3%",
+            "x": "50%",
+            "y": "44%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.0,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.9,
+                    "value": "70%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s3_dot_1",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F2B632",
+            "height": "1.7%",
+            "width": "3%",
+            "x": "50%",
+            "y": "44%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.15,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": "70%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s3_dot_2",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F2B632",
+            "height": "1.7%",
+            "width": "3%",
+            "x": "50%",
+            "y": "44%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.3,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": "70%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s3_dot_3",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F2B632",
+            "height": "1.7%",
+            "width": "3%",
+            "x": "50%",
+            "y": "44%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.45,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": "70%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s3_dot_4",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F2B632",
+            "height": "1.7%",
+            "width": "3%",
+            "x": "50%",
+            "y": "44%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": "70%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s3_dot_5",
+          "type": "ellipse",
+          "props": {
+            "fill": "#F2B632",
+            "height": "1.7%",
+            "width": "3%",
+            "x": "50%",
+            "y": "44%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.75,
+                    "value": "44%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": "70%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s3_hl",
+          "type": "rect",
+          "props": {
+            "corner_radius": 6.0,
+            "fill": "#F2B632",
+            "height": "6.5%",
+            "width": "30%",
+            "x": "50%",
+            "y": "12%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 0.3,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s3_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "BigShoulders-Bold",
+            "height": "9%",
+            "size": 116.0,
+            "text": "ALMOST ALL DATA",
+            "weight": 700,
+            "width": "86%",
+            "x": "50%",
+            "y": "12%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.0,
+              "dur": 0.45,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s3_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s3_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "Almost all international data, your reels, your calls, your backups,",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 2.75,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s04_seabed",
+      "duration": 4.0,
+      "transition": {
+        "kind": "cut"
+      },
+      "items": [
+        {
+          "id": "s4_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_kraft_corners.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s4_map",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "46%",
+            "rotation": -2.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/world_map.png",
+            "width": "96%",
+            "x": "50%",
+            "y": "44%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "50%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 4.0,
+                    "value": "48%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s4_t1",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "5%",
+            "rotation": -35.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/tape_strip.png",
+            "width": "18%",
+            "x": "12%",
+            "y": "22%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "opacity",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.1,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.15,
+                    "value": 1.0,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.1,
+                    "value": 1.5,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.28,
+                    "value": 1.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.28,
+                    "value": "12.0%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.31,
+                    "value": "11.45%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.34,
+                    "value": "12.55%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.37,
+                    "value": "11.65%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.4,
+                    "value": "12.0%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s4_t2",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "5%",
+            "rotation": 30.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/tape_strip.png",
+            "width": "18%",
+            "x": "88%",
+            "y": "68%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "opacity",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.25,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.3,
+                    "value": 1.0,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.25,
+                    "value": 1.5,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.43,
+                    "value": 1.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.43,
+                    "value": "88.0%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.46,
+                    "value": "87.45%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.49,
+                    "value": "88.55%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.52,
+                    "value": "87.65%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.55,
+                    "value": "88.0%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s4_rt_0",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 12.0,
+            "x": "24%",
+            "x2": "22%",
+            "y": "38%",
+            "y2": "-2%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.4,
+              "dur": 0.8,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s4_rt_1",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 12.0,
+            "x": "46%",
+            "x2": "26%",
+            "y": "36%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.65,
+              "dur": 0.8,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s4_rt_2",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 12.0,
+            "x": "72%",
+            "x2": "12%",
+            "y": "42%",
+            "y2": "16%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.9,
+              "dur": 0.8,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s4_rt_3",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 12.0,
+            "x": "48%",
+            "x2": "4%",
+            "y": "42%",
+            "y2": "18%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.15,
+              "dur": 0.8,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s4_rt_4",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 12.0,
+            "x": "28%",
+            "x2": "6%",
+            "y": "44%",
+            "y2": "18%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.4,
+              "dur": 0.8,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s4_hl",
+          "type": "rect",
+          "props": {
+            "corner_radius": 6.0,
+            "fill": "#E8553D",
+            "height": "7%",
+            "width": "40%",
+            "x": "60%",
+            "y": "12%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 0.3,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s4_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "BigShoulders-Bold",
+            "height": "10%",
+            "size": 132.0,
+            "text": "ON THE SEABED",
+            "weight": 700,
+            "width": "86%",
+            "x": "50%",
+            "y": "12%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.0,
+              "dur": 0.45,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s4_swipe",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/kraft_swipe_strip.png",
+            "width": "130%",
+            "x": "165%",
+            "y": "50%"
+          },
+          "z": 20.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 3.82,
+                    "value": "165%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 4.0,
+                    "value": "35%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s4_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s4_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "travels through cables on the seabed.",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 3.75,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s05_hose",
+      "duration": 3.0,
+      "transition": {
+        "kind": "cut"
+      },
+      "items": [
+        {
+          "id": "s5_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_graph.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s5_hose",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "28%",
+            "rotation": -5.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/garden_hose.png",
+            "width": "56%",
+            "x": "50%",
+            "y": "36%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "-53.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.35,
+                    "value": "50.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "36.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.35,
+                    "value": "36.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": -13.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.35,
+                    "value": -5.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s5_cable",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "23%",
+            "rotation": 0.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/cable_cross.png",
+            "width": "40%",
+            "x": "50%",
+            "y": "64%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.5,
+              "dur": 0.3,
+              "ease": "out_back"
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.5,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": 8.0,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s5_arrow",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 8.0,
+            "x": "74%",
+            "x2": "-14%",
+            "y": "48%",
+            "y2": "10%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.9,
+              "dur": 0.3,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s5_hl",
+          "type": "rect",
+          "props": {
+            "corner_radius": 6.0,
+            "fill": "#F2B632",
+            "height": "5.5%",
+            "width": "32%",
+            "x": "62%",
+            "y": "15%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 0.3,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s5_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "BigShoulders-Bold",
+            "height": "11%",
+            "size": 98.0,
+            "text": "THICK AS A\nGARDEN HOSE",
+            "weight": 700,
+            "width": "86%",
+            "x": "50%",
+            "y": "12%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.0,
+              "dur": 0.45,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s5_really",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#E8553D",
+            "font": "NothingYouCouldDo",
+            "height": "8%",
+            "rotation": -8.0,
+            "size": 98.0,
+            "text": "REALLY",
+            "width": "36%",
+            "x": "80%",
+            "y": "70%"
+          },
+          "z": 6.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "opacity",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.7,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.75,
+                    "value": 1.0,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 1.7,
+                    "value": 1.5,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.88,
+                    "value": 1.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 1.88,
+                    "value": "80.0%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.91,
+                    "value": "79.45%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.94,
+                    "value": "80.55%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.97,
+                    "value": "79.65%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.0,
+                    "value": "80.0%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s5_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s5_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "Each one is about as thick as a garden hose.",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 2.75,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s06_globe",
+      "duration": 3.0,
+      "transition": {
+        "kind": "cut"
+      },
+      "items": [
+        {
+          "id": "s6_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_olive_halftone.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s6_ring_0",
+          "type": "ellipse",
+          "props": {
+            "fill": "#00000000",
+            "height": "34%",
+            "stroke": "#F1E6D320",
+            "stroke_width": 6.0,
+            "width": "60%",
+            "x": "50%",
+            "y": "46%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.6,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": 1.4,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s6_ring_1",
+          "type": "ellipse",
+          "props": {
+            "fill": "#00000000",
+            "height": "34%",
+            "stroke": "#F1E6D320",
+            "stroke_width": 6.0,
+            "width": "60%",
+            "x": "50%",
+            "y": "46%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.72,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": 1.4,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s6_ring_2",
+          "type": "ellipse",
+          "props": {
+            "fill": "#00000000",
+            "height": "34%",
+            "stroke": "#F1E6D320",
+            "stroke_width": 6.0,
+            "width": "60%",
+            "x": "50%",
+            "y": "46%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.84,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": 1.4,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s6_ring_3",
+          "type": "ellipse",
+          "props": {
+            "fill": "#00000000",
+            "height": "34%",
+            "stroke": "#F1E6D320",
+            "stroke_width": 6.0,
+            "width": "60%",
+            "x": "50%",
+            "y": "46%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.96,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": 1.4,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s6_ring_4",
+          "type": "ellipse",
+          "props": {
+            "fill": "#00000000",
+            "height": "34%",
+            "stroke": "#F1E6D320",
+            "stroke_width": 6.0,
+            "width": "60%",
+            "x": "50%",
+            "y": "46%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 1.08,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": 1.4,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s6_globe",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "38%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/globe_warm.png",
+            "width": "68%",
+            "x": "50%",
+            "y": "46%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 0.0,
+              "dur": 0.3,
+              "ease": "out_back"
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": -6.0,
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 1.0,
+                    "value": 6.0,
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.0,
+                    "value": -6.0,
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": 6.0,
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 2.6,
+                    "value": 1.0,
+                    "ease": "in_cubic"
+                  },
+                  {
+                    "t": 3.0,
+                    "value": 3.0,
+                    "ease": "in_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_0",
+          "type": "line",
+          "props": {
+            "rotation": 0.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "36%",
+            "x2": "16%",
+            "y": "34%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.4,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_1",
+          "type": "line",
+          "props": {
+            "rotation": 30.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "44%",
+            "x2": "16%",
+            "y": "34%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.5,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_2",
+          "type": "line",
+          "props": {
+            "rotation": 60.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "52%",
+            "x2": "16%",
+            "y": "34%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.6000000000000001,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_3",
+          "type": "line",
+          "props": {
+            "rotation": 90.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "60%",
+            "x2": "16%",
+            "y": "34%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.7000000000000001,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_4",
+          "type": "line",
+          "props": {
+            "rotation": 120.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "36%",
+            "x2": "16%",
+            "y": "42%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.8,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_5",
+          "type": "line",
+          "props": {
+            "rotation": 150.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "44%",
+            "x2": "16%",
+            "y": "42%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.9,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_6",
+          "type": "line",
+          "props": {
+            "rotation": 180.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "52%",
+            "x2": "16%",
+            "y": "42%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.0,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_7",
+          "type": "line",
+          "props": {
+            "rotation": 210.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "60%",
+            "x2": "16%",
+            "y": "42%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.1,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_8",
+          "type": "line",
+          "props": {
+            "rotation": 240.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "36%",
+            "x2": "16%",
+            "y": "50%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.2000000000000002,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_9",
+          "type": "line",
+          "props": {
+            "rotation": 270.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "44%",
+            "x2": "16%",
+            "y": "50%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.3,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_10",
+          "type": "line",
+          "props": {
+            "rotation": 300.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "52%",
+            "x2": "16%",
+            "y": "50%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.4,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_arc_11",
+          "type": "line",
+          "props": {
+            "rotation": 330.0,
+            "stroke": "#E8553D",
+            "stroke_width": 10.0,
+            "x": "60%",
+            "x2": "16%",
+            "y": "50%",
+            "y2": "6%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.5,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_hl",
+          "type": "rect",
+          "props": {
+            "corner_radius": 6.0,
+            "fill": "#E8553D",
+            "height": "6.5%",
+            "width": "52%",
+            "x": "50%",
+            "y": "8%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 0.3,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s6_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "12%",
+            "size": 116.0,
+            "text": "HUNDREDS\nOF THEM",
+            "weight": 700,
+            "width": "86%",
+            "x": "50%",
+            "y": "11%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.0,
+              "dur": 0.45,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s6_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s6_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "Hundreds of them, wrapped around the planet.",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 2.75,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s07_mumbai",
+      "duration": 2.6,
+      "transition": {
+        "kind": "cut"
+      },
+      "items": [
+        {
+          "id": "s7_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_kraft.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s7_map",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "48%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/india_map.png",
+            "width": "82%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "50%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": "49%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 1.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": 1.04,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s7_ring",
+          "type": "ellipse",
+          "props": {
+            "fill": "#00000000",
+            "height": "8%",
+            "stroke": "#F2B632",
+            "stroke_width": 4.0,
+            "width": "14%",
+            "x": "34%",
+            "y": "58%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.9,
+                    "value": 0.6,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.9,
+                    "value": 1.6,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": 1.2,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s7_pin",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "7%",
+            "rotation": -10.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/map_pin.png",
+            "width": "12%",
+            "x": "34%",
+            "y": "58%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "-15%",
+                    "ease": "out_back"
+                  },
+                  {
+                    "t": 0.5,
+                    "value": "-15%",
+                    "ease": "out_back"
+                  },
+                  {
+                    "t": 0.9,
+                    "value": "58%",
+                    "ease": "out_back"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s7_mhl",
+          "type": "rect",
+          "props": {
+            "corner_radius": 6.0,
+            "fill": "#F2B632",
+            "height": "5.5%",
+            "width": "32%",
+            "x": "70%",
+            "y": "36%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 1.2,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s7_mlbl",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "NothingYouCouldDo",
+            "height": "7%",
+            "rotation": -4.0,
+            "size": 82.0,
+            "text": "MUMBAI",
+            "width": "38%",
+            "x": "70%",
+            "y": "36%"
+          },
+          "z": 5.0
+        },
+        {
+          "id": "s7_arr",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 7.0,
+            "x": "66%",
+            "x2": "-28%",
+            "y": "40%",
+            "y2": "16%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 1.0,
+              "dur": 0.4,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s7_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "BigShoulders-Bold",
+            "height": "10%",
+            "size": 106.0,
+            "text": "INDIA'S ENTRY POINT",
+            "weight": 700,
+            "width": "88%",
+            "x": "50%",
+            "y": "12%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.0,
+              "dur": 0.45,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s7_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s7_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "In India, much of it comes ashore in Mumbai.",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 2.35,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s08_door",
+      "duration": 2.4,
+      "transition": {
+        "kind": "cut"
+      },
+      "items": [
+        {
+          "id": "s8_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_mustard_corners.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s8_tri1",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "22%",
+            "rotation": 0.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/kraft_triangle.png",
+            "width": "40%",
+            "x": "6%",
+            "y": "6%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "-45.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.35,
+                    "value": "6.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "6.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.35,
+                    "value": "6.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": -8.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.35,
+                    "value": 0.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s8_tri2",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "22%",
+            "rotation": 180.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/kraft_triangle.png",
+            "width": "40%",
+            "x": "94%",
+            "y": "94%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "145.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.35,
+                    "value": "94.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "94.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.35,
+                    "value": "94.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 188.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.35,
+                    "value": 180.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s8_gw",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "42%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/gateway_india.png",
+            "width": "78%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "50.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.4,
+                    "value": "50.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "120%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.4,
+                    "value": "50.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 8.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.4,
+                    "value": 0.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s8_arch",
+          "type": "ellipse",
+          "props": {
+            "fill": "#00000000",
+            "height": "13%",
+            "stroke": "#E8553D",
+            "stroke_width": 8.0,
+            "width": "22%",
+            "x": "50%",
+            "y": "60%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.6,
+              "dur": 0.5,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s8_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "BigShoulders-Bold",
+            "height": "10%",
+            "size": 144.0,
+            "text": "FRONT DOOR",
+            "weight": 700,
+            "width": "88%",
+            "x": "50%",
+            "y": "12%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.0,
+              "dur": 0.35,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s8_ul",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 8.0,
+            "x": "22%",
+            "x2": "56%",
+            "y": "19%",
+            "y2": "0%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.5,
+              "dur": 0.3,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s8_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s8_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "That's the front door of your internet.",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 2.15,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s09_anchors",
+      "duration": 3.5,
+      "transition": {
+        "kind": "cut"
+      },
+      "items": [
+        {
+          "id": "s9_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_olive_halftone.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s9_sky",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "21%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/sky_torn_strip.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "10%"
+          },
+          "z": 1.0
+        },
+        {
+          "id": "s9_floor",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "10%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/kraft_seafloor.png",
+            "width": "120%",
+            "x": "50%",
+            "y": "95%"
+          },
+          "z": 1.0
+        },
+        {
+          "id": "s9_cable",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 20.0,
+            "x": "0%",
+            "x2": "100%",
+            "y": "82%",
+            "y2": "0%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.0,
+              "dur": 0.3,
+              "ease": "out_cubic"
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 1.1,
+                    "value": "82%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.22,
+                    "value": "85%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.42,
+                    "value": "82%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s9_anchor",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "20%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/anchor.png",
+            "width": "34%",
+            "x": "40%",
+            "y": "66%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "-15%",
+                    "ease": "out_back"
+                  },
+                  {
+                    "t": 0.6,
+                    "value": "-15%",
+                    "ease": "out_back"
+                  },
+                  {
+                    "t": 1.1,
+                    "value": "66%",
+                    "ease": "out_back"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 1.1,
+                    "value": 0.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.25,
+                    "value": 6.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.45,
+                    "value": -4.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.7,
+                    "value": 0.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s9_trawler",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "16%",
+            "rotation": 3.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/trawler.png",
+            "width": "46%",
+            "x": "72%",
+            "y": "22%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.2,
+                    "value": "148.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.55,
+                    "value": "72.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.2,
+                    "value": "22.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.55,
+                    "value": "22.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.2,
+                    "value": 11.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.55,
+                    "value": 3.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.55,
+                    "value": "22.00%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.705,
+                    "value": "22.39%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.861,
+                    "value": "22.59%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.016,
+                    "value": "22.52%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.171,
+                    "value": "22.21%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.326,
+                    "value": "21.80%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.482,
+                    "value": "21.48%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.637,
+                    "value": "21.41%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.792,
+                    "value": "21.61%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.947,
+                    "value": "21.99%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.103,
+                    "value": "22.38%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.258,
+                    "value": "22.59%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.413,
+                    "value": "22.52%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.568,
+                    "value": "22.21%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.724,
+                    "value": "21.81%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.879,
+                    "value": "21.49%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.034,
+                    "value": "21.41%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.189,
+                    "value": "21.60%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.345,
+                    "value": "21.99%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.5,
+                    "value": "22.37%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s9_net",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "20%",
+            "rotation": -8.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/fishing_net.png",
+            "width": "36%",
+            "x": "74%",
+            "y": "52%"
+          },
+          "z": 1.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 1.0,
+                    "value": "74.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.35,
+                    "value": "74.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 1.0,
+                    "value": "-25%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.35,
+                    "value": "52.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 1.0,
+                    "value": -16.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.35,
+                    "value": -8.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s9_snap",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#E8553D",
+            "font": "NothingYouCouldDo",
+            "height": "12%",
+            "rotation": 10.0,
+            "size": 164.0,
+            "text": "SNAP!",
+            "width": "46%",
+            "x": "68%",
+            "y": "66%"
+          },
+          "z": 6.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "opacity",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.2,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.25,
+                    "value": 1.0,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 1.2,
+                    "value": 1.5,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.38,
+                    "value": 1.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 1.38,
+                    "value": "68.0%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.41,
+                    "value": "67.45%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.44,
+                    "value": "68.55%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.47,
+                    "value": "67.65%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.5,
+                    "value": "68.0%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s9_hl",
+          "type": "rect",
+          "props": {
+            "corner_radius": 6.0,
+            "fill": "#E8553D",
+            "height": "6.5%",
+            "width": "42%",
+            "x": "36%",
+            "y": "11%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 0.3,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s9_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "BigShoulders-Bold",
+            "height": "9%",
+            "size": 116.0,
+            "text": "ANCHORS + NETS",
+            "weight": 700,
+            "width": "86%",
+            "x": "50%",
+            "y": "11%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.0,
+              "dur": 0.4,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s9_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s9_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "What breaks them? Mostly ship anchors and fishing nets.",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 3.25,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s10_quake",
+      "duration": 1.7,
+      "transition": {
+        "kind": "cut"
+      },
+      "items": [
+        {
+          "id": "s10_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_kraft.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s10_slab",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "46%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/cracked_earth.png",
+            "width": "86%",
+            "x": "50%",
+            "y": "52%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "opacity",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.0,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.05,
+                    "value": 1.0,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 1.5,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.18,
+                    "value": 1.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.18,
+                    "value": "50.0%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.21,
+                    "value": "49.45%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.24,
+                    "value": "50.55%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.27,
+                    "value": "49.65%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.3,
+                    "value": "50.0%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.1,
+                    "value": "50%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.18,
+                    "value": "48.7%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.26,
+                    "value": "51.3%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.34,
+                    "value": "49.1%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.42,
+                    "value": "50.8%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.6,
+                    "value": "50%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s10_crack",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 14.0,
+            "x": "50%",
+            "x2": "0%",
+            "y": "38%",
+            "y2": "32%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.1,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s10_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "BigShoulders-Bold",
+            "height": "10%",
+            "size": 134.0,
+            "text": "EARTHQUAKES",
+            "weight": 700,
+            "width": "88%",
+            "x": "50%",
+            "y": "12%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_letter",
+              "at": 0.0,
+              "dur": 0.35,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s10_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s10_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "Sometimes earthquakes.",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 1.45,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s11_shark",
+      "duration": 1.8,
+      "transition": {
+        "kind": "cut"
+      },
+      "items": [
+        {
+          "id": "s11_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_olive_halftone.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s11_shark",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "44%",
+            "rotation": -6.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/shark.png",
+            "width": "84%",
+            "x": "50%",
+            "y": "46%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "167.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.3,
+                    "value": "50.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "46.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.3,
+                    "value": "46.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 2.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.3,
+                    "value": -6.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.3,
+                    "value": "50%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.8,
+                    "value": "47%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s11_stamp",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#E8553D",
+            "font": "NothingYouCouldDo",
+            "height": "10%",
+            "rotation": -6.0,
+            "size": 96.0,
+            "text": "RARELY THE SHARK",
+            "width": "84%",
+            "x": "50%",
+            "y": "64%"
+          },
+          "z": 6.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "opacity",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.9,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.95,
+                    "value": 1.0,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.9,
+                    "value": 1.5,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 1.08,
+                    "value": 1.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 1.08,
+                    "value": "50.0%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.11,
+                    "value": "49.45%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.14,
+                    "value": "50.55%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.17,
+                    "value": "49.65%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.2,
+                    "value": "50.0%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s11_hl",
+          "type": "rect",
+          "props": {
+            "corner_radius": 6.0,
+            "fill": "#E8553D",
+            "height": "6%",
+            "width": "48%",
+            "x": "50%",
+            "y": "14%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 0.3,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s11_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "12%",
+            "size": 106.0,
+            "text": "SHARKS GET\nTHE BLAME",
+            "weight": 700,
+            "width": "86%",
+            "x": "50%",
+            "y": "11%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.0,
+              "dur": 0.4,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s11_swipe",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/kraft_swipe_strip.png",
+            "width": "130%",
+            "x": "165%",
+            "y": "50%"
+          },
+          "z": 20.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 1.62,
+                    "value": "165%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 1.8,
+                    "value": "35%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s11_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s11_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "Sharks get the blame.",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 1.55,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s12_repair",
+      "duration": 3.5,
+      "transition": {
+        "kind": "slide"
+      },
+      "items": [
+        {
+          "id": "s12_bg",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_graph.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "50%"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s12_ocean",
+          "type": "image",
+          "props": {
+            "fit": "cover",
+            "height": "40%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/ocean_torn_block.png",
+            "width": "100%",
+            "x": "50%",
+            "y": "80%"
+          },
+          "z": 1.0
+        },
+        {
+          "id": "s12_ship",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "36%",
+            "rotation": -2.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/cable_ship.png",
+            "width": "78%",
+            "x": "50%",
+            "y": "46%"
+          },
+          "z": 2.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "-64.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.4,
+                    "value": "50.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": "46.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.4,
+                    "value": "46.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": -10.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 0.4,
+                    "value": -2.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 0.4,
+                    "value": "46.00%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.555,
+                    "value": "46.46%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.71,
+                    "value": "46.75%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 0.865,
+                    "value": "46.77%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.02,
+                    "value": "46.52%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.175,
+                    "value": "46.08%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.33,
+                    "value": "45.61%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.485,
+                    "value": "45.28%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.64,
+                    "value": "45.21%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.795,
+                    "value": "45.42%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.95,
+                    "value": "45.84%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.105,
+                    "value": "46.32%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.26,
+                    "value": "46.68%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.415,
+                    "value": "46.80%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.57,
+                    "value": "46.63%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.725,
+                    "value": "46.23%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.88,
+                    "value": "45.75%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.035,
+                    "value": "45.36%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.19,
+                    "value": "45.20%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.345,
+                    "value": "45.33%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.5,
+                    "value": "45.69%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s12_line",
+          "type": "line",
+          "props": {
+            "stroke": "#E8553D",
+            "stroke_width": 14.0,
+            "x": "66%",
+            "x2": "0%",
+            "y": "54%",
+            "y2": "30%"
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 0.6,
+              "dur": 0.6,
+              "ease": "out_cubic"
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 1.6,
+                    "value": "54%",
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.4,
+                    "value": "34%",
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s12_splice",
+          "type": "image",
+          "props": {
+            "fit": "contain",
+            "height": "14%",
+            "rotation": -4.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/splice_sleeve.png",
+            "width": "30%",
+            "x": "50%",
+            "y": "68%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "scale_pop",
+              "at": 2.0,
+              "dur": 0.3,
+              "ease": "out_back"
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 2.3,
+                    "value": 1.0,
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.45,
+                    "value": 1.1,
+                    "ease": "in_out_cubic"
+                  },
+                  {
+                    "t": 2.6,
+                    "value": 1.0,
+                    "ease": "in_out_cubic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s12_circ",
+          "type": "ellipse",
+          "props": {
+            "fill": "#00000000",
+            "height": "21%",
+            "stroke": "#F2B632",
+            "stroke_width": 6.0,
+            "width": "38%",
+            "x": "50%",
+            "y": "68%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "draw_on",
+              "at": 2.3,
+              "dur": 0.4,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s12_hl",
+          "type": "rect",
+          "props": {
+            "corner_radius": 6.0,
+            "fill": "#E8553D",
+            "height": "6.5%",
+            "width": "32%",
+            "x": "66%",
+            "y": "12%"
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "preset": "wipe",
+              "at": 0.3,
+              "dur": 0.25,
+              "ease": "out_cubic"
+            }
+          ]
+        },
+        {
+          "id": "s12_head",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#1B1A17",
+            "font": "BigShoulders-Bold",
+            "height": "10%",
+            "size": 124.0,
+            "text": "FIXED BY SHIPS",
+            "weight": 700,
+            "width": "86%",
+            "x": "50%",
+            "y": "12%"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.0,
+              "dur": 0.4,
+              "ease": "out_back"
+            }
+          ]
+        },
+        {
+          "id": "s12_cap_bg",
+          "type": "rect",
+          "props": {
+            "corner_radius": 14.0,
+            "fill": "#1B1A17CC",
+            "height": "10.0%",
+            "width": "84%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s12_cap_txt",
+          "type": "text",
+          "props": {
+            "align": "center",
+            "fill": "#F1E6D3",
+            "font": "BigShoulders-Bold",
+            "height": "9.0%",
+            "size": 46.0,
+            "text": "When one snaps, a special ship hauls it up and splices it back.",
+            "weight": 700,
+            "width": "80%",
+            "x": "50%",
+            "y": "78%"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 3.25,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s13_thanks",
+      "duration": 3.5,
+      "transition": {
+        "kind": "cut"
+      },
+      "items": [
+        {
+          "id": "s13_bg",
+          "type": "image",
+          "props": {
+            "x": "50%",
+            "y": "50%",
+            "width": "100%",
+            "height": "100%",
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/bg_coral_corners.png",
+            "fit": "cover"
+          },
+          "z": 0.0
+        },
+        {
+          "id": "s13_phone",
+          "type": "image",
+          "props": {
+            "x": "50%",
+            "y": "46%",
+            "width": "52%",
+            "height": "42%",
+            "rotation": 4.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/phone_blank.png",
+            "fit": "contain"
+          },
+          "z": 2.0
+        },
+        {
+          "id": "s13_ring",
+          "type": "ellipse",
+          "props": {
+            "x": "50%",
+            "y": "44%",
+            "width": "14%",
+            "height": "7.9%",
+            "fill": "#00000000",
+            "stroke": "#F2B632",
+            "stroke_width": 10.0
+          },
+          "z": 3.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 0.3,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.5,
+                    "value": 540.0,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 1.5,
+                    "value": 1.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 1.6,
+                    "value": 0.0,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s13_play",
+          "type": "ellipse",
+          "props": {
+            "x": "50%",
+            "y": "44%",
+            "width": "12%",
+            "height": "6.8%",
+            "fill": "#F1E6D3",
+            "stroke": "#1B1A17",
+            "stroke_width": 5.0
+          },
+          "z": 4.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.0,
+                    "ease": "out_back"
+                  },
+                  {
+                    "t": 1.58,
+                    "value": 0.0,
+                    "ease": "out_back"
+                  },
+                  {
+                    "t": 1.85,
+                    "value": 1.0,
+                    "ease": "out_back"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s13_ship",
+          "type": "image",
+          "props": {
+            "x": "20%",
+            "y": "70%",
+            "width": "26%",
+            "height": "14%",
+            "rotation": -4.0,
+            "src": "D:/Meer Games/SesMotion/examples/undersea_internet/assets/cable_ship.png",
+            "fit": "contain"
+          },
+          "z": 5.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 2.0,
+                    "value": "-38.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 2.35,
+                    "value": "20.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 2.0,
+                    "value": "70.0%",
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 2.35,
+                    "value": "70.0%",
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "rotation",
+                "keyframes": [
+                  {
+                    "t": 2.0,
+                    "value": -12.0,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 2.35,
+                    "value": -4.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "y",
+                "keyframes": [
+                  {
+                    "t": 2.35,
+                    "value": "70.00%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.514,
+                    "value": "70.30%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.679,
+                    "value": "70.48%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.843,
+                    "value": "70.47%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.007,
+                    "value": "70.27%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.171,
+                    "value": "69.96%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.336,
+                    "value": "69.67%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 3.5,
+                    "value": "69.51%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s13_head",
+          "type": "text",
+          "props": {
+            "x": "50%",
+            "y": "12%",
+            "width": "88%",
+            "height": "12%",
+            "text": "THANK A SHIP",
+            "size": 144.0,
+            "font": "BigShoulders-Bold",
+            "weight": 700,
+            "fill": "#F1E6D3",
+            "align": "center"
+          },
+          "z": 6.0,
+          "anims": [
+            {
+              "track": {
+                "prop": "opacity",
+                "keyframes": [
+                  {
+                    "t": 0.0,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.2,
+                    "value": 0.0,
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.25,
+                    "value": 1.0,
+                    "ease": "linear"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "scale",
+                "keyframes": [
+                  {
+                    "t": 2.2,
+                    "value": 1.5,
+                    "ease": "out_cubic"
+                  },
+                  {
+                    "t": 2.38,
+                    "value": 1.0,
+                    "ease": "out_cubic"
+                  }
+                ]
+              }
+            },
+            {
+              "track": {
+                "prop": "x",
+                "keyframes": [
+                  {
+                    "t": 2.38,
+                    "value": "50.0%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.41,
+                    "value": "49.45%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.44,
+                    "value": "50.55%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.47,
+                    "value": "49.65%",
+                    "ease": "linear"
+                  },
+                  {
+                    "t": 2.5,
+                    "value": "50.0%",
+                    "ease": "linear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "s13_cap_bg",
+          "type": "rect",
+          "props": {
+            "x": "50%",
+            "y": "78%",
+            "width": "84%",
+            "height": "10.0%",
+            "fill": "#1B1A17CC",
+            "corner_radius": 14.0
+          },
+          "z": 10.0
+        },
+        {
+          "id": "s13_cap_txt",
+          "type": "text",
+          "props": {
+            "x": "50%",
+            "y": "78%",
+            "width": "80%",
+            "height": "9.0%",
+            "text": "Next time a reel loads, thank a ship.",
+            "size": 46.0,
+            "font": "BigShoulders-Bold",
+            "weight": 700,
+            "fill": "#F1E6D3",
+            "align": "center"
+          },
+          "z": 11.0,
+          "anims": [
+            {
+              "preset": "per_word",
+              "at": 0.05,
+              "dur": 3.25,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "audio_tracks": [
+    {
+      "id": "vo",
+      "src": "D:/Meer Games/SesMotion/examples/undersea_internet/voiceover.wav",
+      "start": 0.0,
+      "offset": 0.0,
+      "volume": 1.0,
+      "fade_in": 0.02,
+      "fade_out": 0.1
+    }
+  ]
+}

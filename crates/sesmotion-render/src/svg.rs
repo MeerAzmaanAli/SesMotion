@@ -1,12 +1,39 @@
-//! Lightweight SVG subset parser lowering basic SVG shapes into [`DrawOp`]s.
+//! Full-featured pure-Rust SVG parser lowering shapes, paths (curves & arcs), groups, transforms, and text into [`DrawOp`]s (`P30-T1`..`T5`).
 
 use crate::display_list::{DrawOp, DrawShape, Paint, Rgba8, Stroke};
 use crate::effects::LayerEffects;
 use crate::renderer::RenderError;
 use sesmotion_core::Color;
-use sesmotion_layout::{RectPx, Transform2D};
+use sesmotion_layout::{layout_text, BuiltinFont, RectPx, TextAlign, TextStyle, Transform2D};
 
-/// Parses an SVG XML string and lowers supported primitives into [`DrawOp`]s mapped to `target`.
+#[derive(Debug, Clone)]
+struct GroupState {
+    tx: f64,
+    ty: f64,
+    sx: f64,
+    sy: f64,
+    fill: Option<Option<Paint>>,
+    stroke: Option<Option<Stroke>>,
+    even_odd: bool,
+    opacity: f64,
+}
+
+impl Default for GroupState {
+    fn default() -> Self {
+        Self {
+            tx: 0.0,
+            ty: 0.0,
+            sx: 1.0,
+            sy: 1.0,
+            fill: None,
+            stroke: None,
+            even_odd: false,
+            opacity: 1.0,
+        }
+    }
+}
+
+/// Parses an SVG XML string and lowers supported primitives, paths, groups, and text into [`DrawOp`]s mapped to `target`.
 ///
 /// # Errors
 /// Returns [`RenderError::Unsupported`] if `<svg` is missing or malformed.
@@ -30,117 +57,762 @@ pub fn parse_svg_to_ops(
     } else {
         1.0
     };
+    let s_min = sx.min(sy);
 
     let mut ops = Vec::new();
+    let mut stack = vec![GroupState::default()];
     let mut rest = svg_xml;
+    let mut skip_defs_depth: usize = 0;
+
     while let Some(start) = rest.find('<') {
         let after = &rest[start + 1..];
         let Some(end) = after.find('>') else {
             break;
         };
-        let tag = after[..end].trim();
+        let raw_tag = after[..end].trim();
         rest = &after[end + 1..];
 
-        if tag.starts_with('/')
-            || tag.starts_with('?')
-            || tag.starts_with('!')
-            || tag.starts_with("svg")
-        {
+        if raw_tag.starts_with('?') || raw_tag.starts_with('!') {
+            continue;
+        }
+        if raw_tag.starts_with("defs") {
+            if !raw_tag.ends_with('/') {
+                skip_defs_depth += 1;
+            }
+            continue;
+        }
+        if raw_tag.starts_with("/defs") {
+            skip_defs_depth = skip_defs_depth.saturating_sub(1);
+            continue;
+        }
+        if skip_defs_depth > 0 {
             continue;
         }
 
-        if let Some(attrs) = tag.strip_prefix("rect") {
+        if raw_tag.starts_with("/g") {
+            if stack.len() > 1 {
+                stack.pop();
+            }
+            continue;
+        }
+        if raw_tag.starts_with('/') || raw_tag.starts_with("svg") {
+            continue;
+        }
+
+        let self_closing = raw_tag.ends_with('/');
+        let tag = raw_tag.trim_end_matches('/').trim();
+        let cur = stack.last().cloned().unwrap_or_default();
+
+        if let Some(attrs) = tag
+            .strip_prefix('g')
+            .filter(|a| a.is_empty() || a.starts_with(char::is_whitespace))
+        {
+            if !self_closing {
+                let mut next = cur.clone();
+                if let Some((tx, ty, gsx, gsy)) =
+                    attr_str(attrs, "transform").and_then(parse_simple_transform)
+                {
+                    next.tx += tx * next.sx;
+                    next.ty += ty * next.sy;
+                    next.sx *= gsx;
+                    next.sy *= gsy;
+                }
+                if let Some(f) = resolve_fill_attr(attrs) {
+                    next.fill = Some(f);
+                }
+                if let Some(st) = resolve_stroke_attr(attrs, s_min) {
+                    next.stroke = Some(st);
+                }
+                if attr_or_style(attrs, "fill-rule").is_some_and(|v| v == "evenodd") {
+                    next.even_odd = true;
+                }
+                if let Some(op) = attr_f64(attrs, "opacity") {
+                    next.opacity *= op.clamp(0.0, 1.0);
+                }
+                stack.push(next);
+            }
+            continue;
+        }
+
+        let (ltx, lty, lsx, lsy) = attr_str(tag, "transform")
+            .and_then(parse_simple_transform)
+            .unwrap_or((0.0, 0.0, 1.0, 1.0));
+        let eff_tx = cur.tx + ltx * cur.sx;
+        let eff_ty = cur.ty + lty * cur.sy;
+        let eff_sx = cur.sx * lsx;
+        let eff_sy = cur.sy * lsy;
+        let map_x = |x: f64| target.x + ((x * eff_sx + eff_tx) - vb_x) * sx;
+        let map_y = |y: f64| target.y + ((y * eff_sy + eff_ty) - vb_y) * sy;
+
+        let mut item_transform = transform;
+        item_transform.opacity *=
+            cur.opacity * attr_f64(tag, "opacity").unwrap_or(1.0).clamp(0.0, 1.0);
+
+        let fill = resolve_fill_attr(tag)
+            .unwrap_or_else(|| cur.fill.clone().unwrap_or(Some(Paint::Solid(Rgba8::BLACK))));
+        let stroke = resolve_stroke_attr(tag, s_min * eff_sx.min(eff_sy))
+            .unwrap_or_else(|| cur.stroke.clone().unwrap_or(None));
+        let even_odd = attr_or_style(tag, "fill-rule").map_or(cur.even_odd, |v| v == "evenodd");
+
+        if let Some(attrs) = strip_tag(tag, "rect") {
             let x = attr_f64(attrs, "x").unwrap_or(0.0);
             let y = attr_f64(attrs, "y").unwrap_or(0.0);
             let w = attr_f64(attrs, "width").unwrap_or(0.0);
             let h = attr_f64(attrs, "height").unwrap_or(0.0);
-            let rx = attr_f64(attrs, "rx").unwrap_or(0.0) * sx.min(sy);
-            let fill = parse_fill(attrs);
-            let stroke = parse_stroke(attrs, sx.min(sy));
+            let rx = attr_f64(attrs, "rx")
+                .or_else(|| attr_f64(attrs, "ry"))
+                .unwrap_or(0.0)
+                * s_min
+                * eff_sx.min(eff_sy);
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
-                transform,
+                transform: item_transform,
                 effects: LayerEffects::default(),
                 shape: DrawShape::Rect {
                     rect: RectPx {
-                        x: target.x + (x - vb_x) * sx,
-                        y: target.y + (y - vb_y) * sy,
-                        width: w * sx,
-                        height: h * sy,
+                        x: map_x(x),
+                        y: map_y(y),
+                        width: w * eff_sx * sx,
+                        height: h * eff_sy * sy,
                     },
                     corner_radius: rx,
                     fill,
                     stroke,
                 },
             });
-        } else if let Some(attrs) = tag.strip_prefix("circle") {
+        } else if let Some(attrs) = strip_tag(tag, "circle") {
             let cx = attr_f64(attrs, "cx").unwrap_or(0.0);
             let cy = attr_f64(attrs, "cy").unwrap_or(0.0);
             let r = attr_f64(attrs, "r").unwrap_or(0.0);
-            let fill = parse_fill(attrs);
-            let stroke = parse_stroke(attrs, sx.min(sy));
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
-                transform,
+                transform: item_transform,
                 effects: LayerEffects::default(),
                 shape: DrawShape::Ellipse {
                     rect: RectPx {
-                        x: target.x + (cx - r - vb_x) * sx,
-                        y: target.y + (cy - r - vb_y) * sy,
-                        width: (r * 2.0) * sx,
-                        height: (r * 2.0) * sy,
+                        x: map_x(cx - r),
+                        y: map_y(cy - r),
+                        width: (r * 2.0) * eff_sx * sx,
+                        height: (r * 2.0) * eff_sy * sy,
                     },
                     fill,
                     stroke,
                 },
             });
-        } else if let Some(attrs) = tag.strip_prefix("ellipse") {
+        } else if let Some(attrs) = strip_tag(tag, "ellipse") {
             let cx = attr_f64(attrs, "cx").unwrap_or(0.0);
             let cy = attr_f64(attrs, "cy").unwrap_or(0.0);
             let rx = attr_f64(attrs, "rx").unwrap_or(0.0);
             let ry = attr_f64(attrs, "ry").unwrap_or(0.0);
-            let fill = parse_fill(attrs);
-            let stroke = parse_stroke(attrs, sx.min(sy));
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
-                transform,
+                transform: item_transform,
                 effects: LayerEffects::default(),
                 shape: DrawShape::Ellipse {
                     rect: RectPx {
-                        x: target.x + (cx - rx - vb_x) * sx,
-                        y: target.y + (cy - ry - vb_y) * sy,
-                        width: (rx * 2.0) * sx,
-                        height: (ry * 2.0) * sy,
+                        x: map_x(cx - rx),
+                        y: map_y(cy - ry),
+                        width: (rx * 2.0) * eff_sx * sx,
+                        height: (ry * 2.0) * eff_sy * sy,
                     },
                     fill,
                     stroke,
                 },
             });
-        } else if let Some(attrs) = tag.strip_prefix("line") {
+        } else if let Some(attrs) = strip_tag(tag, "line") {
             let x1 = attr_f64(attrs, "x1").unwrap_or(0.0);
             let y1 = attr_f64(attrs, "y1").unwrap_or(0.0);
             let x2 = attr_f64(attrs, "x2").unwrap_or(0.0);
             let y2 = attr_f64(attrs, "y2").unwrap_or(0.0);
-            let stroke = parse_stroke(attrs, sx.min(sy)).unwrap_or(Stroke {
+            let st = stroke.unwrap_or(Stroke {
                 paint: Paint::Solid(Rgba8::WHITE),
-                width: 2.0 * sx.min(sy),
+                width: 2.0 * s_min,
             });
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
-                transform,
+                transform: item_transform,
                 effects: LayerEffects::default(),
                 shape: DrawShape::Line {
-                    x1: target.x + (x1 - vb_x) * sx,
-                    y1: target.y + (y1 - vb_y) * sy,
-                    x2: target.x + (x2 - vb_x) * sx,
-                    y2: target.y + (y2 - vb_y) * sy,
-                    stroke,
+                    x1: map_x(x1),
+                    y1: map_y(y1),
+                    x2: map_x(x2),
+                    y2: map_y(y2),
+                    stroke: st,
                 },
             });
+        } else if let Some(attrs) = strip_tag(tag, "polygon") {
+            if let Some(pts_raw) = attr_str(attrs, "points") {
+                let pts = parse_points_list(pts_raw)
+                    .into_iter()
+                    .map(|[px, py]| [map_x(px), map_y(py)])
+                    .collect::<Vec<_>>();
+                if pts.len() >= 3 {
+                    ops.push(DrawOp {
+                        item_id: item_id.to_owned(),
+                        transform: item_transform,
+                        effects: LayerEffects::default(),
+                        shape: DrawShape::Polygon {
+                            subpaths: vec![pts],
+                            closed: true,
+                            even_odd,
+                            fill,
+                            stroke,
+                        },
+                    });
+                }
+            }
+        } else if let Some(attrs) = strip_tag(tag, "polyline") {
+            if let Some(pts_raw) = attr_str(attrs, "points") {
+                let pts = parse_points_list(pts_raw)
+                    .into_iter()
+                    .map(|[px, py]| [map_x(px), map_y(py)])
+                    .collect::<Vec<_>>();
+                if pts.len() >= 2 {
+                    ops.push(DrawOp {
+                        item_id: item_id.to_owned(),
+                        transform: item_transform,
+                        effects: LayerEffects::default(),
+                        shape: DrawShape::Polygon {
+                            subpaths: vec![pts],
+                            closed: false,
+                            even_odd,
+                            fill: None,
+                            stroke,
+                        },
+                    });
+                }
+            }
+        } else if let Some(attrs) = strip_tag(tag, "path") {
+            if let Some(d) = attr_str(attrs, "d") {
+                let (subpaths, closed) = parse_svg_path_d(d);
+                let mapped: Vec<Vec<[f64; 2]>> = subpaths
+                    .into_iter()
+                    .map(|sp| {
+                        sp.into_iter()
+                            .map(|[px, py]| [map_x(px), map_y(py)])
+                            .collect()
+                    })
+                    .filter(|sp: &Vec<[f64; 2]>| sp.len() >= 2)
+                    .collect();
+                if !mapped.is_empty() {
+                    ops.push(DrawOp {
+                        item_id: item_id.to_owned(),
+                        transform: item_transform,
+                        effects: LayerEffects::default(),
+                        shape: DrawShape::Polygon {
+                            subpaths: mapped,
+                            closed,
+                            even_odd,
+                            fill,
+                            stroke,
+                        },
+                    });
+                }
+            }
+        } else if let Some(attrs) = strip_tag(tag, "text") {
+            if !self_closing {
+                if let Some(close_idx) = rest.find("</text>") {
+                    let text_body = strip_inner_tags(&rest[..close_idx]).trim().to_owned();
+                    rest = &rest[close_idx + "</text>".len()..];
+                    if !text_body.is_empty() {
+                        let tx = attr_f64(attrs, "x").unwrap_or(0.0);
+                        let ty = attr_f64(attrs, "y").unwrap_or(0.0);
+                        let font_size = attr_f64(attrs, "font-size").unwrap_or(16.0) * s_min;
+                        let color = match fill {
+                            Some(Paint::Solid(c)) => c,
+                            _ => Rgba8::BLACK,
+                        };
+                        let style = TextStyle {
+                            size: font_size,
+                            weight: 700,
+                            letter_spacing: 0.0,
+                            line_height: 1.2,
+                            align: TextAlign::Left,
+                            max_width: target.width.max(100.0),
+                            max_height: target.height.max(100.0),
+                            auto_fit: false,
+                            min_size: font_size,
+                            max_size: font_size,
+                            highlight: None,
+                        };
+                        let layout = layout_text(&text_body, &style, &BuiltinFont);
+                        ops.push(DrawOp {
+                            item_id: item_id.to_owned(),
+                            transform: item_transform,
+                            effects: LayerEffects::default(),
+                            shape: DrawShape::Text {
+                                rect: RectPx {
+                                    x: map_x(tx),
+                                    y: map_y(ty) - font_size * 0.85,
+                                    width: layout.total_width.max(1.0),
+                                    height: layout.total_height.max(1.0),
+                                },
+                                layout,
+                                color,
+                                highlight_color: None,
+                                weight: 700,
+                                font_name: None,
+                            },
+                        });
+                    }
+                }
+            }
         }
     }
 
     Ok(ops)
+}
+
+fn strip_tag<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    let rest = tag.strip_prefix(name)?;
+    if rest.is_empty() || rest.starts_with(char::is_whitespace) {
+        Some(rest)
+    } else {
+        None
+    }
+}
+
+fn strip_inner_tags(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut in_tag = false;
+    for ch in s.chars() {
+        if ch == '<' {
+            in_tag = true;
+        } else if ch == '>' {
+            in_tag = false;
+        } else if !in_tag {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+fn parse_simple_transform(raw: &str) -> Option<(f64, f64, f64, f64)> {
+    let mut tx = 0.0;
+    let mut ty = 0.0;
+    let mut sx = 1.0;
+    let mut sy = 1.0;
+    let mut matched = false;
+    let mut s = raw.trim();
+    while let Some(open) = s.find('(') {
+        let name = s[..open].trim();
+        let after = &s[open + 1..];
+        let Some(close) = after.find(')') else {
+            break;
+        };
+        let args: Vec<f64> = after[..close]
+            .split(|c: char| c.is_whitespace() || c == ',')
+            .filter(|p| !p.is_empty())
+            .filter_map(|p| p.parse::<f64>().ok())
+            .collect();
+        match name {
+            "translate" => {
+                tx += args.first().copied().unwrap_or(0.0);
+                ty += args.get(1).copied().unwrap_or(0.0);
+                matched = true;
+            }
+            "scale" => {
+                let s0 = args.first().copied().unwrap_or(1.0);
+                let s1 = args.get(1).copied().unwrap_or(s0);
+                sx *= s0;
+                sy *= s1;
+                matched = true;
+            }
+            "matrix" if args.len() == 6 => {
+                sx *= args[0];
+                sy *= args[3];
+                tx += args[4];
+                ty += args[5];
+                matched = true;
+            }
+            _ => {}
+        }
+        s = after[close + 1..].trim();
+    }
+    if matched {
+        Some((tx, ty, sx, sy))
+    } else {
+        None
+    }
+}
+
+fn parse_points_list(raw: &str) -> Vec<[f64; 2]> {
+    let nums: Vec<f64> = raw
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|s| !s.is_empty())
+        .filter_map(|s| s.parse::<f64>().ok())
+        .collect();
+    nums.as_chunks::<2>().0.to_vec()
+}
+
+fn parse_svg_path_d(d: &str) -> (Vec<Vec<[f64; 2]>>, bool) {
+    let tokens = tokenize_svg_path(d);
+    let mut subpaths: Vec<Vec<[f64; 2]>> = Vec::new();
+    let mut cur_path: Vec<[f64; 2]> = Vec::new();
+    let mut cur = [0.0_f64, 0.0_f64];
+    let mut start_pt = [0.0_f64, 0.0_f64];
+    let mut last_ctrl: Option<[f64; 2]> = None;
+    let mut last_cmd = 'M';
+    let mut any_closed = false;
+    let mut i = 0;
+
+    let read_num = |idx: &mut usize| -> Option<f64> {
+        let tok = tokens.get(*idx)?;
+        if tok.len() == 1 && tok.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
+            return None;
+        }
+        *idx += 1;
+        tok.parse::<f64>().ok()
+    };
+
+    while i < tokens.len() {
+        let tok = &tokens[i];
+        let cmd = if tok.len() == 1 && tok.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
+            i += 1;
+            tok.chars().next().unwrap_or('M')
+        } else {
+            last_cmd
+        };
+        let is_rel = cmd.is_ascii_lowercase();
+        let ucmd = cmd.to_ascii_uppercase();
+
+        match ucmd {
+            'M' => {
+                if let (Some(x), Some(y)) = (read_num(&mut i), read_num(&mut i)) {
+                    if !cur_path.is_empty() {
+                        subpaths.push(std::mem::take(&mut cur_path));
+                    }
+                    cur = if is_rel {
+                        [cur[0] + x, cur[1] + y]
+                    } else {
+                        [x, y]
+                    };
+                    start_pt = cur;
+                    cur_path.push(cur);
+                    last_cmd = if is_rel { 'l' } else { 'L' };
+                    last_ctrl = None;
+                }
+            }
+            'L' => {
+                if let (Some(x), Some(y)) = (read_num(&mut i), read_num(&mut i)) {
+                    cur = if is_rel {
+                        [cur[0] + x, cur[1] + y]
+                    } else {
+                        [x, y]
+                    };
+                    cur_path.push(cur);
+                    last_cmd = cmd;
+                    last_ctrl = None;
+                }
+            }
+            'H' => {
+                if let Some(x) = read_num(&mut i) {
+                    cur[0] = if is_rel { cur[0] + x } else { x };
+                    cur_path.push(cur);
+                    last_cmd = cmd;
+                    last_ctrl = None;
+                }
+            }
+            'V' => {
+                if let Some(y) = read_num(&mut i) {
+                    cur[1] = if is_rel { cur[1] + y } else { y };
+                    cur_path.push(cur);
+                    last_cmd = cmd;
+                    last_ctrl = None;
+                }
+            }
+            'C' => {
+                if let (Some(x1), Some(y1), Some(x2), Some(y2), Some(x), Some(y)) = (
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                ) {
+                    let c1 = if is_rel {
+                        [cur[0] + x1, cur[1] + y1]
+                    } else {
+                        [x1, y1]
+                    };
+                    let c2 = if is_rel {
+                        [cur[0] + x2, cur[1] + y2]
+                    } else {
+                        [x2, y2]
+                    };
+                    let p1 = if is_rel {
+                        [cur[0] + x, cur[1] + y]
+                    } else {
+                        [x, y]
+                    };
+                    flatten_cubic(cur, c1, c2, p1, 12, &mut cur_path);
+                    cur = p1;
+                    last_ctrl = Some(c2);
+                    last_cmd = cmd;
+                }
+            }
+            'S' => {
+                if let (Some(x2), Some(y2), Some(x), Some(y)) = (
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                ) {
+                    let c1 = match last_ctrl {
+                        Some(lc) if matches!(last_cmd.to_ascii_uppercase(), 'C' | 'S') => {
+                            [2.0 * cur[0] - lc[0], 2.0 * cur[1] - lc[1]]
+                        }
+                        _ => cur,
+                    };
+                    let c2 = if is_rel {
+                        [cur[0] + x2, cur[1] + y2]
+                    } else {
+                        [x2, y2]
+                    };
+                    let p1 = if is_rel {
+                        [cur[0] + x, cur[1] + y]
+                    } else {
+                        [x, y]
+                    };
+                    flatten_cubic(cur, c1, c2, p1, 12, &mut cur_path);
+                    cur = p1;
+                    last_ctrl = Some(c2);
+                    last_cmd = cmd;
+                }
+            }
+            'Q' => {
+                if let (Some(x1), Some(y1), Some(x), Some(y)) = (
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                ) {
+                    let c1 = if is_rel {
+                        [cur[0] + x1, cur[1] + y1]
+                    } else {
+                        [x1, y1]
+                    };
+                    let p1 = if is_rel {
+                        [cur[0] + x, cur[1] + y]
+                    } else {
+                        [x, y]
+                    };
+                    flatten_quad(cur, c1, p1, 10, &mut cur_path);
+                    cur = p1;
+                    last_ctrl = Some(c1);
+                    last_cmd = cmd;
+                }
+            }
+            'T' => {
+                if let (Some(x), Some(y)) = (read_num(&mut i), read_num(&mut i)) {
+                    let c1 = match last_ctrl {
+                        Some(lc) if matches!(last_cmd.to_ascii_uppercase(), 'Q' | 'T') => {
+                            [2.0 * cur[0] - lc[0], 2.0 * cur[1] - lc[1]]
+                        }
+                        _ => cur,
+                    };
+                    let p1 = if is_rel {
+                        [cur[0] + x, cur[1] + y]
+                    } else {
+                        [x, y]
+                    };
+                    flatten_quad(cur, c1, p1, 10, &mut cur_path);
+                    cur = p1;
+                    last_ctrl = Some(c1);
+                    last_cmd = cmd;
+                }
+            }
+            'A' => {
+                if let (Some(rx), Some(ry), Some(rot), Some(large), Some(sweep), Some(x), Some(y)) = (
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                    read_num(&mut i),
+                ) {
+                    let p1 = if is_rel {
+                        [cur[0] + x, cur[1] + y]
+                    } else {
+                        [x, y]
+                    };
+                    flatten_arc(
+                        cur,
+                        rx.abs(),
+                        ry.abs(),
+                        rot,
+                        large > 0.5,
+                        sweep > 0.5,
+                        p1,
+                        16,
+                        &mut cur_path,
+                    );
+                    cur = p1;
+                    last_ctrl = None;
+                    last_cmd = cmd;
+                }
+            }
+            'Z' => {
+                any_closed = true;
+                cur = start_pt;
+                if !cur_path.is_empty() {
+                    subpaths.push(std::mem::take(&mut cur_path));
+                }
+                last_ctrl = None;
+            }
+            _ => {
+                i += 1;
+            }
+        }
+    }
+    if !cur_path.is_empty() {
+        subpaths.push(cur_path);
+    }
+    (subpaths, any_closed)
+}
+
+fn flatten_cubic(
+    p0: [f64; 2],
+    c1: [f64; 2],
+    c2: [f64; 2],
+    p1: [f64; 2],
+    steps: usize,
+    out: &mut Vec<[f64; 2]>,
+) {
+    for s in 1..=steps {
+        let u = (s as f64) / (steps as f64);
+        let inv = 1.0 - u;
+        let x = inv * inv * inv * p0[0]
+            + 3.0 * inv * inv * u * c1[0]
+            + 3.0 * inv * u * u * c2[0]
+            + u * u * u * p1[0];
+        let y = inv * inv * inv * p0[1]
+            + 3.0 * inv * inv * u * c1[1]
+            + 3.0 * inv * u * u * c2[1]
+            + u * u * u * p1[1];
+        out.push([x, y]);
+    }
+}
+
+fn flatten_quad(p0: [f64; 2], c1: [f64; 2], p1: [f64; 2], steps: usize, out: &mut Vec<[f64; 2]>) {
+    for s in 1..=steps {
+        let u = (s as f64) / (steps as f64);
+        let inv = 1.0 - u;
+        let x = inv * inv * p0[0] + 2.0 * inv * u * c1[0] + u * u * p1[0];
+        let y = inv * inv * p0[1] + 2.0 * inv * u * c1[1] + u * u * p1[1];
+        out.push([x, y]);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn flatten_arc(
+    p0: [f64; 2],
+    mut rx: f64,
+    mut ry: f64,
+    x_rot_deg: f64,
+    large_arc: bool,
+    sweep: bool,
+    p1: [f64; 2],
+    steps: usize,
+    out: &mut Vec<[f64; 2]>,
+) {
+    if rx < 1e-6 || ry < 1e-6 || ((p0[0] - p1[0]).abs() < 1e-6 && (p0[1] - p1[1]).abs() < 1e-6) {
+        out.push(p1);
+        return;
+    }
+    let phi = x_rot_deg.to_radians();
+    let cos_p = phi.cos();
+    let sin_p = phi.sin();
+    let dx2 = (p0[0] - p1[0]) * 0.5;
+    let dy2 = (p0[1] - p1[1]) * 0.5;
+    let x1p = cos_p * dx2 + sin_p * dy2;
+    let y1p = -sin_p * dx2 + cos_p * dy2;
+
+    let lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
+    if lam > 1.0 {
+        let s = lam.sqrt();
+        rx *= s;
+        ry *= s;
+    }
+
+    let rx2 = rx * rx;
+    let ry2 = ry * ry;
+    let num = (rx2 * ry2 - rx2 * y1p * y1p - ry2 * x1p * x1p).max(0.0);
+    let den = (rx2 * y1p * y1p + ry2 * x1p * x1p).max(1e-9);
+    let sign = if large_arc == sweep { -1.0 } else { 1.0 };
+    let factor = sign * (num / den).sqrt();
+    let cxp = factor * (rx * y1p) / ry;
+    let cyp = factor * -(ry * x1p) / rx;
+
+    let cx = cos_p * cxp - sin_p * cyp + (p0[0] + p1[0]) * 0.5;
+    let cy = sin_p * cxp + cos_p * cyp + (p0[1] + p1[1]) * 0.5;
+
+    let vec_angle = |ux: f64, uy: f64, vx: f64, vy: f64| -> f64 {
+        let dot = ux * vx + uy * vy;
+        let len = ((ux * ux + uy * uy) * (vx * vx + vy * vy)).sqrt().max(1e-9);
+        let ang = (dot / len).clamp(-1.0, 1.0).acos();
+        if ux * vy - uy * vx < 0.0 {
+            -ang
+        } else {
+            ang
+        }
+    };
+
+    let theta1 = vec_angle(1.0, 0.0, (x1p - cxp) / rx, (y1p - cyp) / ry);
+    let mut dtheta = vec_angle(
+        (x1p - cxp) / rx,
+        (y1p - cyp) / ry,
+        (-x1p - cxp) / rx,
+        (-y1p - cyp) / ry,
+    );
+    if !sweep && dtheta > 0.0 {
+        dtheta -= std::f64::consts::TAU;
+    } else if sweep && dtheta < 0.0 {
+        dtheta += std::f64::consts::TAU;
+    }
+
+    for s in 1..=steps {
+        let t = theta1 + dtheta * ((s as f64) / (steps as f64));
+        let ex = rx * t.cos();
+        let ey = ry * t.sin();
+        out.push([cx + cos_p * ex - sin_p * ey, cy + sin_p * ex + cos_p * ey]);
+    }
+}
+
+fn tokenize_svg_path(d: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut buf = String::new();
+    let chars: Vec<char> = d.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_ascii_alphabetic() && c != 'e' && c != 'E' {
+            if !buf.is_empty() {
+                tokens.push(std::mem::take(&mut buf));
+            }
+            tokens.push(c.to_string());
+        } else if c.is_whitespace() || c == ',' {
+            if !buf.is_empty() {
+                tokens.push(std::mem::take(&mut buf));
+            }
+        } else if ((c == '-' || c == '+')
+            && !buf.is_empty()
+            && !buf.ends_with('e')
+            && !buf.ends_with('E'))
+            || (c == '.' && buf.contains('.'))
+        {
+            tokens.push(std::mem::take(&mut buf));
+            buf.push(c);
+        } else {
+            buf.push(c);
+        }
+        i += 1;
+    }
+    if !buf.is_empty() {
+        tokens.push(buf);
+    }
+    tokens
 }
 
 fn parse_viewbox(svg_xml: &str) -> Option<(f64, f64, f64, f64)> {
@@ -158,46 +830,98 @@ fn parse_viewbox(svg_xml: &str) -> Option<(f64, f64, f64, f64)> {
 }
 
 fn attr_str<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
-    let needle = format!("{name}=\"");
-    let pos = tag.find(&needle)?;
-    let rest = &tag[pos + needle.len()..];
-    let end = rest.find('"')?;
-    Some(&rest[..end])
+    for quote in ['"', '\''] {
+        let needle = format!("{name}={quote}");
+        if let Some(pos) = tag.find(&needle) {
+            let rest = &tag[pos + needle.len()..];
+            if let Some(end) = rest.find(quote) {
+                return Some(&rest[..end]);
+            }
+        }
+    }
+    None
+}
+
+fn attr_or_style<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    if let Some(v) = attr_str(tag, name) {
+        return Some(v);
+    }
+    let style = attr_str(tag, "style")?;
+    for decl in style.split(';') {
+        if let Some((k, v)) = decl.split_once(':') {
+            if k.trim() == name {
+                return Some(v.trim());
+            }
+        }
+    }
+    None
 }
 
 fn attr_f64(tag: &str, name: &str) -> Option<f64> {
-    attr_str(tag, name)?
+    attr_or_style(tag, name)?
         .trim()
         .strip_suffix("px")
-        .unwrap_or_else(|| attr_str(tag, name).unwrap_or(""))
+        .unwrap_or_else(|| attr_or_style(tag, name).unwrap_or(""))
         .trim()
         .parse::<f64>()
         .ok()
 }
 
-fn parse_fill(attrs: &str) -> Option<Paint> {
-    match attr_str(attrs, "fill") {
-        Some("none") => None,
-        Some(val) => parse_svg_color(val).map(Paint::Solid),
-        None => Some(Paint::Solid(Rgba8::BLACK)),
+fn resolve_fill_attr(attrs: &str) -> Option<Option<Paint>> {
+    let val = attr_or_style(attrs, "fill")?;
+    if val == "none" {
+        Some(None)
+    } else {
+        Some(parse_svg_color(val).map(Paint::Solid))
     }
 }
 
-fn parse_stroke(attrs: &str, scale: f64) -> Option<Stroke> {
-    let val = attr_str(attrs, "stroke")?;
+fn resolve_stroke_attr(attrs: &str, scale: f64) -> Option<Option<Stroke>> {
+    let val = attr_or_style(attrs, "stroke")?;
     if val == "none" {
-        return None;
+        return Some(None);
     }
     let color = parse_svg_color(val)?;
     let width = attr_f64(attrs, "stroke-width").unwrap_or(1.0) * scale;
-    Some(Stroke {
+    Some(Some(Stroke {
         paint: Paint::Solid(color),
         width,
-    })
+    }))
 }
 
 fn parse_svg_color(raw: &str) -> Option<Rgba8> {
-    match raw.trim().to_ascii_lowercase().as_str() {
+    let s = raw.trim().to_ascii_lowercase();
+    if let Some(inner) = s.strip_prefix("rgb(").and_then(|v| v.strip_suffix(')')) {
+        let parts: Vec<u8> = inner
+            .split(',')
+            .filter_map(|p| p.trim().parse::<u8>().ok())
+            .collect();
+        if parts.len() == 3 {
+            return Some(Rgba8 {
+                r: parts[0],
+                g: parts[1],
+                b: parts[2],
+                a: 255,
+            });
+        }
+    }
+    if let Some(hex) = s.strip_prefix('#') {
+        if hex.len() == 3 {
+            let cs: Vec<u8> = hex
+                .chars()
+                .filter_map(|c| c.to_digit(16).map(|d| (d as u8) * 17))
+                .collect();
+            if cs.len() == 3 {
+                return Some(Rgba8 {
+                    r: cs[0],
+                    g: cs[1],
+                    b: cs[2],
+                    a: 255,
+                });
+            }
+        }
+    }
+    match s.as_str() {
         "black" => Some(Rgba8::BLACK),
         "white" => Some(Rgba8::WHITE),
         "red" => Some(Rgba8 {
@@ -216,6 +940,48 @@ fn parse_svg_color(raw: &str) -> Option<Rgba8> {
             r: 0,
             g: 0,
             b: 255,
+            a: 255,
+        }),
+        "gray" | "grey" => Some(Rgba8 {
+            r: 128,
+            g: 128,
+            b: 128,
+            a: 255,
+        }),
+        "orange" => Some(Rgba8 {
+            r: 255,
+            g: 165,
+            b: 0,
+            a: 255,
+        }),
+        "yellow" => Some(Rgba8 {
+            r: 255,
+            g: 255,
+            b: 0,
+            a: 255,
+        }),
+        "navy" => Some(Rgba8 {
+            r: 0,
+            g: 0,
+            b: 128,
+            a: 255,
+        }),
+        "teal" => Some(Rgba8 {
+            r: 0,
+            g: 128,
+            b: 128,
+            a: 255,
+        }),
+        "coral" => Some(Rgba8 {
+            r: 255,
+            g: 127,
+            b: 80,
+            a: 255,
+        }),
+        "silver" => Some(Rgba8 {
+            r: 192,
+            g: 192,
+            b: 192,
             a: 255,
         }),
         other => match Color::parse_str("svg", other).ok()? {

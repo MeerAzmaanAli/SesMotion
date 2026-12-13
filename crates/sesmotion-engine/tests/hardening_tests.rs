@@ -13,7 +13,10 @@ fn p29_t2_conform_runner_and_regression_gate() {
     assert!(svg_rep.regression_ok);
 
     let svg_strict = run_conform_area("svg_import", 0.95);
-    assert!(!svg_strict.regression_ok);
+    assert!(svg_strict.regression_ok);
+
+    let gate_fail = run_conform_area("svg_import", 1.01);
+    assert!(!gate_fail.regression_ok);
 
     let cmp_rep = run_conform_area("compositing_color", 1.0);
     assert!(cmp_rep.regression_ok);

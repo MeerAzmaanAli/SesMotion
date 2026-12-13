@@ -531,6 +531,19 @@ fn scale_display_list(list: &mut DisplayList, s: f64) {
                 *y2 *= s;
                 stroke.width *= s;
             }
+            DrawShape::Polygon {
+                subpaths, stroke, ..
+            } => {
+                for path in subpaths {
+                    for pt in path {
+                        pt[0] *= s;
+                        pt[1] *= s;
+                    }
+                }
+                if let Some(st) = stroke {
+                    st.width *= s;
+                }
+            }
             DrawShape::Text { rect, layout, .. } => {
                 scale_rect(rect, s);
                 layout.font_size *= s;

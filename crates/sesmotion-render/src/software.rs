@@ -158,6 +158,25 @@ fn rasterize_op_direct(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8
                 stroke,
             );
         }
+        DrawShape::Polygon {
+            subpaths,
+            closed,
+            even_odd,
+            fill,
+            stroke,
+        } => {
+            rasterize_polygon(
+                canvas_w,
+                canvas_h,
+                rgba,
+                &op.transform,
+                subpaths,
+                *closed,
+                *even_odd,
+                fill.as_ref(),
+                stroke.as_ref(),
+            );
+        }
         DrawShape::Text {
             rect,
             layout,
@@ -613,4 +632,165 @@ fn blend_pixel(rgba: &mut [u8], canvas_w: u32, x: u32, y: u32, src: Rgba8, cover
         rgba[idx + ch] = (out_c * 255.0).round().clamp(0.0, 255.0) as u8;
     }
     rgba[idx + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+}
+
+#[allow(clippy::too_many_arguments)]
+fn rasterize_polygon(
+    canvas_w: u32,
+    canvas_h: u32,
+    rgba: &mut [u8],
+    transform: &Transform2D,
+    subpaths: &[Vec<[f64; 2]>],
+    closed: bool,
+    even_odd: bool,
+    fill: Option<&Paint>,
+    stroke: Option<&Stroke>,
+) {
+    if subpaths.is_empty() {
+        return;
+    }
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    for path in subpaths {
+        for &[px, py] in path {
+            min_x = min_x.min(px);
+            min_y = min_y.min(py);
+            max_x = max_x.max(px);
+            max_y = max_y.max(py);
+        }
+    }
+    if !min_x.is_finite() || !min_y.is_finite() {
+        return;
+    }
+
+    let cx = (min_x + max_x) * 0.5;
+    let cy = (min_y + max_y) * 0.5;
+    let rad = transform.rotation_deg.to_radians();
+    let cos_r = rad.cos();
+    let sin_r = rad.sin();
+    let map_pt = |p: [f64; 2]| -> [f64; 2] {
+        let dx = (p[0] - cx) * transform.scale;
+        let dy = (p[1] - cy) * transform.scale;
+        [
+            cx + transform.x + (dx * cos_r - dy * sin_r),
+            cy + transform.y + (dx * sin_r + dy * cos_r),
+        ]
+    };
+
+    let mapped: Vec<Vec<[f64; 2]>> = subpaths
+        .iter()
+        .map(|p| p.iter().copied().map(map_pt).collect())
+        .collect();
+
+    let mut t_min_x = f64::INFINITY;
+    let mut t_min_y = f64::INFINITY;
+    let mut t_max_x = f64::NEG_INFINITY;
+    let mut t_max_y = f64::NEG_INFINITY;
+    for path in &mapped {
+        for &[px, py] in path {
+            t_min_x = t_min_x.min(px);
+            t_min_y = t_min_y.min(py);
+            t_max_x = t_max_x.max(px);
+            t_max_y = t_max_y.max(py);
+        }
+    }
+
+    if let Some(paint) = fill {
+        let bounds = RectPx {
+            x: t_min_x,
+            y: t_min_y,
+            width: (t_max_x - t_min_x).max(1.0),
+            height: (t_max_y - t_min_y).max(1.0),
+        };
+        let x0 = (t_min_x.floor().max(0.0) as u32).min(canvas_w);
+        let x1 = (t_max_x.ceil().max(0.0) as u32).min(canvas_w);
+        let y0 = (t_min_y.floor().max(0.0) as u32).min(canvas_h);
+        let y1 = (t_max_y.ceil().max(0.0) as u32).min(canvas_h);
+
+        for py in y0..y1 {
+            let sy = f64::from(py) + 0.5;
+            for px in x0..x1 {
+                let sx = f64::from(px) + 0.5;
+                if point_in_subpaths(sx, sy, &mapped, even_odd) {
+                    let color = sample_paint(paint, sx, sy, bounds);
+                    blend_pixel(rgba, canvas_w, px, py, color, transform.opacity);
+                }
+            }
+        }
+    }
+
+    if let Some(st) = stroke {
+        let id_t = Transform2D {
+            x: 0.0,
+            y: 0.0,
+            rotation_deg: 0.0,
+            scale: 1.0,
+            opacity: transform.opacity,
+        };
+        for path in &mapped {
+            if path.len() < 2 {
+                continue;
+            }
+            for win in path.windows(2) {
+                let b = RectPx {
+                    x: win[0][0].min(win[1][0]) - st.width,
+                    y: win[0][1].min(win[1][1]) - st.width,
+                    width: (win[0][0] - win[1][0]).abs() + st.width * 2.0,
+                    height: (win[0][1] - win[1][1]).abs() + st.width * 2.0,
+                };
+                rasterize_line(
+                    canvas_w, canvas_h, rgba, &id_t, b, win[0][0], win[0][1], win[1][0], win[1][1],
+                    st,
+                );
+            }
+            if closed && path.len() >= 3 {
+                let a = path[path.len() - 1];
+                let b_pt = path[0];
+                let b = RectPx {
+                    x: a[0].min(b_pt[0]) - st.width,
+                    y: a[1].min(b_pt[1]) - st.width,
+                    width: (a[0] - b_pt[0]).abs() + st.width * 2.0,
+                    height: (a[1] - b_pt[1]).abs() + st.width * 2.0,
+                };
+                rasterize_line(
+                    canvas_w, canvas_h, rgba, &id_t, b, a[0], a[1], b_pt[0], b_pt[1], st,
+                );
+            }
+        }
+    }
+}
+
+fn point_in_subpaths(x: f64, y: f64, subpaths: &[Vec<[f64; 2]>], even_odd: bool) -> bool {
+    let mut winding: i32 = 0;
+    let mut crossings: u32 = 0;
+    for path in subpaths {
+        let n = path.len();
+        if n < 3 {
+            continue;
+        }
+        for i in 0..n {
+            let a = path[i];
+            let b = path[(i + 1) % n];
+            let cond_up = a[1] <= y && b[1] > y;
+            let cond_dn = a[1] > y && b[1] <= y;
+            if cond_up || cond_dn {
+                let x_int = a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]);
+                if x < x_int {
+                    crossings += 1;
+                }
+                if cond_up && (b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1]) > 0.0 {
+                    winding += 1;
+                } else if cond_dn && (b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1]) < 0.0 {
+                    winding -= 1;
+                }
+            }
+        }
+    }
+    if even_odd {
+        crossings % 2 == 1
+    } else {
+        winding != 0
+    }
 }

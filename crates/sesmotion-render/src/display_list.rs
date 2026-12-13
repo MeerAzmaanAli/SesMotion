@@ -199,6 +199,19 @@ pub enum DrawShape {
         /// Stroke style.
         stroke: Stroke,
     },
+    /// Arbitrary closed polygon or open/closed multi-subpath polyline (`P30-T1`..`T3`).
+    Polygon {
+        /// Subpaths of `[x, y]` vertices in canvas pixels.
+        subpaths: Vec<Vec<[f64; 2]>>,
+        /// Whether subpaths are closed.
+        closed: bool,
+        /// Whether to use even-odd fill rule (`true`) or nonzero winding (`false`).
+        even_odd: bool,
+        /// Optional fill paint.
+        fill: Option<Paint>,
+        /// Optional stroke style.
+        stroke: Option<Stroke>,
+    },
     /// Laid-out text block.
     Text {
         /// Bounding box in pixels.

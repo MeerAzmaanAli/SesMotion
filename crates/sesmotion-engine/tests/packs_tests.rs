@@ -139,3 +139,54 @@ fn p22_t5_builtin_flat_explainer_pack() {
         .contains(&TransitionKind::ZoomThrough));
     assert!(flat.default_effects.shadow_blur > 0.0);
 }
+
+#[test]
+fn p22_t7_seeded_variation_and_overrides() {
+    let v1 = sesmotion_engine::packs::seeded_variation(42, "s1_headline");
+    let v2 = sesmotion_engine::packs::seeded_variation(42, "s1_headline");
+    let v3 = sesmotion_engine::packs::seeded_variation(99, "s1_headline");
+    assert_eq!(v1, v2);
+    assert_ne!(v1.rotation_deg, v3.rotation_deg);
+    assert!((-4.0..=4.0).contains(&v1.rotation_deg));
+    assert!((0.95..=1.05).contains(&v1.scale));
+
+    let reg = RecipeRegistry::builtin();
+    let hook = reg.get("hook").expect("hook");
+    let mut values = IndexMap::new();
+    values.insert("headline".to_owned(), json!("Hello World"));
+    let mut overrides = IndexMap::new();
+    let mut hl_ov = IndexMap::new();
+    hl_ov.insert("fill".to_owned(), json!("#FF4D2E"));
+    overrides.insert("headline".to_owned(), hl_ov);
+
+    let cmds = hook
+        .instantiate_with_options("s1", &values, Some(42), Some(&overrides))
+        .expect("instantiate with options");
+    let has_override = cmds.iter().any(|c| match c {
+        sesmotion_engine::Command::Add { props, .. } => {
+            props.get("fill") == Some(&json!("#FF4D2E")) && props.contains_key("rotation")
+        }
+        _ => false,
+    });
+    assert!(has_override);
+}
+
+#[test]
+fn p22_t8_curated_mood_palettes_respect_banned_hues() {
+    let reg = PackRegistry::builtin();
+    let collage = reg.get("pack:paper_collage").expect("paper_collage");
+    let collage_palettes = sesmotion_engine::packs::palettes_for_pack(collage);
+    assert!(!collage_palettes.is_empty());
+    assert!(!collage_palettes.iter().any(|p| p.id == "vibrant_pop"));
+
+    let kinetic = reg.get("pack:kinetic_type").expect("kinetic_type");
+    let kinetic_palettes = sesmotion_engine::packs::palettes_for_pack(kinetic);
+    assert_eq!(kinetic_palettes.len(), 4);
+}
+
+#[test]
+fn p22_t9_spec_includes_packs_and_golden_examples() {
+    let spec = sesmotion_engine::build_spec();
+    assert_eq!(spec.packs.len(), 3);
+    assert_eq!(spec.pack_examples.len(), 3);
+}

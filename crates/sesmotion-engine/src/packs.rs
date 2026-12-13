@@ -650,3 +650,150 @@ fn builtin_flat_explainer() -> StylePack {
         spec_line: "pack:flat_explainer (smooth, clean vector, draw_on/slide/fade_in, zoom_through/push/shape_wipe)".to_owned(),
     }
 }
+
+/// Deterministic micro-variation derived from a seed and item id (`P22-T7`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SeededVariation {
+    /// Rotation jitter in degrees (`[-4.0, +4.0]`).
+    pub rotation_deg: f64,
+    /// Scale jitter (`[0.95, 1.05]`).
+    pub scale: f64,
+    /// Timing stagger offset in seconds (`[0.0, 0.08]`).
+    pub timing_offset_s: f64,
+}
+
+/// Computes deterministic micro-variation for `(seed, item_id)` (`P22-T7`).
+#[must_use]
+pub fn seeded_variation(seed: u64, item_id: &str) -> SeededVariation {
+    let mut h: u64 = 0xcbf29ce484222325 ^ seed;
+    for b in item_id.as_bytes() {
+        h ^= u64::from(*b);
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    let u0 = ((h & 0xFFFF) as f64) / 65535.0;
+    let u1 = (((h >> 16) & 0xFFFF) as f64) / 65535.0;
+    let u2 = (((h >> 32) & 0xFFFF) as f64) / 65535.0;
+    SeededVariation {
+        rotation_deg: (u0 * 8.0) - 4.0,
+        scale: 0.95 + (u1 * 0.10),
+        timing_offset_s: u2 * 0.08,
+    }
+}
+
+impl Recipe {
+    /// Instantiates this recipe with optional deterministic seed variation and per-slot prop overrides (`P22-T7`).
+    ///
+    /// # Errors
+    /// Returns an error if any required slot is missing from `slot_values`.
+    pub fn instantiate_with_options(
+        &self,
+        scene_id: &str,
+        slot_values: &IndexMap<String, Value>,
+        seed: Option<u64>,
+        overrides: Option<&IndexMap<String, IndexMap<String, Value>>>,
+    ) -> Result<Vec<Command>, String> {
+        let mut cmds = self.instantiate(scene_id, slot_values)?;
+        for cmd in &mut cmds {
+            if let Command::Add { id, props, .. } = cmd {
+                let slot_name = id
+                    .strip_prefix(&format!("{scene_id}_"))
+                    .unwrap_or(id.as_str())
+                    .to_owned();
+                if let Some(s) = seed {
+                    let var = seeded_variation(s, id);
+                    props
+                        .entry("rotation".to_owned())
+                        .or_insert_with(|| json!(var.rotation_deg));
+                    props
+                        .entry("scale".to_owned())
+                        .or_insert_with(|| json!(var.scale));
+                }
+                if let Some(ov_map) = overrides.and_then(|m| m.get(&slot_name)) {
+                    for (k, v) in ov_map {
+                        props.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+        Ok(cmds)
+    }
+}
+
+/// Curated mood palette set (`P22-T8`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MoodPalette {
+    /// Palette identifier (e.g. `"warm_kraft"`).
+    pub id: String,
+    /// Human-readable mood name.
+    pub mood: String,
+    /// Background hex color.
+    pub bg: String,
+    /// Primary foreground/ink hex color.
+    pub fg: String,
+    /// Accent hex color.
+    pub accent: String,
+    /// Secondary accent hex color.
+    pub accent_2: String,
+    /// Hue tags present in this palette (used for `banned_hues` filtering).
+    pub hue_tags: Vec<String>,
+}
+
+/// Returns the curated mood palette presets (`P22-T8`).
+#[must_use]
+pub fn curated_mood_palettes() -> Vec<MoodPalette> {
+    vec![
+        MoodPalette {
+            id: "warm_kraft".to_owned(),
+            mood: "Warm Kraft Editorial".to_owned(),
+            bg: "#E8DCC4".to_owned(),
+            fg: "#1A1917".to_owned(),
+            accent: "#E05A47".to_owned(),
+            accent_2: "#D4A037".to_owned(),
+            hue_tags: vec!["kraft".to_owned(), "coral".to_owned(), "mustard".to_owned()],
+        },
+        MoodPalette {
+            id: "editorial_ink".to_owned(),
+            mood: "High-Contrast Editorial Ink".to_owned(),
+            bg: "#0F0F12".to_owned(),
+            fg: "#F5F2EB".to_owned(),
+            accent: "#FF4D2E".to_owned(),
+            accent_2: "#F2C94C".to_owned(),
+            hue_tags: vec!["ink".to_owned(), "cream".to_owned(), "vermilion".to_owned()],
+        },
+        MoodPalette {
+            id: "vibrant_pop".to_owned(),
+            mood: "Vibrant Pop".to_owned(),
+            bg: "#121826".to_owned(),
+            fg: "#FFFFFF".to_owned(),
+            accent: "#38BDF8".to_owned(),
+            accent_2: "#F472B6".to_owned(),
+            hue_tags: vec!["navy".to_owned(), "blue".to_owned(), "pink".to_owned()],
+        },
+        MoodPalette {
+            id: "muted_pastel".to_owned(),
+            mood: "Muted Sage & Sand".to_owned(),
+            bg: "#F4F1EA".to_owned(),
+            fg: "#232624".to_owned(),
+            accent: "#5F7A61".to_owned(),
+            accent_2: "#C97B63".to_owned(),
+            hue_tags: vec![
+                "sand".to_owned(),
+                "olive".to_owned(),
+                "terracotta".to_owned(),
+            ],
+        },
+    ]
+}
+
+/// Filters [`curated_mood_palettes`] against a [`StylePack`]'s `banned_hues` (`P22-T8`).
+#[must_use]
+pub fn palettes_for_pack(pack: &StylePack) -> Vec<MoodPalette> {
+    curated_mood_palettes()
+        .into_iter()
+        .filter(|p| {
+            !p.hue_tags
+                .iter()
+                .any(|tag| pack.palette_rules.banned_hues.iter().any(|b| b == tag))
+        })
+        .collect()
+}

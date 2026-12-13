@@ -1,10 +1,16 @@
 //! Unit and anchor resolution, auto-layout, and text measurement for SesMotion.
 
 pub mod text;
+pub mod text_hardening;
 
 pub use text::{
     layout_text, AbGlyphFont, BuiltinFont, FontMetrics, HighlightRange, PositionedGlyph, TextAlign,
     TextLayout, TextLine, TextStyle,
+};
+pub use text_hardening::{
+    apply_bidi_visual_order, apply_latin_ligatures, contains_rtl, detect_script,
+    resolve_fallback_font, text_corpus_6, wrap_with_max_lines, FontLoadWarning, GlyphTransform,
+    OpenTypeFeatures, RichSpan, ScriptKind, TextCorpusCase,
 };
 
 use indexmap::IndexMap;

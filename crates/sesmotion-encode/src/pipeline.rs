@@ -3,9 +3,7 @@
 use crate::{EncodeError, FrameSink};
 use indexmap::IndexMap;
 use rayon::prelude::*;
-use sesmotion_anim::{
-    evaluate_project, project_depth_25d, total_project_frames, EvaluatedScene, TimelineSample,
-};
+use sesmotion_anim::{evaluate_project, total_project_frames, EvaluatedScene, TimelineSample};
 use sesmotion_core::{Color, ItemRegistry, PathAsset, Project};
 use sesmotion_render::{
     blend_transition_frames, build_display_list_with_paths, FrameBuffer, Renderer, Rgba8,
@@ -204,21 +202,24 @@ pub(crate) fn render_evaluated_scene(
         build_display_list_with_paths(&eval.tree, registry, width, height, bg, theme, paths)
             .map_err(|e| EncodeError::Encode(e.to_string()))?;
     if let Some(cam) = &eval.camera {
-        let cw = f64::from(width);
-        let ch = f64::from(height);
         for op in &mut list.ops {
-            let item_z = eval
+            let node_opt = eval
                 .tree
                 .get(&op.item_id)
-                .and_then(|idx| eval.tree.node(idx))
-                .and_then(|n| n.z);
-            let (total_scale, nx, ny, extra_blur) =
-                project_depth_25d(item_z, cam, op.transform.x, op.transform.y, cw, ch);
-            op.transform.scale *= total_scale;
-            op.transform.x = nx;
-            op.transform.y = ny;
+                .and_then(|idx| eval.tree.node(idx));
+            let item_z = node_opt.and_then(|n| n.z);
+            let item_parallax = node_opt
+                .and_then(|n| n.props.get("parallax"))
+                .and_then(|v| v.as_f64())
+                .unwrap_or(1.0);
+            let z = item_z.unwrap_or(0.0);
+            let depth_scale = (1.0 / (1.0 + z * 0.002)).clamp(0.1, 4.0);
+            let eff_parallax = item_parallax * depth_scale;
+            op.transform.scale *= cam.zoom * depth_scale;
+            op.transform.x -= cam.pan_x * eff_parallax;
+            op.transform.y -= cam.pan_y * eff_parallax;
             op.transform.rotation_deg += cam.rotate_deg;
-            op.effects.blur_radius += extra_blur;
+            op.effects.blur_radius += (z - cam.focus_z).abs() * cam.dof_strength;
         }
     }
     renderer

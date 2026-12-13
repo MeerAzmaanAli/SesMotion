@@ -128,6 +128,12 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
             "svg.pattern -> W_FALLBACK_RASTER (render subtree as PNG image)",
             "svg.use -> W_FALLBACK_RASTER (inline or rasterize symbol)",
             "expr.cycle -> E_EXPR_CYCLE (acyclic property link required)",
+            "item.3d -> E_UNSUPPORTED (3D layer projection not yet wired to SceneItem)",
+            "item.rigging -> E_UNSUPPORTED (FK/IK rigging not yet wired to SceneItem)",
+            "item.precomp -> E_UNSUPPORTED (precomps not yet wired to SceneItem)",
+            "item.matte -> E_UNSUPPORTED (general track mattes not yet wired to SceneItem; use mask_path)",
+            "item.repeat -> E_UNSUPPORTED (instancing/repeat items not yet wired to SceneItem)",
+            "import.srt -> E_UNSUPPORTED (SRT subtitle import not yet exposed in CLI)",
         ],
         example: r#"[{"cmd":"add","id":"title","type":"text","props":{"text":"Hello","x":"50%","y":"40%","size":72}}]"#,
     }

@@ -733,11 +733,67 @@ pub fn build_display_list_with_paths(
         }
     }
 
+    let mut expanded_ops = Vec::with_capacity(ops.len());
+    for op in ops {
+        let node_opt = tree.get(&op.item_id).and_then(|idx| tree.node(idx));
+        let repeat_count = node_opt
+            .and_then(|n| n.props.get("repeat_count"))
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0) as usize;
+        if repeat_count <= 1 {
+            expanded_ops.push(op);
+            continue;
+        }
+        let cols = node_opt
+            .and_then(|n| n.props.get("repeat_cols"))
+            .and_then(|v| v.as_u64())
+            .unwrap_or(10)
+            .max(1) as usize;
+        let sx = node_opt
+            .and_then(|n| n.props.get("repeat_spacing_x"))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(40.0);
+        let sy = node_opt
+            .and_then(|n| n.props.get("repeat_spacing_y"))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(40.0);
+        let hl_idx = node_opt
+            .and_then(|n| n.props.get("repeat_highlight_idx"))
+            .and_then(|v| v.as_i64())
+            .unwrap_or(-1);
+        let hl_color = node_opt
+            .and_then(|n| n.props.get("repeat_highlight_color"))
+            .and_then(|v| Color::parse("repeat_highlight_color", v).ok())
+            .map(|c| Rgba8::from_color(&c, theme));
+
+        for i in 0..repeat_count {
+            let mut inst = op.clone();
+            inst.item_id = format!("{}_inst_{i}", op.item_id);
+            let col = i % cols;
+            let row = i / cols;
+            inst.transform.x += col as f64 * sx;
+            inst.transform.y += row as f64 * sy;
+            if i as i64 == hl_idx {
+                if let Some(hc) = hl_color {
+                    match &mut inst.shape {
+                        DrawShape::Rect { fill, .. }
+                        | DrawShape::Ellipse { fill, .. }
+                        | DrawShape::Polygon { fill, .. } => {
+                            *fill = Some(Paint::Solid(hc));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            expanded_ops.push(inst);
+        }
+    }
+
     Ok(DisplayList {
         width,
         height,
         background,
-        ops,
+        ops: expanded_ops,
     })
 }
 

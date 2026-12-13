@@ -290,11 +290,21 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
             })?;
             to_pretty(&res)
         }
+        "analyze" => {
+            let video = PathBuf::from(req_arg(args, 1, "analyze <video.mp4> [--out <dir>]")?);
+            let out_dir = opt_flag(args, "--out")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("out/analyze"));
+            let pkg = sesmotion_engine::analyze_video_file(&video, &out_dir).map_err(|msg| {
+                StructuredError::new("E_ANALYZE_FAILED", "cli.analyze", msg, "Verify video path and ffmpeg/ffprobe.")
+            })?;
+            to_pretty(&pkg)
+        }
         other => Err(StructuredError::new(
             "E_CLI_USAGE",
             "cli",
             format!("unknown subcommand '{other}'"),
-            "Use one of: new, apply, get, validate, preview, export, extend, inspect, spec, doctor.",
+            "Use one of: new, apply, get, validate, preview, export, extend, inspect, analyze, spec, doctor.",
         )),
     }
 }

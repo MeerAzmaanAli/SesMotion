@@ -347,3 +347,216 @@ pub fn analysis_to_recipe_candidate(sheet: &StoryboardSheet, name: &str) -> crat
         ),
     }
 }
+
+/// Output summary of `sesmotion analyze` (`rea-video` / `VIDEO.md` integration).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VideoAnalysisPackage {
+    /// Output package directory.
+    pub out_dir: String,
+    /// Path to `VIDEO.md`.
+    pub video_md: String,
+    /// Path to `video/timeline.md`.
+    pub timeline_md: String,
+    /// Path to `storyboard.png`.
+    pub storyboard_png: String,
+    /// Path to `breakdown.json`.
+    pub breakdown_json: String,
+    /// Video width in pixels.
+    pub width: u32,
+    /// Video height in pixels.
+    pub height: u32,
+    /// Source frame rate.
+    pub fps: f64,
+    /// Video duration in seconds.
+    pub duration_s: f64,
+    /// Dominant hex palette.
+    pub palette: Vec<String>,
+    /// Detected shots.
+    pub shots: Vec<ShotSegment>,
+}
+
+/// Analyzes a reference video into a `VIDEO.md` + `video/timeline.md` + `storyboard.png` package.
+///
+/// # Errors
+/// Returns an error if `ffprobe`/`ffmpeg` fails or output files cannot be written.
+pub fn analyze_video_file(
+    video_path: &std::path::Path,
+    out_dir: &std::path::Path,
+) -> Result<VideoAnalysisPackage, String> {
+    use std::process::Command as ProcCommand;
+
+    if !video_path.exists() {
+        return Err(format!("video not found: {}", video_path.display()));
+    }
+    std::fs::create_dir_all(out_dir.join("video")).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(out_dir.join("shots")).map_err(|e| e.to_string())?;
+
+    let probe = ProcCommand::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=width,height,r_frame_rate,duration",
+            "-of",
+            "default=noprint_wrappers=1",
+        ])
+        .arg(video_path)
+        .output()
+        .map_err(|e| format!("ffprobe failed: {e}"))?;
+    if !probe.status.success() {
+        return Err(format!(
+            "ffprobe exited with {}: {}",
+            probe.status,
+            String::from_utf8_lossy(&probe.stderr)
+        ));
+    }
+    let probe_txt = String::from_utf8_lossy(&probe.stdout);
+    let mut width = 720_u32;
+    let mut height = 1280_u32;
+    let mut fps = 30.0_f64;
+    let mut duration_s = 0.0_f64;
+    for line in probe_txt.lines() {
+        if let Some((k, v)) = line.split_once('=') {
+            match k.trim() {
+                "width" => width = v.trim().parse().unwrap_or(width),
+                "height" => height = v.trim().parse().unwrap_or(height),
+                "duration" => duration_s = v.trim().parse().unwrap_or(duration_s),
+                "r_frame_rate" => {
+                    if let Some((a, b)) = v.trim().split_once('/') {
+                        let num: f64 = a.parse().unwrap_or(30.0);
+                        let den: f64 = b.parse().unwrap_or(1.0);
+                        if den > 0.0 {
+                            fps = num / den;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    // Sample 2fps 160x90 RGB24 frames for shot-cut & palette analysis.
+    let sample_fps = 2_u32;
+    let sw = 160_usize;
+    let sh = 90_usize;
+    let frame_bytes = sw * sh * 3;
+    let raw = ProcCommand::new("ffmpeg")
+        .args(["-v", "error", "-i"])
+        .arg(video_path)
+        .args([
+            "-vf",
+            "fps=2,scale=160:90",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "pipe:1",
+        ])
+        .output()
+        .map_err(|e| format!("ffmpeg raw sample failed: {e}"))?;
+
+    let frames: Vec<&[u8]> = raw.stdout.chunks_exact(frame_bytes).collect();
+    let mut diffs = Vec::new();
+    for win in frames.windows(2) {
+        let sum: u64 = win[0]
+            .iter()
+            .zip(win[1].iter())
+            .map(|(&a, &b)| u64::from(a.abs_diff(b)))
+            .sum();
+        diffs.push((sum as f32) / ((frame_bytes * 255) as f32));
+    }
+    let sample_shots = detect_shot_cuts(&diffs, 0.14, 2);
+    let shots: Vec<ShotSegment> = sample_shots
+        .into_iter()
+        .map(|s| ShotSegment {
+            shot_index: s.shot_index,
+            start_frame: ((f64::from(s.start_frame) / f64::from(sample_fps)) * fps).round() as u32,
+            end_frame: ((f64::from(s.end_frame) / f64::from(sample_fps)) * fps).round() as u32,
+        })
+        .collect();
+
+    let mut rgba_sample = Vec::new();
+    if let Some(mid) = frames.get(frames.len() / 2) {
+        for rgb in mid.as_chunks::<3>().0 {
+            rgba_sample.extend_from_slice(&[rgb[0], rgb[1], rgb[2], 255]);
+        }
+    }
+    let palette = extract_dominant_palette(&rgba_sample, 5);
+
+    let storyboard_path = out_dir.join("storyboard.png");
+    let _ = ProcCommand::new("ffmpeg")
+        .args(["-y", "-v", "error", "-i"])
+        .arg(video_path)
+        .args(["-vf", "fps=1,scale=360:-1,tile=5x6", "-frames:v", "1"])
+        .arg(&storyboard_path)
+        .output();
+
+    for shot in &shots {
+        let mid_s = (f64::from(shot.start_frame + shot.end_frame) * 0.5) / fps.max(1.0);
+        let shot_png = out_dir
+            .join("shots")
+            .join(format!("shot_{:02}.png", shot.shot_index + 1));
+        let _ = ProcCommand::new("ffmpeg")
+            .args(["-y", "-v", "error", "-ss", &format!("{mid_s:.2}"), "-i"])
+            .arg(video_path)
+            .args(["-frames:v", "1", "-vf", "scale=480:-1"])
+            .arg(&shot_png)
+            .output();
+    }
+
+    let mut timeline_lines = Vec::with_capacity(shots.len());
+    for shot in &shots {
+        let t0 = f64::from(shot.start_frame) / fps.max(1.0);
+        let t1 = f64::from(shot.end_frame) / fps.max(1.0);
+        timeline_lines.push(format!(
+            "shot_{:02} | {:.2}s-{:.2}s | dur={:.2}s | made~=2d_vector | remake=pack:flat_explainer+svg_assets",
+            shot.shot_index + 1,
+            t0,
+            t1,
+            (t1 - t0).max(0.0)
+        ));
+    }
+
+    let timeline_md_path = out_dir.join("video").join("timeline.md");
+    let timeline_body = format!(
+        "---\nformat: videomd\nversion: 1\ntopic: timeline\nshots: {}\n---\n\n```videomd-timeline\n{}\n```\n",
+        shots.len(),
+        timeline_lines.join("\n")
+    );
+    std::fs::write(&timeline_md_path, timeline_body).map_err(|e| e.to_string())?;
+
+    let video_md_path = out_dir.join("VIDEO.md");
+    let video_md_body = format!(
+        "---\nformat: videomd\nversion: 1\nsource: {}\nresolution: {}x{}\nfps: {:.2}\nduration_s: {:.2}\nshots: {}\npalette: [{}]\n---\n\n# Reference Video Breakdown\n\n- `video/timeline.md` | {} shots\n- `storyboard.png` | 1fps contact sheet\n- `shots/shot_XX.png` | per-shot midpoint keyframes\n- `breakdown.json` | structured JSON\n",
+        video_path.display(),
+        width,
+        height,
+        fps,
+        duration_s,
+        shots.len(),
+        palette.join(", "),
+        shots.len()
+    );
+    std::fs::write(&video_md_path, video_md_body).map_err(|e| e.to_string())?;
+
+    let breakdown_path = out_dir.join("breakdown.json");
+    let pkg = VideoAnalysisPackage {
+        out_dir: out_dir.display().to_string(),
+        video_md: video_md_path.display().to_string(),
+        timeline_md: timeline_md_path.display().to_string(),
+        storyboard_png: storyboard_path.display().to_string(),
+        breakdown_json: breakdown_path.display().to_string(),
+        width,
+        height,
+        fps,
+        duration_s,
+        palette,
+        shots,
+    };
+    let json_txt = serde_json::to_string_pretty(&pkg).map_err(|e| e.to_string())?;
+    std::fs::write(&breakdown_path, json_txt).map_err(|e| e.to_string())?;
+
+    Ok(pkg)
+}

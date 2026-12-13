@@ -20,10 +20,10 @@ pub use packs::{
 };
 pub use preview::{render_preview, PreviewFrameSummary, PreviewResult};
 pub use reference_analysis::{
-    analysis_to_recipe_candidate, build_compact_storyboard, compare_motion,
+    analysis_to_recipe_candidate, analyze_video_file, build_compact_storyboard, compare_motion,
     dense_contact_sheet_frames, detect_beat_markers, detect_shot_cuts, extract_dominant_palette,
     fit_track_to_motion, ElementMotionDiff, FittedMotion, MotionComparison, OcrSpan, ShotSegment,
-    StoryboardSheet, StoryboardShot, TrackSample,
+    StoryboardSheet, StoryboardShot, TrackSample, VideoAnalysisPackage,
 };
 pub use sesmotion_core::{AspectRatio, StructuredError};
 pub use sesmotion_encode::QualityPreset;

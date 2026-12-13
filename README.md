@@ -13,6 +13,15 @@
 - **Visual Preview**: Render contact sheets across timestamps (`preview`) with scene descriptions.
 - **Extensions (`extend`)**: Reusable parameterized macros and a pure-Rust sandboxed JS-subset API (`sesmotion-script`) with read-only `scene` access, `Math` helpers, seeded `rand()`, and `cmd` builders—gated by scratch execution and `validate`.
 
+## What's New in v3
+
+- **Vector Paths & Path Reuse (`P20`)**: Reusable `Project.paths`, 7 named shapes, path boolean/trim/offset/simplify/smooth ops, `follow_path`, `draw_on`, text-on-path, and `W_PATH_*` lint.
+- **Motion Library & Choreography (`P21`)**: 18 data-driven motions, 10 scene transitions (including `match_cut` morphing), `choreo_stagger`/`cascade`/`sequence`/`on_beat`, `Feel` (`snappy`/`bouncy`/`smooth`), and `W_MOTION_*` rhythm lint.
+- **Style Packs & Recipes (`P22`)**: Built-in `pack:paper_collage`, `pack:kinetic_type`, and `pack:flat_explainer` packs, 7 parameterized recipes, seeded micro-variation, curated mood palettes, and `W_PACK_*` lint.
+- **Linear-Light Compositing & Calibration (`P23`)**: 32-bit float linear-light compositing with 4×4 Bayer dithering, analytical AA, text kerning, 12-scene AE calibration suite, and blind A/B benchmark protocol.
+- **Expressions, Precomps, & Effects (`P24`–`P26`)**: Deterministic `wiggle`/`linear`/`ease`/`clamp`/`noise` expressions, cycle-checked property links (`E_EXPR_CYCLE`), nested precomps, time remapping, null parenting, ordered `EffectsStack`, layer styles, custom effect CPU/GPU-fallback registry, and seeded particles.
+- **Reference Video Analysis (`P27`)**: Shot cut detection, dense per-shot contact sheets, trajectory motion fitting, dominant palette & beat extraction, `compare_motion`, and recipe candidate export.
+
 ---
 
 ## Prerequisites

@@ -28,8 +28,9 @@ pub use eval::{
     prop_value_to_json, EvaluatedScene,
 };
 pub use expressions::{
-    eval_expr, expr_clamp, expr_ease, expr_linear, expr_loop, expr_wiggle, seeded_noise,
-    ExprContext, ExprError, Precomp, PropertyLinkGraph,
+    bezier_spatial_eval, eval_expr, evaluate_time_remap, expr_clamp, expr_ease, expr_linear,
+    expr_loop, expr_wiggle, hermite_temporal_eval, resolve_parent_transform, seeded_noise,
+    ExprContext, ExprError, Precomp, PropertyLinkGraph, TimeRemapKey, Transform2D,
 };
 pub use keyframes::{
     evaluate_keyframe_track, interpolate_color, interpolate_number, interpolate_prop_value,

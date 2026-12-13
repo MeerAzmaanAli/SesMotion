@@ -3,7 +3,11 @@
 
 use std::collections::HashMap;
 
-use sesmotion_anim::{eval_expr, expr_loop, ExprContext, ExprError, Precomp, PropertyLinkGraph};
+use sesmotion_anim::{
+    bezier_spatial_eval, eval_expr, evaluate_time_remap, expr_loop, hermite_temporal_eval,
+    resolve_parent_transform, ExprContext, ExprError, Precomp, PropertyLinkGraph, TimeRemapKey,
+    Transform2D,
+};
 
 #[test]
 fn p24_t1_expression_engine_is_deterministic() {
@@ -64,4 +68,57 @@ fn p24_t3_nested_precomps_resolve_local_time() {
     assert_eq!(outer.resolve_nested_time("inner", 2.0), Some(0.5));
     // parent=1.2 -> outer local=0.2 -> before inner start (0.5)
     assert_eq!(outer.resolve_nested_time("inner", 1.2), None);
+}
+
+#[test]
+fn p24_t4_time_remapping_and_speed_ramps() {
+    let keys = [
+        TimeRemapKey {
+            comp_time_s: 0.0,
+            source_time_s: 0.0,
+        },
+        TimeRemapKey {
+            comp_time_s: 1.0,
+            source_time_s: 2.0, // 2x speed
+        },
+        TimeRemapKey {
+            comp_time_s: 3.0,
+            source_time_s: 2.0, // freeze hold
+        },
+    ];
+    assert!((evaluate_time_remap(&keys, 0.5) - 1.0).abs() < 1e-6);
+    assert!((evaluate_time_remap(&keys, 2.0) - 2.0).abs() < 1e-6);
+}
+
+#[test]
+fn p24_t5_null_object_parenting_with_offset() {
+    let parent = Transform2D {
+        x: 100.0,
+        y: 50.0,
+        rotation_deg: 90.0,
+        scale_x: 2.0,
+        scale_y: 2.0,
+    };
+    let child_offset = Transform2D {
+        x: 10.0,
+        y: 0.0,
+        rotation_deg: 15.0,
+        scale_x: 0.5,
+        scale_y: 0.5,
+    };
+    let world = resolve_parent_transform(&parent, &child_offset);
+    assert!((world.x - 100.0).abs() < 1e-6);
+    assert!((world.y - 70.0).abs() < 1e-6);
+    assert!((world.rotation_deg - 105.0).abs() < 1e-6);
+    assert!((world.scale_x - 1.0).abs() < 1e-6);
+}
+
+#[test]
+fn p24_t6_keyframe_tangents_and_spatial_bezier() {
+    let mid = hermite_temporal_eval(0.0, 0.0, 0.0, 1.0, 100.0, 0.0, 0.5);
+    assert!((mid - 50.0).abs() < 1e-6);
+
+    let pt = bezier_spatial_eval([0.0, 0.0], [0.0, 100.0], [100.0, 100.0], [100.0, 0.0], 0.5);
+    assert!((pt[0] - 50.0).abs() < 1e-6);
+    assert!((pt[1] - 75.0).abs() < 1e-6);
 }

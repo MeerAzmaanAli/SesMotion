@@ -303,3 +303,120 @@ impl Precomp {
         None
     }
 }
+
+/// Time-remapping keyframe (`P24-T4`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TimeRemapKey {
+    /// Composition time in seconds.
+    pub comp_time_s: f64,
+    /// Target source time in seconds.
+    pub source_time_s: f64,
+}
+
+/// Evaluates piecewise-linear time remapping / speed ramps (`P24-T4`).
+#[must_use]
+pub fn evaluate_time_remap(keys: &[TimeRemapKey], comp_time_s: f64) -> f64 {
+    if keys.is_empty() {
+        return comp_time_s;
+    }
+    if comp_time_s <= keys[0].comp_time_s {
+        return keys[0].source_time_s;
+    }
+    for win in keys.windows(2) {
+        let a = win[0];
+        let b = win[1];
+        if comp_time_s <= b.comp_time_s {
+            let dt = (b.comp_time_s - a.comp_time_s).max(1e-9);
+            let u = ((comp_time_s - a.comp_time_s) / dt).clamp(0.0, 1.0);
+            return a.source_time_s + (b.source_time_s - a.source_time_s) * u;
+        }
+    }
+    keys[keys.len() - 1].source_time_s
+}
+
+/// 2D transform for null objects and parenting with offset (`P24-T5`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Transform2D {
+    /// X position in pixels.
+    pub x: f64,
+    /// Y position in pixels.
+    pub y: f64,
+    /// Rotation in degrees.
+    pub rotation_deg: f64,
+    /// Horizontal scale factor.
+    pub scale_x: f64,
+    /// Vertical scale factor.
+    pub scale_y: f64,
+}
+
+impl Default for Transform2D {
+    fn default() -> Self {
+        Self {
+            x: 0.0,
+            y: 0.0,
+            rotation_deg: 0.0,
+            scale_x: 1.0,
+            scale_y: 1.0,
+        }
+    }
+}
+
+/// Resolves a child's world transform from a `parent` (e.g. null object) and `child_offset` (`P24-T5`).
+#[must_use]
+pub fn resolve_parent_transform(parent: &Transform2D, child_offset: &Transform2D) -> Transform2D {
+    let rad = parent.rotation_deg.to_radians();
+    let cos_r = rad.cos();
+    let sin_r = rad.sin();
+    let sx = child_offset.x * parent.scale_x;
+    let sy = child_offset.y * parent.scale_y;
+    Transform2D {
+        x: parent.x + (sx * cos_r - sy * sin_r),
+        y: parent.y + (sx * sin_r + sy * cos_r),
+        rotation_deg: parent.rotation_deg + child_offset.rotation_deg,
+        scale_x: parent.scale_x * child_offset.scale_x,
+        scale_y: parent.scale_y * child_offset.scale_y,
+    }
+}
+
+/// Temporal cubic Hermite evaluation with keyframe tangents (`P24-T6`).
+#[must_use]
+pub fn hermite_temporal_eval(
+    t0: f64,
+    v0: f64,
+    out_slope: f64,
+    t1: f64,
+    v1: f64,
+    in_slope: f64,
+    t: f64,
+) -> f64 {
+    let dt = (t1 - t0).max(1e-9);
+    let u = ((t - t0) / dt).clamp(0.0, 1.0);
+    let u2 = u * u;
+    let u3 = u2 * u;
+    let h00 = 2.0 * u3 - 3.0 * u2 + 1.0;
+    let h10 = u3 - 2.0 * u2 + u;
+    let h01 = -2.0 * u3 + 3.0 * u2;
+    let h11 = u3 - u2;
+    h00 * v0 + h10 * dt * out_slope + h01 * v1 + h11 * dt * in_slope
+}
+
+/// Spatial cubic Bezier evaluation for 2D motion paths (`P24-T6`).
+#[must_use]
+pub fn bezier_spatial_eval(
+    p0: [f64; 2],
+    c1: [f64; 2],
+    c2: [f64; 2],
+    p1: [f64; 2],
+    u: f64,
+) -> [f64; 2] {
+    let u = u.clamp(0.0, 1.0);
+    let inv = 1.0 - u;
+    let w0 = inv * inv * inv;
+    let w1 = 3.0 * inv * inv * u;
+    let w2 = 3.0 * inv * u * u;
+    let w3 = u * u * u;
+    [
+        w0 * p0[0] + w1 * c1[0] + w2 * c2[0] + w3 * p1[0],
+        w0 * p0[1] + w1 * c1[1] + w2 * c2[1] + w3 * p1[1],
+    ]
+}

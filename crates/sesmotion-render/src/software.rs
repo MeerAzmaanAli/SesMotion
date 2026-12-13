@@ -369,9 +369,22 @@ fn rasterize_text(
                     .with_scale_and_position(scale, ab_glyph::point(tx as f32, ty as f32));
                 if let Some(outlined) = font.outline_glyph(positioned) {
                     let bounds = outlined.px_bounds();
+                    let rad = transform.rotation_deg.to_radians();
+                    let has_rot = rad.abs() > 1e-6;
+                    let (sin_a, cos_a) = rad.sin_cos();
                     outlined.draw(|px, py, cov| {
-                        let cx = bounds.min.x.floor() as i32 + px as i32;
-                        let cy = bounds.min.y.floor() as i32 + py as i32;
+                        let gx_px = f64::from(bounds.min.x.floor()) + f64::from(px);
+                        let gy_px = f64::from(bounds.min.y.floor()) + f64::from(py);
+                        let (cx, cy) = if has_rot {
+                            let ox = gx_px - tx;
+                            let oy = gy_px - ty;
+                            (
+                                (ox * cos_a - oy * sin_a + tx).round() as i32,
+                                (ox * sin_a + oy * cos_a + ty).round() as i32,
+                            )
+                        } else {
+                            (gx_px as i32, gy_px as i32)
+                        };
                         if cx >= 0 && cy >= 0 && (cx as u32) < canvas_w && (cy as u32) < canvas_h {
                             let c = f64::from(cov.clamp(0.0, 1.0));
                             if c > 0.0 {

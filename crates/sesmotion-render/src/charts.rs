@@ -35,6 +35,32 @@ pub fn resolve_chart_data(props: &IndexMap<String, PropValue>) -> Vec<ChartDatum
     };
 
     let Some(table) = table else {
+        if let Some(PropValue::Text(raw)) = props.get("data") {
+            if let Ok(nums) = serde_json::from_str::<Vec<f64>>(raw) {
+                return nums
+                    .into_iter()
+                    .enumerate()
+                    .map(|(idx, value)| ChartDatum {
+                        label: format!("{}", idx + 1),
+                        value,
+                    })
+                    .collect();
+            }
+            let csv_nums: Vec<f64> = raw
+                .split(',')
+                .filter_map(|s| s.trim().parse::<f64>().ok())
+                .collect();
+            if !csv_nums.is_empty() {
+                return csv_nums
+                    .into_iter()
+                    .enumerate()
+                    .map(|(idx, value)| ChartDatum {
+                        label: format!("{}", idx + 1),
+                        value,
+                    })
+                    .collect();
+            }
+        }
         return Vec::new();
     };
     let mut out = Vec::with_capacity(table.rows.len());
@@ -123,26 +149,91 @@ pub fn lower_chart_ops(
             } else {
                 r * 0.25
             };
-            let segs = (24.0 * p).round() as usize;
-            for i in 0..segs.max(1) {
-                let a0 = (i as f64 / 24.0) * std::f64::consts::TAU - std::f64::consts::FRAC_PI_2;
-                let a1 =
-                    ((i + 1) as f64 / 24.0) * std::f64::consts::TAU - std::f64::consts::FRAC_PI_2;
-                ops.push(DrawOp {
-                    item_id: format!("{item_id}_arc_{i}"),
-                    transform,
-                    effects: effects.clone(),
-                    shape: DrawShape::Line {
-                        x1: cx + a0.cos() * r,
-                        y1: cy + a0.sin() * r,
-                        x2: cx + a1.cos() * r,
-                        y2: cy + a1.sin() * r,
-                        stroke: Stroke {
-                            paint: Paint::Solid(fill),
-                            width: ring_w,
-                        },
+            if chart_type != "progress_ring" && !data.is_empty() {
+                let palette = [
+                    fill,
+                    Rgba8 {
+                        r: 230,
+                        g: 126,
+                        b: 34,
+                        a: 255,
                     },
-                });
+                    Rgba8 {
+                        r: 46,
+                        g: 204,
+                        b: 113,
+                        a: 255,
+                    },
+                    Rgba8 {
+                        r: 155,
+                        g: 89,
+                        b: 182,
+                        a: 255,
+                    },
+                    Rgba8 {
+                        r: 241,
+                        g: 196,
+                        b: 15,
+                        a: 255,
+                    },
+                    Rgba8 {
+                        r: 231,
+                        g: 76,
+                        b: 60,
+                        a: 255,
+                    },
+                ];
+                let total: f64 = data.iter().map(|d| d.value.max(0.0)).sum::<f64>().max(1e-6);
+                let mut angle_acc = -std::f64::consts::FRAC_PI_2;
+                for (s_idx, datum) in data.iter().enumerate() {
+                    let frac = (datum.value.max(0.0) / total) * p;
+                    let sweep = frac * std::f64::consts::TAU;
+                    let segs = ((frac * 36.0).ceil() as usize).max(1);
+                    let slice_color = palette[s_idx % palette.len()];
+                    for i in 0..segs {
+                        let a0 = angle_acc + (i as f64 / segs as f64) * sweep;
+                        let a1 = angle_acc + ((i + 1) as f64 / segs as f64) * sweep;
+                        ops.push(DrawOp {
+                            item_id: format!("{item_id}_slice_{s_idx}_{i}"),
+                            transform,
+                            effects: effects.clone(),
+                            shape: DrawShape::Line {
+                                x1: cx + a0.cos() * r,
+                                y1: cy + a0.sin() * r,
+                                x2: cx + a1.cos() * r,
+                                y2: cy + a1.sin() * r,
+                                stroke: Stroke {
+                                    paint: Paint::Solid(slice_color),
+                                    width: ring_w,
+                                },
+                            },
+                        });
+                    }
+                    angle_acc += sweep;
+                }
+            } else {
+                let segs = (24.0 * p).round() as usize;
+                for i in 0..segs.max(1) {
+                    let a0 =
+                        (i as f64 / 24.0) * std::f64::consts::TAU - std::f64::consts::FRAC_PI_2;
+                    let a1 = ((i + 1) as f64 / 24.0) * std::f64::consts::TAU
+                        - std::f64::consts::FRAC_PI_2;
+                    ops.push(DrawOp {
+                        item_id: format!("{item_id}_arc_{i}"),
+                        transform,
+                        effects: effects.clone(),
+                        shape: DrawShape::Line {
+                            x1: cx + a0.cos() * r,
+                            y1: cy + a0.sin() * r,
+                            x2: cx + a1.cos() * r,
+                            y2: cy + a1.sin() * r,
+                            stroke: Stroke {
+                                paint: Paint::Solid(fill),
+                                width: ring_w,
+                            },
+                        },
+                    });
+                }
             }
         }
         "counter" => {

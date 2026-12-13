@@ -100,29 +100,31 @@ fn p11_t1_t5_audio_mixdown_fades_ducking_and_mp4_mux() {
         "expected music to duck under voiceover: normal={rms_normal}, ducked={rms_ducked}"
     );
 
-    // Full mix + FFmpeg MP4 mux
+    // Full mix + FFmpeg MP4 mux (only when ffmpeg is available on PATH)
     let mut full_tracks = music_only;
     full_tracks.push(vo_track);
     let mixed = mix_audio_tracks(&full_tracks, 4.0, sr).expect("mix full");
     let mix_wav = dir.join("mix.wav");
     write_wav_mono(&mix_wav, sr, &mixed).expect("write mix wav");
 
-    let video_only = dir.join("video_only.mp4");
-    let final_mp4 = dir.join("final_with_audio.mp4");
-    let mut sink =
-        FfmpegPipeSink::spawn(&video_only, 64, 64, 10, 28, "ultrafast").expect("spawn ffmpeg");
-    let fb = FrameBuffer {
-        width: 64,
-        height: 64,
-        rgba: vec![42u8; 64 * 64 * 4],
-    };
-    for _ in 0..10 {
-        sink.write_frame(&fb).expect("write frame");
-    }
-    sink.finish().expect("finish video");
+    if sesmotion_encode::check_ffmpeg().ffmpeg_found {
+        let video_only = dir.join("video_only.mp4");
+        let final_mp4 = dir.join("final_with_audio.mp4");
+        let mut sink =
+            FfmpegPipeSink::spawn(&video_only, 64, 64, 10, 28, "ultrafast").expect("spawn ffmpeg");
+        let fb = FrameBuffer {
+            width: 64,
+            height: 64,
+            rgba: vec![42u8; 64 * 64 * 4],
+        };
+        for _ in 0..10 {
+            sink.write_frame(&fb).expect("write frame");
+        }
+        sink.finish().expect("finish video");
 
-    mux_audio_into_mp4(&video_only, &mix_wav, &final_mp4).expect("mux audio into mp4");
-    assert!(fs::metadata(&final_mp4).map_or(0, |m| m.len()) > 0);
+        mux_audio_into_mp4(&video_only, &mix_wav, &final_mp4).expect("mux audio into mp4");
+        assert!(fs::metadata(&final_mp4).map_or(0, |m| m.len()) > 0);
+    }
     let _ = fs::remove_dir_all(&dir);
 }
 

@@ -6,6 +6,7 @@ pub mod charts;
 pub mod color_pipeline;
 pub mod display_list;
 pub mod effects;
+pub mod effects_stack;
 pub mod fonts;
 pub mod map;
 pub mod renderer;
@@ -30,6 +31,10 @@ pub use effects::{
     apply_alpha_mask, apply_clip_rect, apply_matte, blend_transition_frames, check_seamless_loop,
     composite_rgba_over, composite_with_blend, gaussian_blur_rgba, gaussian_kernel_1d,
     tint_alpha_mask, BlendMode, ClipRect, GlowSpec, LayerEffects, MaskMode, MatteMode, ShadowSpec,
+};
+pub use effects_stack::{
+    EffectsStack, LayerStyleBevel, LayerStyleGlow, LayerStyleShadow, LayerStyleStroke, LayerStyles,
+    StackEffect, StackEffectKind,
 };
 pub use fonts::{list_available_fonts, resolve_font, TrueTypeFontMetrics};
 pub use renderer::{FrameBuffer, RenderError, Renderer};

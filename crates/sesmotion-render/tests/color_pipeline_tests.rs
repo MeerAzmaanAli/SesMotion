@@ -3,7 +3,8 @@
 use sesmotion_render::{
     aa_coverage_smoothstep, calibration_suite_12, compare_frame_buffers, gaussian_falloff,
     linear_to_srgb, shape_text_positions, srgb_to_linear, BenchmarkReelProtocol, BlindPair,
-    BlindWinner, LinearFrameBuffer, MotionBlurDefaults,
+    BlindWinner, EffectsStack, LayerStyleBevel, LayerStyleGlow, LayerStyleShadow, LayerStyleStroke,
+    LayerStyles, LinearFrameBuffer, MotionBlurDefaults, StackEffect, StackEffectKind,
 };
 
 #[test]
@@ -102,4 +103,74 @@ fn p23_t5_benchmark_reel_protocol_blind_summary() {
     assert_eq!(summary.sesmotion_wins, 2);
     assert_eq!(summary.reference_wins, 0);
     assert_eq!(summary.ties, 1);
+}
+
+#[test]
+fn p25_t1_effects_stack_order_changes_output() {
+    let invert = StackEffect {
+        kind: StackEffectKind::Invert,
+        enabled: true,
+        params: Vec::new(),
+    };
+    let brighten = StackEffect {
+        kind: StackEffectKind::BrightnessContrast,
+        enabled: true,
+        params: vec![("brightness".to_owned(), 0.2)],
+    };
+
+    let mut buf_a = vec![100_u8, 100, 100, 255];
+    EffectsStack {
+        effects: vec![invert.clone(), brighten.clone()],
+        is_adjustment: true,
+    }
+    .apply_to_rgba(&mut buf_a);
+
+    let mut buf_b = vec![100_u8, 100, 100, 255];
+    EffectsStack {
+        effects: vec![brighten, invert],
+        is_adjustment: false,
+    }
+    .apply_to_rgba(&mut buf_b);
+
+    assert_ne!(buf_a, buf_b);
+}
+
+#[test]
+fn p25_t2_layer_styles_construct_cleanly() {
+    let styles = LayerStyles {
+        stroke: Some(LayerStyleStroke {
+            width_px: 4.0,
+            color: [255, 255, 255, 255],
+        }),
+        outer_shadow: Some(LayerStyleShadow {
+            inner: false,
+            offset_x: 4.0,
+            offset_y: 6.0,
+            blur_px: 12.0,
+            color: [0, 0, 0, 160],
+        }),
+        inner_shadow: Some(LayerStyleShadow {
+            inner: true,
+            offset_x: 2.0,
+            offset_y: 2.0,
+            blur_px: 6.0,
+            color: [0, 0, 0, 120],
+        }),
+        glow: Some(LayerStyleGlow {
+            radius_px: 10.0,
+            intensity: 1.2,
+            color: [255, 200, 80, 200],
+        }),
+        bevel: Some(LayerStyleBevel {
+            depth_px: 3.0,
+            angle_deg: 135.0,
+            highlight_alpha: 0.7,
+            shadow_alpha: 0.5,
+        }),
+    };
+    assert!(styles.stroke.is_some());
+    assert!(styles.outer_shadow.is_some());
+    assert!(styles.inner_shadow.is_some());
+    assert!(styles.glow.is_some());
+    assert!(styles.bevel.is_some());
 }

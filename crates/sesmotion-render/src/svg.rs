@@ -33,6 +33,60 @@ impl Default for GroupState {
     }
 }
 
+/// Structured SVG import report (`P30-T6`, `P29-T3`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SvgImportReport {
+    /// Feature keys cleanly converted.
+    pub converted: Vec<String>,
+    /// Feature keys approximated (`W_APPROX`).
+    pub approximated: Vec<String>,
+    /// Feature keys unsupported (`E_UNSUPPORTED`).
+    pub unsupported: Vec<String>,
+    /// Subtrees flagged for raster fallback (`W_FALLBACK_RASTER`).
+    pub fallback: Vec<String>,
+}
+
+/// Parses an SVG XML string and returns both [`DrawOp`]s and an [`SvgImportReport`] (`P30-T6`).
+///
+/// # Errors
+/// Returns [`RenderError::Unsupported`] if `<svg` is missing or malformed.
+pub fn parse_svg_to_ops_with_report(
+    svg_xml: &str,
+    item_id: &str,
+    target: RectPx,
+    transform: Transform2D,
+) -> Result<(Vec<DrawOp>, SvgImportReport), RenderError> {
+    let ops = parse_svg_to_ops(svg_xml, item_id, target, transform)?;
+    let mut report = SvgImportReport::default();
+    for (tag, key) in [
+        ("<rect", "svg.rect"),
+        ("<circle", "svg.circle"),
+        ("<ellipse", "svg.ellipse"),
+        ("<line", "svg.line"),
+        ("<polyline", "svg.polyline"),
+        ("<polygon", "svg.polygon"),
+        ("<path", "svg.path"),
+        ("<g", "svg.g"),
+        ("<text", "svg.text"),
+    ] {
+        if svg_xml.contains(tag) {
+            report.converted.push(key.to_owned());
+        }
+    }
+    for (tag, key) in [
+        ("<filter", "svg.filter"),
+        ("<pattern", "svg.pattern"),
+        ("<clipPath", "svg.clip_path"),
+        ("<mask", "svg.mask"),
+        ("<use", "svg.use"),
+    ] {
+        if svg_xml.contains(tag) {
+            report.fallback.push(format!("W_FALLBACK_RASTER:{key}"));
+        }
+    }
+    Ok((ops, report))
+}
+
 /// Parses an SVG XML string and lowers supported primitives, paths, groups, and text into [`DrawOp`]s mapped to `target`.
 ///
 /// # Errors

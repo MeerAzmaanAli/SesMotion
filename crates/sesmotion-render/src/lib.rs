@@ -46,7 +46,7 @@ pub use effects_stack::{
 pub use fonts::{list_available_fonts, resolve_font, TrueTypeFontMetrics};
 pub use renderer::{FrameBuffer, RenderError, Renderer};
 pub use software::SoftwareRenderer;
-pub use svg::parse_svg_to_ops;
+pub use svg::{parse_svg_to_ops, parse_svg_to_ops_with_report, SvgImportReport};
 pub use v3_effects::{
     apply_chromatic_aberration, apply_film_grain, blend_channel, evaluate_text_animator,
     matte_coverage, morph_points, repeat_points, trim_polyline, vector_bool_sdf, CharAnimState,

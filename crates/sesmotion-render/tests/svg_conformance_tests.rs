@@ -2,7 +2,10 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use sesmotion_layout::{RectPx, Transform2D};
-use sesmotion_render::{parse_svg_to_ops, Renderer, SoftwareRenderer};
+use sesmotion_render::{
+    compare_frame_buffers, morph_points, parse_svg_to_ops, parse_svg_to_ops_with_report,
+    trim_polyline, vector_bool_sdf, Renderer, SoftwareRenderer, VectorBoolOp,
+};
 
 fn target_100() -> RectPx {
     RectPx {
@@ -53,7 +56,6 @@ fn svg_06_07_polyline_and_polygon_render_pixels() {
         ops,
     };
     let fb = renderer.render(&dl).expect("render");
-    // Center of triangle (50, 60) should be filled with #223A50
     let idx = (60 * 100 + 50) * 4;
     assert_eq!(fb.rgba[idx], 0x22);
     assert_eq!(fb.rgba[idx + 1], 0x3A);
@@ -87,4 +89,41 @@ fn svg_11_13_16_groups_transforms_and_text() {
         }
         other => panic!("expected Rect, got {other:?}"),
     }
+}
+
+#[test]
+fn p30_t6_svg_import_report_tracks_converted_and_fallback() {
+    let svg = r##"<svg viewBox="0 0 100 100"><defs><filter id="f1"/></defs><rect x="10" y="10" width="80" height="80" fill="#E54B4B"/></svg>"##;
+    let (ops, report) =
+        parse_svg_to_ops_with_report(svg, "rep", target_100(), id_transform()).expect("parse");
+    assert_eq!(ops.len(), 1);
+    assert!(report.converted.contains(&"svg.rect".to_owned()));
+    assert!(report
+        .fallback
+        .contains(&"W_FALLBACK_RASTER:svg.filter".to_owned()));
+}
+
+#[test]
+fn p30_t7_path_ops_degenerate_cases() {
+    let empty: Vec<[f32; 2]> = Vec::new();
+    assert!(trim_polyline(&empty, 0.0, 1.0).is_empty());
+    assert!(trim_polyline(&[[0.0, 0.0], [10.0, 0.0]], 0.8, 0.2).is_empty());
+    assert!(morph_points(&empty, &[[1.0, 1.0]], 0.5).is_empty());
+    assert!((vector_bool_sdf(0.0, 0.0, VectorBoolOp::Union) - 0.0).abs() < 1e-6);
+}
+
+#[test]
+fn p30_t8_differential_render_parity() {
+    let svg = r##"<svg viewBox="0 0 100 100"><rect x="0" y="0" width="100" height="100" fill="#223A50"/></svg>"##;
+    let ops = parse_svg_to_ops(svg, "diff", target_100(), id_transform()).expect("parse");
+    let dl = sesmotion_render::DisplayList {
+        width: 100,
+        height: 100,
+        background: sesmotion_render::Rgba8::TRANSPARENT,
+        ops,
+    };
+    let fb = SoftwareRenderer.render(&dl).expect("render");
+    let expected = [0x22_u8, 0x3A, 0x50, 0xFF].repeat(100 * 100);
+    let res = compare_frame_buffers(&fb.rgba, &expected, 0.01, 1);
+    assert!(res.passed, "rmse={} max_delta={}", res.rmse, res.max_delta);
 }

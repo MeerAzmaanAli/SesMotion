@@ -1151,16 +1151,51 @@ pub fn inspect_project(
     let serialized_len = serde_json::to_string(&prelim).map_or(0, |s| s.len());
     let token_estimate = (serialized_len as f64 / 3.5).ceil() as usize;
 
-    Ok(InspectOutput {
+    let result = InspectOutput {
         kind: prelim.kind,
         range: prelim.range,
         token_estimate,
         render_ms,
-        image_path,
+        image_path: image_path.clone(),
         flags,
         events,
         data,
-    })
+    };
+
+    if image_path.is_none() {
+        if let Some(out) = req.out_path {
+            if let Some(parent) = out.parent() {
+                if !parent.as_os_str().is_empty() {
+                    std::fs::create_dir_all(parent).map_err(|e| {
+                        StructuredError::new(
+                            "E_IO_WRITE",
+                            out.display().to_string(),
+                            e.to_string(),
+                            "Verify output directory is writable.",
+                        )
+                    })?;
+                }
+            }
+            let json_out = serde_json::to_string_pretty(&result).map_err(|e| {
+                StructuredError::new(
+                    "E_SERIALIZE_FAILED",
+                    out.display().to_string(),
+                    e.to_string(),
+                    "Internal serialization failure.",
+                )
+            })?;
+            std::fs::write(out, json_out).map_err(|e| {
+                StructuredError::new(
+                    "E_IO_WRITE",
+                    out.display().to_string(),
+                    e.to_string(),
+                    "Verify output path is writable.",
+                )
+            })?;
+        }
+    }
+
+    Ok(result)
 }
 
 /// Draws all [`Project::paths`] curves and evenly spaced time dots onto `fb` (`P20-T7`).

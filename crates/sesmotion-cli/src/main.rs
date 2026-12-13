@@ -112,15 +112,23 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
             to_pretty(&val)
         }
         "validate" => {
+            validate_flags(args, &[], "validate")?;
             let path = PathBuf::from(req_arg(args, 1, "validate <file>")?);
             let session = Session::load(&path)?;
             let issues = session.validate();
+            let valid = !issues.iter().any(|i| {
+                !matches!(
+                    i.severity,
+                    sesmotion_engine::ValidationSeverity::Info
+                )
+            });
             to_pretty(&json!({
-                "valid": issues.is_empty(),
+                "valid": valid,
                 "issues": issues,
             }))
         }
         "preview" => {
+            validate_flags(args, &["--times", "--sheet", "--width"], "preview")?;
             let path = PathBuf::from(req_arg(args, 1, "preview <file> --times 0.0,1.5")?);
             let times_raw = opt_flag(args, "--times").unwrap_or_else(|| "0.0".to_owned());
             let mut times = Vec::new();
@@ -263,6 +271,11 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
             to_pretty(&res)
         }
         "inspect" => {
+            validate_flags(
+                args,
+                &["--kind", "--target", "--range", "--out", "--reference"],
+                "inspect",
+            )?;
             let path = PathBuf::from(req_arg(args, 1, "inspect <file> --kind <kind>")?);
             let kind_str = opt_flag(args, "--kind").ok_or_else(|| {
                 StructuredError::new(
@@ -351,6 +364,46 @@ fn req_arg<'a>(args: &'a [String], idx: usize, usage: &str) -> Result<&'a str, S
 
 fn opt_flag(args: &[String], flag: &str) -> Option<String> {
     args.windows(2).find(|w| w[0] == flag).map(|w| w[1].clone())
+}
+
+fn validate_flags(args: &[String], allowed: &[&str], cmd: &str) -> Result<(), StructuredError> {
+    let mut i = 1;
+    while i < args.len() {
+        let arg = &args[i];
+        if arg.starts_with("--") {
+            if !allowed.contains(&arg.as_str()) {
+                return Err(StructuredError::new(
+                    "E_UNKNOWN_FLAG",
+                    format!("cli.{cmd}"),
+                    format!("unknown flag '{arg}' for `{cmd}`"),
+                    format!(
+                        "Allowed flags for `{cmd}`: {}",
+                        if allowed.is_empty() {
+                            "(none)".to_owned()
+                        } else {
+                            allowed.join(", ")
+                        }
+                    ),
+                ));
+            }
+            match args.get(i + 1) {
+                Some(val) if !val.starts_with("--") => {
+                    i += 2;
+                }
+                _ => {
+                    return Err(StructuredError::new(
+                        "E_CLI_USAGE",
+                        format!("cli.{cmd}"),
+                        format!("flag '{arg}' requires a value"),
+                        format!("Pass a value after `{arg}`."),
+                    ));
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+    Ok(())
 }
 
 fn read_json_or_at_file(raw: &str) -> Result<String, StructuredError> {

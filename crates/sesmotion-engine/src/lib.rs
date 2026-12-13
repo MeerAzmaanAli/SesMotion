@@ -5,6 +5,7 @@ pub mod inspect;
 pub mod macros;
 pub mod packs;
 pub mod preview;
+pub mod reference_analysis;
 pub mod session;
 pub mod spec;
 pub mod style;
@@ -18,6 +19,10 @@ pub use packs::{
     RecipeRegistry, RecipeSlot, ShotRhythmRule, StylePack,
 };
 pub use preview::{render_preview, PreviewFrameSummary, PreviewResult};
+pub use reference_analysis::{
+    dense_contact_sheet_frames, detect_shot_cuts, fit_track_to_motion, FittedMotion, ShotSegment,
+    TrackSample,
+};
 pub use sesmotion_core::{AspectRatio, StructuredError};
 pub use sesmotion_encode::QualityPreset;
 pub use sesmotion_script::{

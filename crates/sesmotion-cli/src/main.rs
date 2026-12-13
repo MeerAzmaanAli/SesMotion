@@ -300,11 +300,40 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
             })?;
             to_pretty(&pkg)
         }
+        "conform" => {
+            let area = req_arg(args, 1, "conform <area> [--min-rate <0.0..=1.0>]")?;
+            let min_rate: f64 = opt_flag(args, "--min-rate")
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(0.0);
+            let report = sesmotion_engine::run_conform_area(area, min_rate);
+            if !report.regression_ok {
+                return Err(StructuredError::new(
+                    "E_CONFORM_REGRESSION",
+                    "cli.conform",
+                    format!(
+                        "conformance pass rate {:.1}% is below threshold {:.1}%",
+                        report.pass_rate * 100.0,
+                        min_rate * 100.0
+                    ),
+                    "Fix failing checklist cases or lower --min-rate.",
+                ));
+            }
+            to_pretty(&report)
+        }
+        "gaps" => {
+            let log_path = opt_flag(args, "--log")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from(".sesmotion/gaps.jsonl"));
+            let ranked = sesmotion_engine::rank_capability_gaps(&log_path).map_err(|msg| {
+                StructuredError::new("E_GAPS_READ", "cli.gaps", msg, "Check .sesmotion/gaps.jsonl.")
+            })?;
+            to_pretty(&ranked)
+        }
         other => Err(StructuredError::new(
             "E_CLI_USAGE",
             "cli",
             format!("unknown subcommand '{other}'"),
-            "Use one of: new, apply, get, validate, preview, export, extend, inspect, analyze, spec, doctor.",
+            "Use one of: new, apply, get, validate, preview, export, extend, inspect, analyze, conform, gaps, spec, doctor.",
         )),
     }
 }

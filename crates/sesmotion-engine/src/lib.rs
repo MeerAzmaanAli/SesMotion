@@ -1,6 +1,7 @@
 //! Session facade, commands, transactions, undo, snapshots, diff, and frame cache for SesMotion.
 
 pub mod commands;
+pub mod hardening;
 pub mod inspect;
 pub mod macros;
 pub mod packs;
@@ -12,6 +13,10 @@ pub mod style;
 pub mod transaction;
 
 pub use commands::{apply_command, Command, CommandError};
+pub use hardening::{
+    log_capability_gap, rank_capability_gaps, run_conform_area, ConformCaseResult, ConformReport,
+    GapLogEntry, ImportReport, RankedGap, UnsupportedCode, UnsupportedFinding,
+};
 pub use inspect::{inspect_project, parse_range, InspectKind, InspectOutput, InspectRequest};
 pub use macros::{builtin_component_macros, MacroDef, MacroParam, MacroStore};
 pub use packs::{

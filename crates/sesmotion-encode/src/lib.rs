@@ -3,6 +3,7 @@
 pub mod audio;
 pub mod cache;
 pub mod ffmpeg;
+pub mod hardening;
 pub mod pipeline;
 pub mod presets;
 pub mod sequences;
@@ -13,6 +14,11 @@ pub use audio::{
 };
 pub use cache::{export_project_cached, scene_content_hash, FrameCache, SceneCacheKey};
 pub use ffmpeg::{check_ffmpeg, DoctorReport, FfmpegPipeSink};
+pub use hardening::{
+    compute_cache_fingerprint, ffmpeg_color_tags_bt709, normalize_even_dimensions,
+    resample_linear_mono, validate_image_bytes, validate_resource_limits, CacheKeyInput,
+    ImageFormatKind, ResourceLimits,
+};
 pub use pipeline::{
     export_project, fnv1a_64, render_project_frame, resolve_background, ExportProgress, ExportStats,
 };

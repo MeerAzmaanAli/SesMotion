@@ -125,3 +125,17 @@ fn p22_t3_t4_builtin_paper_collage_and_kinetic_type_packs() {
         .allowed_transitions
         .contains(&TransitionKind::FlashCut));
 }
+
+#[test]
+fn p22_t5_builtin_flat_explainer_pack() {
+    let reg = PackRegistry::builtin();
+    reg.validate().expect("builtin packs must validate");
+
+    let flat = reg.get("pack:flat_explainer").expect("flat_explainer");
+    assert_eq!(flat.feel, Feel::Smooth);
+    assert!(flat.allowed_motions.contains(&"draw_on".to_owned()));
+    assert!(flat
+        .allowed_transitions
+        .contains(&TransitionKind::ZoomThrough));
+    assert!(flat.default_effects.shadow_blur > 0.0);
+}

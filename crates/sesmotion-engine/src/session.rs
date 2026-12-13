@@ -182,6 +182,8 @@ impl Session {
             tools: IndexMap::new(),
             paths: IndexMap::new(),
             feel: None,
+
+            pack: None,
         };
         let registry = ItemRegistry::v1();
         let histories = vec![TransactionHistory::new(SceneTree::new(), registry.clone())];
@@ -594,6 +596,9 @@ impl Session {
                 }
                 Command::FeelSet { feel } => {
                     self.project.feel = Some(*feel);
+                }
+                Command::PackSet { pack } => {
+                    self.project.pack = pack.clone();
                 }
                 Command::ThemeSet { theme } => {
                     self.project.theme = theme.clone();

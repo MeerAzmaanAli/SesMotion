@@ -44,6 +44,8 @@ fn sample_project() -> Project {
         tools: Default::default(),
         paths: Default::default(),
         feel: None,
+
+        pack: None,
         scenes: vec![Scene {
             id: "s1".to_owned(),
             duration: 1.0,

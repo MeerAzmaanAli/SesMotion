@@ -25,6 +25,8 @@ fn tiny_project() -> Project {
         tools: Default::default(),
         paths: Default::default(),
         feel: None,
+
+        pack: None,
         scenes: vec![Scene {
             id: "s1".to_owned(),
             duration: 0.3,

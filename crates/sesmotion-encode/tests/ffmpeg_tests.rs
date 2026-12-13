@@ -34,6 +34,8 @@ fn doctor_and_ffmpeg_mp4_export() -> Result<(), EncodeError> {
         tools: Default::default(),
         paths: Default::default(),
         feel: None,
+
+        pack: None,
         scenes: vec![Scene {
             id: "s1".to_owned(),
             duration: 0.5,

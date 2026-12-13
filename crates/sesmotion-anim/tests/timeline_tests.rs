@@ -21,6 +21,8 @@ fn two_scene_project(kind: TransitionKind) -> Project {
         tools: Default::default(),
         paths: Default::default(),
         feel: None,
+
+        pack: None,
         scenes: vec![
             Scene {
                 id: "s1".to_owned(),

@@ -205,6 +205,12 @@ pub enum Command {
         /// Feel setting.
         feel: Feel,
     },
+    /// Sets or clears the active style pack (`P22-T6`).
+    PackSet {
+        /// Pack id (e.g. `"pack:paper_collage"`), or `None` to clear.
+        #[serde(default)]
+        pack: Option<String>,
+    },
     /// Switches the project theme.
     ThemeSet {
         /// Theme name (e.g. `"default_dark"`, `"default_light"`).
@@ -535,6 +541,7 @@ pub fn apply_command(
         | Command::PathOp { .. }
         | Command::Transition { .. }
         | Command::FeelSet { .. }
+        | Command::PackSet { .. }
         | Command::SceneAdd { .. }
         | Command::ThemeSet { .. }
         | Command::Tool { .. } => Ok(()),

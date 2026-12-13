@@ -69,6 +69,8 @@ pub enum RuleId {
     PathGeometry,
     /// Motion variety, rhythm, and choreography lint (`P21-T7`, `P21-T8`).
     MotionRhythm,
+    /// Style pack consistency lint (`P22-T6`: `W_PACK_*`).
+    PackConsistency,
 }
 
 /// Target platform profile controlling safe zones and readability thresholds.

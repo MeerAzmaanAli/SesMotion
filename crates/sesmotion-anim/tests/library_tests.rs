@@ -226,6 +226,8 @@ fn p21_t4_match_cut_morphs_same_id_items_automatically() {
         tools: IndexMap::new(),
         paths: IndexMap::new(),
         feel: None,
+
+        pack: None,
     };
 
     // Frame 22 is inside the 0.5s transition (frames 15..30)

@@ -40,6 +40,13 @@
         "$ref": "#/definitions/MarkerStub"
       }
     },
+    "pack": {
+      "description": "Active style pack id (`P22-T6`, e.g. `\"pack:paper_collage\"`).",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "paths": {
       "description": "Reusable named vector path assets (`P20-T1`).",
       "type": "object",

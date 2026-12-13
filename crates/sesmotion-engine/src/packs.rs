@@ -123,6 +123,7 @@ impl PackRegistry {
         let mut reg = Self::new();
         let _ = reg.register(builtin_paper_collage());
         let _ = reg.register(builtin_kinetic_type());
+        let _ = reg.register(builtin_flat_explainer());
         reg
     }
 
@@ -584,5 +585,68 @@ fn builtin_kinetic_type() -> StylePack {
             .map(str::to_owned)
             .collect(),
         spec_line: "pack:kinetic_type (snappy, high-contrast 7.0+, bold type, whip_pan/flash_cut/push)".to_owned(),
+    }
+}
+
+fn builtin_flat_explainer() -> StylePack {
+    StylePack {
+        id: "pack:flat_explainer".to_owned(),
+        name: "flat_explainer".to_owned(),
+        description: "Clean vector explainer with smooth motion, draw-on paths, and calm rhythm.".to_owned(),
+        feel: Feel::Smooth,
+        allowed_motions: vec![
+            "wipe", "slide", "draw_on", "pop", "drift", "camera_push", "shrink_out",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect(),
+        allowed_transitions: vec![
+            TransitionKind::Cut,
+            TransitionKind::Fade,
+            TransitionKind::ZoomThrough,
+            TransitionKind::Push,
+            TransitionKind::ShapeWipe,
+        ],
+        shot_rhythm: ShotRhythmRule {
+            min_dur_s: 1.5,
+            max_dur_s: 3.5,
+            min_hold_s: 0.5,
+            punch_in_dur_s: 0.8,
+        },
+        default_effects: PackEffectsRule {
+            grain: false,
+            boil_fps: 0.0,
+            sticker_outline_px: 0.0,
+            shadow_blur: 12.0,
+            motion_blur: false,
+        },
+        typography: PackTypographyRule {
+            max_fonts: 2,
+            primary_font: "InstrumentSans".to_owned(),
+            accent_font: "BricolageGrotesque".to_owned(),
+            max_words_per_shot: 10,
+        },
+        layout: PackLayoutRule {
+            hero_scale_min: 0.35,
+            hero_scale_max: 0.65,
+            layers: 2,
+        },
+        palette_rules: PaletteRule {
+            min_contrast: 4.5,
+            max_colors: 5,
+            banned_hues: Vec::new(),
+        },
+        recipes: vec![
+            "hook",
+            "stat_reveal",
+            "list_build",
+            "comparison",
+            "timeline",
+            "outro",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect(),
+        spec_line: "pack:flat_explainer (smooth, clean vector, draw_on/slide/fade_in, zoom_through/push/shape_wipe)".to_owned(),
     }
 }

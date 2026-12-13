@@ -42,6 +42,8 @@ fn two_scene_project(scene2_color: &str) -> Project {
         tools: Default::default(),
         paths: Default::default(),
         feel: None,
+
+        pack: None,
         scenes: vec![
             Scene {
                 id: "s1".to_owned(),

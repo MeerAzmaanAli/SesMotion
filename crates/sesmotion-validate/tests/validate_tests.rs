@@ -79,6 +79,8 @@ fn base_project(ratio: AspectRatio, items: Vec<Item>, duration: f64) -> Project 
         tools: Default::default(),
         paths: Default::default(),
         feel: None,
+
+        pack: None,
         scenes: vec![Scene {
             id: "scene_1".to_owned(),
             duration,
@@ -544,5 +546,64 @@ fn p21_t7_t8_rhythm_and_motion_lint_rules() {
     );
     assert!(codes.contains(&"W_MOTION_NO_ENTRANCE"), "codes: {codes:?}");
     assert!(codes.contains(&"W_MOTION_STATIC_GAP"), "codes: {codes:?}");
+    assert_all_have_hints(&issues);
+}
+
+#[test]
+fn p22_t6_pack_consistency_lint() {
+    let mut project = base_project(
+        AspectRatio::R9x16,
+        vec![
+            Item {
+                id: "bg_blue".to_owned(),
+                item_type: ItemType::Rect,
+                props: indexmap::indexmap! {
+                    "x".to_owned() => json!("50%"),
+                    "y".to_owned() => json!("50%"),
+                    "width".to_owned() => json!("100%"),
+                    "height".to_owned() => json!("100%"),
+                    "fill".to_owned() => json!("#104090"),
+                },
+                z: None,
+                pivot: None,
+                children: Vec::new(),
+                anims: Vec::new(),
+            },
+            Item {
+                id: "t_long".to_owned(),
+                item_type: ItemType::Text,
+                props: indexmap::indexmap! {
+                    "x".to_owned() => json!("50%"),
+                    "y".to_owned() => json!("50%"),
+                    "text".to_owned() => json!("one two three four five six seven eight nine ten"),
+                    "size".to_owned() => json!(40),
+                    "fill".to_owned() => json!("#ffffff"),
+                },
+                z: None,
+                pivot: None,
+                children: Vec::new(),
+                anims: Vec::new(),
+            },
+        ],
+        5.0,
+    );
+    project.scenes[0].transition = Some(Transition {
+        kind: TransitionKind::FlashCut,
+        dur: Some(0.3),
+    });
+    project.pack = Some("pack:paper_collage".to_owned());
+
+    let registry = ItemRegistry::v1();
+    let issues = validate_project(
+        &project,
+        &registry,
+        &ValidationConfig::default(),
+        &IndexMap::new(),
+    );
+    let codes: Vec<&str> = issues.iter().map(|i| i.code.as_str()).collect();
+    assert!(codes.contains(&"W_PACK_SHOT_DURATION"), "codes: {codes:?}");
+    assert!(codes.contains(&"W_PACK_TRANSITION"), "codes: {codes:?}");
+    assert!(codes.contains(&"W_PACK_WORDS"), "codes: {codes:?}");
+    assert!(codes.contains(&"W_PACK_BANNED_HUE"), "codes: {codes:?}");
     assert_all_have_hints(&issues);
 }

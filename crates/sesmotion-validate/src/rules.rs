@@ -65,6 +65,7 @@ pub fn validate_project(
     check_camera_and_depth(project, canvas_rect, config, &mut issues);
     check_paths(project, canvas_rect, config, &mut issues);
     check_motion_and_rhythm(project, config, &mut issues);
+    check_pack_consistency(project, config, &mut issues);
 
     for (scene_idx, scene) in project.scenes.iter().enumerate() {
         check_transition_gap(project, scene_idx, scene, config, &mut issues);
@@ -1215,5 +1216,178 @@ fn check_motion_and_rhythm(
             "all animations use the exact same easing curve".to_owned(),
             "Mix easing families or set project `feel`.".to_owned(),
         );
+    }
+}
+
+struct PackLintSpec {
+    min_dur_s: f64,
+    max_dur_s: f64,
+    max_words_per_shot: usize,
+    ban_blue_hues: bool,
+    allowed_transitions: &'static [sesmotion_core::schema::TransitionKind],
+}
+
+fn pack_lint_spec(pack_id: &str) -> Option<PackLintSpec> {
+    use sesmotion_core::schema::TransitionKind;
+    match pack_id.trim().trim_start_matches("pack:") {
+        "paper_collage" => Some(PackLintSpec {
+            min_dur_s: 1.2,
+            max_dur_s: 2.5,
+            max_words_per_shot: 8,
+            ban_blue_hues: true,
+            allowed_transitions: &[
+                TransitionKind::Cut,
+                TransitionKind::MatchCut,
+                TransitionKind::WhipPan,
+                TransitionKind::PaperSwipe,
+                TransitionKind::TearReveal,
+                TransitionKind::ZoomThrough,
+            ],
+        }),
+        "kinetic_type" => Some(PackLintSpec {
+            min_dur_s: 0.8,
+            max_dur_s: 2.2,
+            max_words_per_shot: 6,
+            ban_blue_hues: false,
+            allowed_transitions: &[
+                TransitionKind::Cut,
+                TransitionKind::MatchCut,
+                TransitionKind::WhipPan,
+                TransitionKind::FlashCut,
+                TransitionKind::Push,
+                TransitionKind::ShapeWipe,
+            ],
+        }),
+        "flat_explainer" => Some(PackLintSpec {
+            min_dur_s: 1.5,
+            max_dur_s: 3.5,
+            max_words_per_shot: 10,
+            ban_blue_hues: false,
+            allowed_transitions: &[
+                TransitionKind::Cut,
+                TransitionKind::Fade,
+                TransitionKind::ZoomThrough,
+                TransitionKind::Push,
+                TransitionKind::ShapeWipe,
+            ],
+        }),
+        _ => None,
+    }
+}
+
+fn is_blue_hue_hex(hex: &str) -> bool {
+    let s = hex.trim().trim_start_matches('#');
+    if s.len() != 6 && s.len() != 8 {
+        return false;
+    }
+    let Ok(r) = u8::from_str_radix(&s[0..2], 16) else {
+        return false;
+    };
+    let Ok(g) = u8::from_str_radix(&s[2..4], 16) else {
+        return false;
+    };
+    let Ok(b) = u8::from_str_radix(&s[4..6], 16) else {
+        return false;
+    };
+    b > r.saturating_add(20) && b >= g
+}
+
+fn check_pack_consistency(
+    project: &Project,
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let Some(pack_id) = project.pack.as_deref() else {
+        return;
+    };
+    let Some(spec) = pack_lint_spec(pack_id) else {
+        push_rule(
+            issues,
+            config,
+            RuleId::PackConsistency,
+            ValidationSeverity::Warn,
+            "W_PACK_UNKNOWN",
+            "project.pack".to_owned(),
+            format!("unknown style pack '{pack_id}'"),
+            "Use a built-in pack (`pack:paper_collage`, `pack:kinetic_type`, `pack:flat_explainer`).".to_owned(),
+        );
+        return;
+    };
+
+    for scene in &project.scenes {
+        if scene.duration < spec.min_dur_s || scene.duration > spec.max_dur_s {
+            push_rule(
+                issues,
+                config,
+                RuleId::PackConsistency,
+                ValidationSeverity::Warn,
+                "W_PACK_SHOT_DURATION",
+                format!("scene:{}", scene.id),
+                format!(
+                    "scene duration {:.2}s is outside {pack_id} range [{:.1}s, {:.1}s]",
+                    scene.duration, spec.min_dur_s, spec.max_dur_s
+                ),
+                "Adjust scene duration to match the pack's shot rhythm.".to_owned(),
+            );
+        }
+
+        if let Some(tr) = &scene.transition {
+            if !spec.allowed_transitions.contains(&tr.kind) {
+                push_rule(
+                    issues,
+                    config,
+                    RuleId::PackConsistency,
+                    ValidationSeverity::Warn,
+                    "W_PACK_TRANSITION",
+                    format!("scene:{}", scene.id),
+                    format!(
+                        "transition {:?} is not in {pack_id} allowed_transitions",
+                        tr.kind
+                    ),
+                    "Use a transition from the active pack's allowed_transitions.".to_owned(),
+                );
+            }
+        }
+
+        for item in &scene.items {
+            if item.item_type == ItemType::Text {
+                if let Some(text) = item.props.get("text").and_then(|v| v.as_str()) {
+                    let words = text.split_whitespace().count();
+                    if words > spec.max_words_per_shot {
+                        push_rule(
+                            issues,
+                            config,
+                            RuleId::PackConsistency,
+                            ValidationSeverity::Warn,
+                            "W_PACK_WORDS",
+                            format!("item:{}", item.id),
+                            format!(
+                                "text has {words} words, exceeding {pack_id} max_words_per_shot ({})",
+                                spec.max_words_per_shot
+                            ),
+                            "Trim on-screen copy to stay punchy.".to_owned(),
+                        );
+                    }
+                }
+            }
+            if spec.ban_blue_hues {
+                for key in ["fill", "stroke", "bg"] {
+                    if let Some(hex) = item.props.get(key).and_then(|v| v.as_str()) {
+                        if is_blue_hue_hex(hex) {
+                            push_rule(
+                                issues,
+                                config,
+                                RuleId::PackConsistency,
+                                ValidationSeverity::Warn,
+                                "W_PACK_BANNED_HUE",
+                                format!("item:{}", item.id),
+                                format!("color '{hex}' on '{key}' violates {pack_id} banned_hues (no blue/navy/teal)"),
+                                "Switch to warm kraft, coral, mustard, olive, or ink.".to_owned(),
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 }

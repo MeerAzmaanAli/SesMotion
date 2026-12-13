@@ -44,6 +44,9 @@ pub struct Project {
     /// Project-wide motion feel setting (`P21-T6`: `snappy`, `bouncy`, `smooth`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feel: Option<Feel>,
+    /// Active style pack id (`P22-T6`, e.g. `"pack:paper_collage"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pack: Option<String>,
 }
 
 /// Project-wide motion feel setting (`P21-T6`).

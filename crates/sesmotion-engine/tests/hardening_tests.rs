@@ -20,6 +20,10 @@ fn p29_t2_conform_runner_and_regression_gate() {
 
     let cmp_rep = run_conform_area("compositing_color", 1.0);
     assert!(cmp_rep.regression_ok);
+
+    let all_rep = run_conform_area("all", 1.0);
+    assert!(all_rep.total >= 18);
+    assert!(all_rep.regression_ok, "all_rep: {all_rep:?}");
 }
 
 #[test]

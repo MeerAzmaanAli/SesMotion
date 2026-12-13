@@ -115,26 +115,24 @@ pub fn parse_geojson_to_ops(
 
         let (mut r_min_x, mut r_min_y) = (f64::INFINITY, f64::INFINITY);
         let (mut r_max_x, mut r_max_y) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+        let mut poly_pts = Vec::with_capacity(pts.len());
         for &(gx, gy) in pts {
             let (px, py) = project(gx, gy);
             r_min_x = r_min_x.min(px);
             r_min_y = r_min_y.min(py);
             r_max_x = r_max_x.max(px);
             r_max_y = r_max_y.max(py);
+            poly_pts.push([px, py]);
         }
 
         ops.push(DrawOp {
             item_id: format!("{item_id}_region_{r_idx}"),
             transform,
             effects: LayerEffects::default(),
-            shape: DrawShape::Rect {
-                rect: RectPx {
-                    x: r_min_x,
-                    y: r_min_y,
-                    width: (r_max_x - r_min_x).max(4.0),
-                    height: (r_max_y - r_min_y).max(4.0),
-                },
-                corner_radius: 4.0,
+            shape: DrawShape::Polygon {
+                subpaths: vec![poly_pts],
+                closed: true,
+                even_odd: false,
                 fill: Some(Paint::Solid(r_fill)),
                 stroke: Some(Stroke {
                     paint: Paint::Solid(stroke_color),

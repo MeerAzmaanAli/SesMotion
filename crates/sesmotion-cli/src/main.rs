@@ -342,6 +342,46 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
             })?;
             to_pretty(&ranked)
         }
+        "diff" => {
+            validate_flags(args, &[], "diff")?;
+            let path_a = PathBuf::from(req_arg(args, 1, "diff <a.json> <b.json>")?);
+            let path_b = PathBuf::from(req_arg(args, 2, "diff <a.json> <b.json>")?);
+            let sa = Session::load(&path_a)?;
+            let sb = Session::load(&path_b)?;
+            let pa = sa.project();
+            let pb = sb.project();
+            let mut changed_scenes = Vec::new();
+            let mut added_items = Vec::new();
+            let mut removed_items = Vec::new();
+            let mut changed_items = Vec::new();
+            for (i, sb_scene) in pb.scenes.iter().enumerate() {
+                if let Some(sa_scene) = pa.scenes.get(i) {
+                    if sa_scene != sb_scene {
+                        changed_scenes.push(sb_scene.id.clone());
+                    }
+                    for item in &sb_scene.items {
+                        match sa_scene.items.iter().find(|x| x.id == item.id) {
+                            None => added_items.push(item.id.clone()),
+                            Some(old) if old != item => changed_items.push(item.id.clone()),
+                            _ => {}
+                        }
+                    }
+                    for item in &sa_scene.items {
+                        if !sb_scene.items.iter().any(|x| x.id == item.id) {
+                            removed_items.push(item.id.clone());
+                        }
+                    }
+                } else {
+                    changed_scenes.push(sb_scene.id.clone());
+                }
+            }
+            to_pretty(&json!({
+                "changed_scenes": changed_scenes,
+                "added_items": added_items,
+                "removed_items": removed_items,
+                "changed_items": changed_items,
+            }))
+        }
         other => Err(StructuredError::new(
             "E_CLI_USAGE",
             "cli",

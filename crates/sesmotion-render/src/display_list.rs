@@ -324,7 +324,7 @@ pub fn build_display_list_with_paths(
         }
         match node.item_type {
             ItemType::Rect => {
-                let fill = resolve_color(&props, "fill", theme).map(Paint::Solid);
+                let fill = resolve_fill_paint(&props, theme);
                 let stroke = resolve_stroke(&props, theme);
                 let corner_radius = get_number(&props, "corner_radius", 0.0);
                 ops.push(DrawOp {
@@ -340,7 +340,7 @@ pub fn build_display_list_with_paths(
                 });
             }
             ItemType::Ellipse => {
-                let fill = resolve_color(&props, "fill", theme).map(Paint::Solid);
+                let fill = resolve_fill_paint(&props, theme);
                 let stroke = resolve_stroke(&props, theme);
                 ops.push(DrawOp {
                     item_id: node.id.clone(),
@@ -586,7 +586,57 @@ pub fn build_display_list_with_paths(
                     }
                 }
             }
-            ItemType::Group => {}
+            ItemType::Group => {
+                let p_count = get_number(&props, "particle_count", 0.0) as usize;
+                if p_count > 0 {
+                    let lifetime_s = get_number(&props, "particle_lifetime", 2.0) as f32;
+                    let emitter = crate::custom_effects::ParticleEmitter {
+                        kind: crate::custom_effects::ParticleEmitterKind::Shape {
+                            radius: (lbox.rect.width.min(lbox.rect.height) * 0.5) as f32,
+                        },
+                        origin: [lbox.transform.x as f32, lbox.transform.y as f32],
+                        count: p_count,
+                        lifetime_s,
+                        gravity: [0.0, get_number(&props, "particle_gravity", 0.0) as f32],
+                    };
+                    let t_s = get_number(&props, "particle_time", 0.5) as f32;
+                    let seed = node.id.bytes().fold(0x9E37_79B9_7F4A_7C15_u64, |acc, b| {
+                        acc.wrapping_mul(31).wrapping_add(u64::from(b))
+                    });
+                    let p_color = resolve_color(&props, "fill", theme).unwrap_or(Rgba8::WHITE);
+                    let p_radius = get_number(&props, "particle_size", 6.0);
+                    for (idx, p) in crate::custom_effects::simulate_particles(&emitter, t_s, seed)
+                        .into_iter()
+                        .enumerate()
+                    {
+                        let alpha = (1.0 - (p.age / lifetime_s.max(0.001))).clamp(0.0, 1.0);
+                        let mut p_color = p_color;
+                        p_color.a = ((f32::from(p_color.a) * alpha).round() as u8).max(1);
+                        let r = p_radius;
+                        ops.push(DrawOp {
+                            item_id: format!("{}_p{idx}", node.id),
+                            transform: Transform2D {
+                                x: f64::from(p.pos[0]),
+                                y: f64::from(p.pos[1]),
+                                rotation_deg: 0.0,
+                                scale: 1.0,
+                                opacity: lbox.transform.opacity * f64::from(alpha),
+                            },
+                            effects: LayerEffects::default(),
+                            shape: DrawShape::Ellipse {
+                                rect: RectPx {
+                                    x: f64::from(p.pos[0]) - r,
+                                    y: f64::from(p.pos[1]) - r,
+                                    width: r * 2.0,
+                                    height: r * 2.0,
+                                },
+                                fill: Some(Paint::Solid(p_color)),
+                                stroke: None,
+                            },
+                        });
+                    }
+                }
+            }
             ItemType::Chart => {
                 let chart_type = get_text(&props, "chart_type", "bar");
                 let data = resolve_chart_data(&props);
@@ -720,12 +770,46 @@ fn resolve_effects(
         None
     };
 
+    let blend_mode = props
+        .get("blend_mode")
+        .and_then(|v| match v {
+            PropValue::Text(s) => Some(crate::effects::BlendMode::parse(s)),
+            _ => None,
+        })
+        .unwrap_or_default();
     LayerEffects {
         blur_radius,
         shadow,
         glow,
         mask_polygon: None,
+        blend_mode,
     }
+}
+
+fn resolve_fill_paint(
+    props: &IndexMap<String, PropValue>,
+    theme: &IndexMap<String, Rgba8>,
+) -> Option<Paint> {
+    if let (Some(from), Some(to)) = (
+        resolve_color(props, "gradient_from", theme),
+        resolve_color(props, "gradient_to", theme),
+    ) {
+        let angle_deg = get_number(props, "gradient_angle", 90.0);
+        return Some(Paint::LinearGradient(LinearGradient {
+            angle_deg,
+            stops: vec![
+                GradientStop {
+                    offset: 0.0,
+                    color: from,
+                },
+                GradientStop {
+                    offset: 1.0,
+                    color: to,
+                },
+            ],
+        }));
+    }
+    resolve_color(props, "fill", theme).map(Paint::Solid)
 }
 
 fn resolve_color(

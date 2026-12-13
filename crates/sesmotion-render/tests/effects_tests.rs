@@ -63,6 +63,7 @@ fn shadow_glow_and_blur_render_offscreen_layers() -> Result<(), Box<dyn std::err
                     },
                 }),
                 mask_polygon: None,
+                ..LayerEffects::default()
             },
         }],
     };

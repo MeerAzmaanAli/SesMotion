@@ -94,7 +94,53 @@ fn rasterize_op(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {
         gaussian_blur_rgba(&mut offscreen, canvas_w, canvas_h, op.effects.blur_radius);
     }
 
-    composite_rgba_over(rgba, canvas_w, canvas_h, &offscreen, 0, 0);
+    if op.effects.blend_mode == crate::effects::BlendMode::Normal {
+        composite_rgba_over(rgba, canvas_w, canvas_h, &offscreen, 0, 0);
+    } else {
+        composite_rgba_blended(rgba, &offscreen, op.effects.blend_mode);
+    }
+}
+
+fn composite_rgba_blended(dst: &mut [u8], src: &[u8], mode: crate::effects::BlendMode) {
+    use crate::effects::BlendMode;
+    for (d, s) in dst
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(src.as_chunks::<4>().0.iter())
+    {
+        let sa = f64::from(s[3]) / 255.0;
+        if sa <= 0.0 {
+            continue;
+        }
+        let da = f64::from(d[3]) / 255.0;
+        let out_a = sa + da * (1.0 - sa);
+        if out_a <= 0.0 {
+            continue;
+        }
+        for c in 0..3 {
+            let sc = f64::from(s[c]) / 255.0;
+            let dc = f64::from(d[c]) / 255.0;
+            let blended = match mode {
+                BlendMode::Normal => sc,
+                BlendMode::Multiply => sc * dc,
+                BlendMode::Screen => 1.0 - (1.0 - sc) * (1.0 - dc),
+                BlendMode::Overlay => {
+                    if dc < 0.5 {
+                        2.0 * sc * dc
+                    } else {
+                        1.0 - 2.0 * (1.0 - sc) * (1.0 - dc)
+                    }
+                }
+                BlendMode::Add => (sc + dc).min(1.0),
+            };
+            // Porter-Duff source-over with blended color where both overlap.
+            let mixed = sc * (1.0 - da) + blended * da;
+            let out_c = (mixed * sa + dc * da * (1.0 - sa)) / out_a;
+            d[c] = (out_c.clamp(0.0, 1.0) * 255.0).round() as u8;
+        }
+        d[3] = (out_a.clamp(0.0, 1.0) * 255.0).round() as u8;
+    }
 }
 
 fn rasterize_op_direct(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {

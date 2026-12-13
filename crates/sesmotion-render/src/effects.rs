@@ -37,6 +37,8 @@ pub struct LayerEffects {
     pub glow: Option<GlowSpec>,
     /// Optional vector mask polygon in canvas pixels (`P20-T4`).
     pub mask_polygon: Option<Vec<(f64, f64)>>,
+    /// Blend mode for compositing onto the canvas.
+    pub blend_mode: BlendMode,
 }
 
 impl LayerEffects {
@@ -47,6 +49,7 @@ impl LayerEffects {
             && self.shadow.is_none()
             && self.glow.is_none()
             && self.mask_polygon.is_none()
+            && self.blend_mode == BlendMode::Normal
     }
 }
 
@@ -605,6 +608,22 @@ pub enum BlendMode {
     Screen,
     /// Overlay (multiply on darks, screen on lights).
     Overlay,
+    /// Additive (`min(1, fg + bg)`).
+    Add,
+}
+
+impl BlendMode {
+    /// Parses a blend mode name (case-insensitive).
+    #[must_use]
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "multiply" => Self::Multiply,
+            "screen" => Self::Screen,
+            "overlay" => Self::Overlay,
+            "add" | "linear_dodge" => Self::Add,
+            _ => Self::Normal,
+        }
+    }
 }
 
 #[inline]
@@ -622,6 +641,7 @@ fn blend_channel(fg: u8, bg: u8, mode: BlendMode) -> u8 {
                 1.0 - 2.0 * (1.0 - f) * (1.0 - b)
             }
         }
+        BlendMode::Add => (f + b).min(1.0),
     };
     (out.clamp(0.0, 1.0) * 255.0).round() as u8
 }

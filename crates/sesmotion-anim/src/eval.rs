@@ -380,6 +380,46 @@ fn evaluate_item_recursive(
         props_by_id,
     )?;
 
+    // Evaluate any `expr_<prop>` expressions (e.g. `expr_x`, `expr_rotation`, `expr_opacity`).
+    let time_s = (frame as f64 + subframe) / f64::from(fps.max(1));
+    let item_seed = item.id.bytes().fold(0x9E37_79B9_7F4A_7C15_u64, |acc, b| {
+        acc.wrapping_mul(31).wrapping_add(u64::from(b))
+    });
+    let expr_keys: Vec<(String, String)> = props_by_id
+        .get(&item.id)
+        .map(|m| {
+            m.iter()
+                .filter_map(|(k, v)| {
+                    k.strip_prefix("expr_").and_then(|target| match v {
+                        PropValue::Text(expr_str) => Some((target.to_owned(), expr_str.clone())),
+                        _ => None,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    for (target_prop, expr_str) in expr_keys {
+        let base_val = match props_by_id.get(&item.id).and_then(|m| m.get(&target_prop)) {
+            Some(PropValue::Number(n)) => *n,
+            _ => 0.0,
+        };
+        let ctx = crate::expressions::ExprContext {
+            time: time_s,
+            frame: frame as u32,
+            value: base_val,
+            index: 0,
+            seed: item_seed,
+        };
+        let empty_links = std::collections::HashMap::new();
+        if let Ok(val) = crate::expressions::eval_expr(&expr_str, &ctx, &empty_links) {
+            let pv = PropValue::Number(val);
+            raw_props.insert(target_prop.clone(), prop_value_to_json(&pv));
+            if let Some(m) = props_by_id.get_mut(&item.id) {
+                m.insert(target_prop, pv);
+            }
+        }
+    }
+
     Ok((
         Item {
             id: item.id.clone(),

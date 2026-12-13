@@ -116,6 +116,17 @@ pub fn export_project_cached(
     resolution_scale: f64,
     mut progress_cb: Option<&mut dyn FnMut(ExportProgress)>,
 ) -> Result<ExportStats, EncodeError> {
+    if project.canvas.motion_blur.is_some_and(|mb| mb.samples > 1) {
+        return crate::pipeline::export_project(
+            project,
+            registry,
+            renderer,
+            theme,
+            sink,
+            resolution_scale,
+            progress_cb,
+        );
+    }
     let scale = resolution_scale.clamp(0.1, 4.0);
     let width = ((f64::from(project.canvas.width) * scale).round() as u32).max(1);
     let height = ((f64::from(project.canvas.height) * scale).round() as u32).max(1);

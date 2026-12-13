@@ -116,7 +116,20 @@ pub fn resolve_tree_layout(
     };
     let mut out = IndexMap::with_capacity(tree.len());
     for &root_idx in tree.roots() {
-        resolve_node(tree, registry, root_idx, root_rect, 1.0, &mut out)?;
+        resolve_node(
+            tree,
+            registry,
+            root_idx,
+            root_rect,
+            Transform2D {
+                x: 0.0,
+                y: 0.0,
+                rotation_deg: 0.0,
+                scale: 1.0,
+                opacity: 1.0,
+            },
+            &mut out,
+        )?;
     }
     Ok(out)
 }
@@ -126,7 +139,7 @@ fn resolve_node(
     registry: &ItemRegistry,
     idx: ItemIndex,
     parent_rect: RectPx,
-    parent_opacity: f64,
+    parent_transform: Transform2D,
     out: &mut IndexMap<String, LayoutBox>,
 ) -> Result<(), PropError> {
     let Some(node) = tree.node(idx) else {
@@ -147,15 +160,15 @@ fn resolve_node(
         },
     );
     let anchor = get_anchor(&props, "anchor", Anchor::Center);
-    let rotation_deg = get_number(&props, "rotation", 0.0);
-    let scale = get_number(&props, "scale", 1.0);
-    let opacity = (parent_opacity * get_number(&props, "opacity", 1.0)).clamp(0.0, 1.0);
+    let local_rotation_deg = get_number(&props, "rotation", 0.0);
+    let local_scale = get_number(&props, "scale", 1.0);
+    let opacity = (parent_transform.opacity * get_number(&props, "opacity", 1.0)).clamp(0.0, 1.0);
 
-    let rect = resolve_item_box(parent_rect, x, y, width, height, anchor);
-    let (anchor_x, anchor_y) = match node.pivot {
+    let local_rect = resolve_item_box(parent_rect, x, y, width, height, anchor);
+    let (local_anchor_x, local_anchor_y) = match node.pivot {
         Some(piv) => {
-            let (px, py) = anchor_offset(piv, rect.width, rect.height);
-            (rect.x + px, rect.y + py)
+            let (px, py) = anchor_offset(piv, local_rect.width, local_rect.height);
+            (local_rect.x + px, local_rect.y + py)
         }
         None => (
             parent_rect.x + x.resolve(parent_rect.width),
@@ -163,24 +176,50 @@ fn resolve_node(
         ),
     };
 
+    // Compose child position around parent's pivot when parent has rotation or scale.
+    let (anchor_x, anchor_y) = if parent_transform.rotation_deg.abs() > 1e-9
+        || (parent_transform.scale - 1.0).abs() > 1e-9
+    {
+        let dx = (local_anchor_x - parent_transform.x) * parent_transform.scale;
+        let dy = (local_anchor_y - parent_transform.y) * parent_transform.scale;
+        let rad = parent_transform.rotation_deg.to_radians();
+        let (sin_a, cos_a) = rad.sin_cos();
+        (
+            parent_transform.x + dx * cos_a - dy * sin_a,
+            parent_transform.y + dx * sin_a + dy * cos_a,
+        )
+    } else {
+        (local_anchor_x, local_anchor_y)
+    };
+
+    let rotation_deg = parent_transform.rotation_deg + local_rotation_deg;
+    let scale = parent_transform.scale * local_scale;
+    let rect = RectPx {
+        x: local_rect.x + (anchor_x - local_anchor_x),
+        y: local_rect.y + (anchor_y - local_anchor_y),
+        width: local_rect.width,
+        height: local_rect.height,
+    };
+    let transform = Transform2D {
+        x: anchor_x,
+        y: anchor_y,
+        rotation_deg,
+        scale,
+        opacity,
+    };
+
     out.insert(
         node.id.clone(),
         LayoutBox {
             id: node.id.clone(),
             rect,
-            transform: Transform2D {
-                x: anchor_x,
-                y: anchor_y,
-                rotation_deg,
-                scale,
-                opacity,
-            },
+            transform,
             anchor,
         },
     );
 
     for &child_idx in &node.children {
-        resolve_node(tree, registry, child_idx, rect, opacity, out)?;
+        resolve_node(tree, registry, child_idx, local_rect, transform, out)?;
     }
     Ok(())
 }

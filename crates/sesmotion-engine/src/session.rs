@@ -13,9 +13,9 @@ use sesmotion_core::{
     ItemRegistry, Project, Scene, SceneTree, StructuredError, SCHEMA_VERSION_V1,
 };
 use sesmotion_encode::{
-    check_ffmpeg, export_project_cached, mix_audio_tracks, mux_audio_into_mp4, write_wav_mono,
-    DoctorReport, ExportStats, FfmpegPipeSink, FrameCache, GifSink, PngSequenceSink, QualityPreset,
-    DEFAULT_SAMPLE_RATE,
+    check_ffmpeg, export_project, export_project_cached, mix_audio_tracks, mux_audio_into_mp4,
+    write_wav_mono, DoctorReport, ExportStats, FfmpegPipeSink, FrameCache, GifSink,
+    PngSequenceSink, QualityPreset, DEFAULT_SAMPLE_RATE,
 };
 use sesmotion_render::{Rgba8, SoftwareRenderer};
 use sesmotion_script::{
@@ -911,13 +911,12 @@ impl Session {
                         "Run `sesmotion doctor` to verify FFmpeg is installed.",
                     )
                 })?;
-                let stats = export_project_cached(
+                let stats = export_project(
                     &self.project,
                     &self.registry,
                     &SoftwareRenderer,
                     &self.theme_tokens,
                     &mut sink,
-                    &mut self.cache,
                     settings.resolution_scale,
                     None,
                 );

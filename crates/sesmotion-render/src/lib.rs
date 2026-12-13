@@ -2,6 +2,7 @@
 
 pub mod bitmap_font;
 pub mod charts;
+pub mod color_pipeline;
 pub mod display_list;
 pub mod effects;
 pub mod fonts;
@@ -11,6 +12,10 @@ pub mod software;
 pub mod svg;
 pub mod video;
 
+pub use color_pipeline::{
+    aa_coverage_smoothstep, gaussian_falloff, linear_to_srgb, shape_text_positions, srgb_to_linear,
+    LinearFrameBuffer, MotionBlurDefaults,
+};
 pub use display_list::{
     build_display_list, build_display_list_with_paths, decode_image_bytes, load_image_file,
     DisplayList, DrawOp, DrawShape, GradientStop, ImageData, ImageFit, LinearGradient, Paint,

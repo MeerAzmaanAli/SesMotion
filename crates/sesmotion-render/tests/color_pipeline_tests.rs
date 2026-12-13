@@ -1,0 +1,44 @@
+//! Tests for P23-T1..T3 color pipeline, antialiasing, text shaping, and falloff.
+
+use sesmotion_render::{
+    aa_coverage_smoothstep, gaussian_falloff, linear_to_srgb, shape_text_positions, srgb_to_linear,
+    LinearFrameBuffer, MotionBlurDefaults,
+};
+
+#[test]
+fn p23_t1_linear_light_compositing_and_dithering() {
+    let mid_lin = srgb_to_linear(0.5);
+    assert!(mid_lin < 0.25 && mid_lin > 0.20);
+    assert!((linear_to_srgb(mid_lin) - 0.5).abs() < 1e-4);
+
+    let mut dst = LinearFrameBuffer::from_srgb_u8(4, 4, &[20, 20, 20, 255].repeat(16));
+    let src = LinearFrameBuffer::from_srgb_u8(4, 4, &[240, 120, 60, 128].repeat(16));
+    dst.composite_over(&src);
+    let out = dst.to_srgb_u8_dithered();
+    assert_eq!(out.len(), 4 * 4 * 4);
+    assert!(out[0] > 100 && out[3] == 255);
+}
+
+#[test]
+fn p23_t2_antialiasing_and_text_shaping() {
+    assert!((aa_coverage_smoothstep(-2.0, 1.0) - 1.0).abs() < 1e-5);
+    assert!((aa_coverage_smoothstep(2.0, 1.0) - 0.0).abs() < 1e-5);
+    let edge = aa_coverage_smoothstep(0.0, 1.0);
+    assert!((edge - 0.5).abs() < 1e-5);
+
+    let shaped = shape_text_positions("AV", 40.0, 0.0);
+    assert_eq!(shaped.len(), 2);
+    // Kerning pulls 'V' closer to 'A' than base_advance (40 * 0.58 = 23.2)
+    assert!(shaped[1].1 < 23.2);
+}
+
+#[test]
+fn p23_t3_gaussian_falloff_and_motion_blur_defaults() {
+    assert!((gaussian_falloff(0.0, 4.0) - 1.0).abs() < 1e-6);
+    assert!(gaussian_falloff(4.0, 4.0) < 0.65);
+    let mb = MotionBlurDefaults::default();
+    assert!((mb.shutter_angle_deg - 180.0).abs() < 1e-5);
+    assert!((mb.shutter_phase_deg - (-90.0)).abs() < 1e-5);
+    assert_eq!(mb.samples, 8);
+    assert!(mb.adaptive);
+}

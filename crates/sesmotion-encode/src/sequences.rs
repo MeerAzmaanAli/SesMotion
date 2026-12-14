@@ -53,7 +53,8 @@ impl FrameSink for PngSequenceSink {
 /// [`FrameSink`] that writes an animated GIF using `image::codecs::gif::GifEncoder`.
 pub struct GifSink {
     encoder: Option<GifEncoder<File>>,
-    delay_ms: u32,
+    fps: u32,
+    delay_acc_ms: f64,
     frames_written: u64,
 }
 
@@ -76,10 +77,10 @@ impl GifSink {
                 .set_repeat(Repeat::Infinite)
                 .map_err(|e| EncodeError::Encode(format!("GIF repeat failed: {e}")))?;
         }
-        let delay_ms = (1000.0 / f64::from(fps.max(1))).round().max(10.0) as u32;
         Ok(Self {
             encoder: Some(encoder),
-            delay_ms,
+            fps: fps.max(1),
+            delay_acc_ms: 0.0,
             frames_written: 0,
         })
     }
@@ -93,7 +94,11 @@ impl FrameSink for GifSink {
             ImageBuffer::from_raw(frame.width, frame.height, rgba).ok_or_else(|| {
                 EncodeError::InvalidFrame("invalid RGBA buffer for GIF frame".to_owned())
             })?;
-        let gif_frame = Frame::from_parts(img, 0, 0, Delay::from_numer_denom_ms(self.delay_ms, 1));
+        self.delay_acc_ms += 1000.0 / f64::from(self.fps);
+        let cs = (self.delay_acc_ms / 10.0).round().max(1.0) as u32;
+        let delay_ms = cs * 10;
+        self.delay_acc_ms -= f64::from(delay_ms);
+        let gif_frame = Frame::from_parts(img, 0, 0, Delay::from_numer_denom_ms(delay_ms, 1));
         let enc = self
             .encoder
             .as_mut()

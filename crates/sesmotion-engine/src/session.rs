@@ -13,9 +13,9 @@ use sesmotion_core::{
     ItemRegistry, Project, Scene, SceneTree, StructuredError, SCHEMA_VERSION_V1,
 };
 use sesmotion_encode::{
-    check_ffmpeg, export_project, export_project_cached, mix_audio_tracks, mux_audio_into_mp4,
-    write_wav_mono, DoctorReport, ExportStats, FfmpegPipeSink, FrameCache, GifSink,
-    PngSequenceSink, QualityPreset, DEFAULT_SAMPLE_RATE,
+    check_ffmpeg, export_project, mix_audio_tracks, mux_audio_into_mp4, write_wav_mono,
+    DoctorReport, ExportStats, FfmpegPipeSink, FrameCache, GifSink, PngSequenceSink, QualityPreset,
+    DEFAULT_SAMPLE_RATE,
 };
 use sesmotion_render::{Rgba8, SoftwareRenderer};
 use sesmotion_script::{
@@ -143,6 +143,7 @@ pub struct Session {
     active_scene: usize,
     histories: Vec<TransactionHistory>,
     registry: ItemRegistry,
+    #[allow(dead_code)]
     cache: FrameCache,
     theme_tokens: IndexMap<String, Rgba8>,
     macros: MacroStore,
@@ -876,6 +877,23 @@ impl Session {
         format: ExportFormat,
         quality: QualityPreset,
     ) -> Result<ExportStats, StructuredError> {
+        let total_frames = sesmotion_anim::total_project_frames(&self.project).map_err(|e| {
+            StructuredError::new(
+                "E_EXPORT_FAILED",
+                output_path.display().to_string(),
+                e.to_string(),
+                "Check scene durations and canvas fps.",
+            )
+        })?;
+        if total_frames == 0 {
+            return Err(StructuredError::new(
+                "E_NO_FRAMES",
+                output_path.display().to_string(),
+                "project has 0 frames to export",
+                "Add at least one scene with positive duration.",
+            ));
+        }
+
         let settings = quality.settings();
         let w = ((f64::from(self.project.canvas.width) * settings.resolution_scale).round() as u32)
             .max(1);
@@ -885,11 +903,40 @@ impl Session {
 
         let res = match format {
             ExportFormat::Mp4 => {
+                if !w.is_multiple_of(2) || !h.is_multiple_of(2) {
+                    return Err(StructuredError::new(
+                        "E_INVALID_DIMENSIONS",
+                        output_path.display().to_string(),
+                        format!("MP4 H.264 requires even dimensions, got {w}x{h}"),
+                        "Use even canvas width/height (e.g. divisible by 4 if exporting draft quality).",
+                    ));
+                }
                 let has_audio = self
                     .project
                     .audio_tracks
                     .iter()
                     .any(|t| !t.clips.is_empty());
+                let pre_mixed_audio = if has_audio {
+                    let total_dur: f64 = self.project.scenes.iter().map(|s| s.duration).sum();
+                    Some(
+                        mix_audio_tracks(
+                            &self.project.audio_tracks,
+                            total_dur,
+                            DEFAULT_SAMPLE_RATE,
+                        )
+                        .map_err(|e| {
+                            StructuredError::new(
+                                "E_EXPORT_FAILED",
+                                output_path.display().to_string(),
+                                e.to_string(),
+                                "Check audio clip paths and WAV format.",
+                            )
+                        })?,
+                    )
+                } else {
+                    None
+                };
+
                 let video_target = if has_audio {
                     output_path.with_extension("video_tmp.mp4")
                 } else {
@@ -920,22 +967,8 @@ impl Session {
                     settings.resolution_scale,
                     None,
                 );
-                if has_audio {
-                    if let Ok(ref _s) = stats {
-                        let total_dur: f64 = self.project.scenes.iter().map(|s| s.duration).sum();
-                        let samples = mix_audio_tracks(
-                            &self.project.audio_tracks,
-                            total_dur,
-                            DEFAULT_SAMPLE_RATE,
-                        )
-                        .map_err(|e| {
-                            StructuredError::new(
-                                "E_EXPORT_FAILED",
-                                output_path.display().to_string(),
-                                e.to_string(),
-                                "Check audio clip paths and WAV format.",
-                            )
-                        })?;
+                if let Some(samples) = pre_mixed_audio {
+                    if stats.is_ok() {
                         let wav_tmp = output_path.with_extension("mix_tmp.wav");
                         write_wav_mono(&wav_tmp, DEFAULT_SAMPLE_RATE, &samples).map_err(|e| {
                             StructuredError::new(
@@ -964,13 +997,12 @@ impl Session {
             }
             ExportFormat::PngSequence => {
                 let mut sink = PngSequenceSink::new(output_path.to_path_buf());
-                export_project_cached(
+                export_project(
                     &self.project,
                     &self.registry,
                     &SoftwareRenderer,
                     &self.theme_tokens,
                     &mut sink,
-                    &mut self.cache,
                     settings.resolution_scale,
                     None,
                 )
@@ -985,13 +1017,12 @@ impl Session {
                             "Verify output path is writable.",
                         )
                     })?;
-                export_project_cached(
+                export_project(
                     &self.project,
                     &self.registry,
                     &SoftwareRenderer,
                     &self.theme_tokens,
                     &mut sink,
-                    &mut self.cache,
                     settings.resolution_scale,
                     None,
                 )

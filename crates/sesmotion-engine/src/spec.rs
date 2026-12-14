@@ -71,7 +71,9 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
         .collect();
     SpecOutput {
         version: 1,
-        item_types: vec!["text", "rect", "ellipse", "line", "image", "svg", "group"],
+        item_types: vec![
+            "text", "rect", "ellipse", "line", "image", "svg", "group", "chart", "map", "video",
+        ],
         commands: vec![
             "add",
             "set",
@@ -79,8 +81,16 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
             "move",
             "group",
             "animate",
+            "motion",
+            "path_set",
+            "path_op",
+            "follow_path",
             "scene_add",
+            "transition",
+            "feel_set",
+            "pack_set",
             "theme_set",
+            "tool",
         ],
         presets: PRESET_NAMES.to_vec(),
         text_reveals: vec!["per_word", "per_letter", "typewriter", "count_up"],
@@ -118,20 +128,18 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
             .map(|p| p.spec_line.clone())
             .collect(),
         pack_examples: vec![
-            r#"paper_collage: {"op":"pack_set","pack":"pack:paper_collage"} -> scene_add(1.8s, transition:"paper_swipe") + recipe:hook(seed:42)"#.to_owned(),
-            r#"kinetic_type: {"op":"pack_set","pack":"pack:kinetic_type"} -> scene_add(1.2s, transition:"flash_cut") + recipe:stat_reveal(seed:7)"#.to_owned(),
-            r#"flat_explainer: {"op":"pack_set","pack":"pack:flat_explainer"} -> scene_add(2.4s, transition:"zoom_through") + recipe:timeline(seed:11)"#.to_owned(),
+            r#"paper_collage: {"cmd":"pack_set","pack":"pack:paper_collage"} -> scene_add(1.8s, transition:"paper_swipe")"#.to_owned(),
+            r#"kinetic_type: {"cmd":"pack_set","pack":"pack:kinetic_type"} -> scene_add(1.2s, transition:"flash_cut")"#.to_owned(),
+            r#"flat_explainer: {"cmd":"pack_set","pack":"pack:flat_explainer"} -> scene_add(2.4s, transition:"zoom_through")"#.to_owned(),
         ],
         tools,
         known_unsupported: vec![
             "svg.filter -> W_FALLBACK_RASTER (render subtree as PNG image)",
             "svg.pattern -> W_FALLBACK_RASTER (render subtree as PNG image)",
-            "svg.use -> W_FALLBACK_RASTER (inline or rasterize symbol)",
             "expr.cycle -> E_EXPR_CYCLE (acyclic property link required)",
             "item.3d -> E_UNSUPPORTED (3D layer projection not yet wired to SceneItem)",
             "item.precomp -> E_UNSUPPORTED (precomps not yet wired to SceneItem)",
             "item.matte -> E_UNSUPPORTED (general track mattes not yet wired to SceneItem; use mask_path)",
-            "item.repeat -> E_UNSUPPORTED (instancing/repeat items not yet wired to SceneItem)",
             "import.srt -> E_UNSUPPORTED (SRT subtitle import not yet exposed in CLI)",
         ],
         example: r#"[{"cmd":"add","id":"title","type":"text","props":{"text":"Hello","x":"50%","y":"40%","size":72}}]"#,

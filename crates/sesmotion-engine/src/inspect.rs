@@ -1173,8 +1173,18 @@ pub fn inspect_project(
                                 "Check project scenes.",
                             )
                         })?;
-                let n_px = (rendered.width.min(ref_img.width) as usize)
-                    .saturating_mul(rendered.height.min(ref_img.height) as usize);
+                if rendered.width != ref_img.width || rendered.height != ref_img.height {
+                    return Err(StructuredError::new(
+                        "E_DIMENSION_MISMATCH",
+                        ref_path.display().to_string(),
+                        format!(
+                            "reference image is {}x{}, rendered frame is {}x{}",
+                            ref_img.width, ref_img.height, rendered.width, rendered.height
+                        ),
+                        "Pass a reference image with matching aspect ratio/dimensions.",
+                    ));
+                }
+                let n_px = (rendered.width as usize).saturating_mul(rendered.height as usize);
                 let mut diff_pixels = 0usize;
                 let mut abs_sum = 0u64;
                 for i in 0..n_px {

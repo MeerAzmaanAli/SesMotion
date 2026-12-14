@@ -514,6 +514,7 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             let pa = sa.project();
             let pb = sb.project();
             let mut changed_scenes = Vec::new();
+            let mut removed_scenes = Vec::new();
             let mut added_items = Vec::new();
             let mut removed_items = Vec::new();
             let mut changed_items = Vec::new();
@@ -536,11 +537,24 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
                     }
                 } else {
                     changed_scenes.push(sb_scene.id.clone());
+                    for item in &sb_scene.items {
+                        added_items.push(item.id.clone());
+                    }
+                }
+            }
+            for sa_scene in pa.scenes.iter().skip(pb.scenes.len()) {
+                removed_scenes.push(sa_scene.id.clone());
+                for item in &sa_scene.items {
+                    removed_items.push(item.id.clone());
                 }
             }
             Ok((
                 to_pretty(&json!({
+                    "theme_changed": pa.theme != pb.theme,
+                    "pack_changed": pa.pack != pb.pack,
+                    "canvas_changed": pa.canvas != pb.canvas,
                     "changed_scenes": changed_scenes,
+                    "removed_scenes": removed_scenes,
                     "added_items": added_items,
                     "removed_items": removed_items,
                     "changed_items": changed_items,

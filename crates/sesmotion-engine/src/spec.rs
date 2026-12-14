@@ -174,7 +174,7 @@ pub fn spec_for_tier(tier: u8, registry: &ToolRegistry) -> serde_json::Value {
         _ => serde_json::json!({
             "tier": 3,
             "tools": full.tools,
-            "expressions": ["time", "frame", "value", "index", "wiggle", "loopOut", "linear", "ease", "clamp", "noise"],
+            "expressions": ["time", "frame", "value", "index", "wiggle", "linear", "ease", "clamp", "noise"],
             "extend_actions": ["define", "test", "list", "remove"],
             "full_spec": full,
         }),

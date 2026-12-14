@@ -126,7 +126,8 @@ pub fn tool_definitions() -> Value {
                     "kind": { "type": "string", "enum": ["trace", "onion", "timeline", "curves", "energy", "grid", "filmstrip", "compare"] },
                     "target": { "type": "string" },
                     "range": { "type": "string" },
-                    "out": { "type": "string" }
+                    "out": { "type": "string" },
+                    "reference": { "type": "string" }
                 }
             }
         }
@@ -276,8 +277,24 @@ impl McpServer {
 
         match name {
             "spec" => {
-                if let Some(tier) = args.get("tier").and_then(Value::as_u64) {
-                    Ok(self.default_session.spec_tier(tier as u8))
+                if let Some(raw_tier) = args.get("tier") {
+                    let Some(t) = raw_tier.as_u64() else {
+                        return Err(StructuredError::new(
+                            "E_INVALID_TIER",
+                            "arguments.tier",
+                            format!("invalid tier '{raw_tier}'"),
+                            "Pass tier: 1, 2, or 3.",
+                        ));
+                    };
+                    if !(1..=3).contains(&t) {
+                        return Err(StructuredError::new(
+                            "E_INVALID_TIER",
+                            "arguments.tier",
+                            format!("unsupported tier {t}"),
+                            "Pass tier: 1, 2, or 3.",
+                        ));
+                    }
+                    Ok(self.default_session.spec_tier(t as u8))
                 } else {
                     let spec = self.default_session.spec();
                     serde_json::to_value(&spec).map_err(|e| ser_err("SPEC_SERIALIZE", &e.to_string()))
@@ -378,7 +395,7 @@ impl McpServer {
                 let format = match format_str {
                     "mp4" => ExportFormat::Mp4,
                     "gif" => ExportFormat::Gif,
-                    "png_sequence" => ExportFormat::PngSequence,
+                    "png" | "png_sequence" => ExportFormat::PngSequence,
                     _ => {
                         return Err(StructuredError::new(
                             "E_INVALID_FORMAT",
@@ -481,7 +498,11 @@ impl McpServer {
                     None => None,
                 };
                 let out_path = args.get("out").and_then(Value::as_str).map(Path::new);
-                let reference_path = args.get("vs").and_then(Value::as_str).map(Path::new);
+                let reference_path = args
+                    .get("reference")
+                    .or_else(|| args.get("vs"))
+                    .and_then(Value::as_str)
+                    .map(Path::new);
                 let session = self.session_mut(project_key.as_deref(), false)?;
                 let res = session.inspect(&sesmotion_engine::InspectRequest {
                     kind,

@@ -628,8 +628,6 @@ pub fn build_display_list_with_paths(
                         .enumerate()
                     {
                         let alpha = (1.0 - p.age).clamp(0.0, 1.0);
-                        let mut p_color = p_color;
-                        p_color.a = ((f32::from(p_color.a) * alpha).round() as u8).max(1);
                         let r = p_radius;
                         ops.push(DrawOp {
                             item_id: format!("{}_p{idx}", node.id),

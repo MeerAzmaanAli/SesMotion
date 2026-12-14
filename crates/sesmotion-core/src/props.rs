@@ -430,6 +430,17 @@ impl ItemRegistry {
                     prop: key.clone(),
                 })?;
             let parsed = PropValue::parse(key, spec.kind, val)?;
+            if matches!(key.as_str(), "width" | "height") {
+                if let PropValue::Unit(crate::Unit::Px(n) | crate::Unit::Percent(n)) = parsed {
+                    if !n.is_finite() || n < 0.0 {
+                        return Err(PropError::TypeMismatch {
+                            prop: key.clone(),
+                            expected: "non-negative finite dimension (>= 0)",
+                            actual: val.to_string(),
+                        });
+                    }
+                }
+            }
             if matches!(key.as_str(), "ik_l1" | "ik_l2") {
                 if let PropValue::Number(n) = parsed {
                     if !n.is_finite() || n <= 0.0 {

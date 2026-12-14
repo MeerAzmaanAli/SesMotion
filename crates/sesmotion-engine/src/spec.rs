@@ -96,6 +96,7 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
         text_reveals: vec!["per_word", "per_letter", "typewriter", "count_up"],
         easings: vec![
             "linear",
+            "hold",
             "in_quad",
             "out_quad",
             "in_out_quad",

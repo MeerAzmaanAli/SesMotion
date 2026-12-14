@@ -130,6 +130,11 @@ pub fn boil_offset(item_id: &str, frame: u64, hold: u64, amplitude: f64) -> (f64
         h ^= u64::from(b);
         h = h.wrapping_mul(0x0100_0000_01b3);
     }
+    h ^= h >> 30;
+    h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    h ^= h >> 27;
+    h = h.wrapping_mul(0x94d0_49bb_1331_11eb);
+    h ^= h >> 31;
     let rx = (((h & 0xFFFF) as f64) / 65535.0) * 2.0 - 1.0;
     let ry = ((((h >> 16) & 0xFFFF) as f64) / 65535.0) * 2.0 - 1.0;
     (rx * amplitude, ry * amplitude)

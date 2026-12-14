@@ -219,6 +219,24 @@ pub fn apply_library_motion(
     resolved: &mut IndexMap<String, PropValue>,
     raw: &mut IndexMap<String, Value>,
 ) -> Result<(), AnimError> {
+    apply_library_motion_with_context(name, raw_t, eased_t, params, resolved, raw, "boil", 1.0)
+}
+
+/// Applies a built-in library motion with item identity and duration context (`P41`).
+///
+/// # Errors
+/// Returns [`AnimError`] if `name` is unknown.
+#[allow(clippy::too_many_arguments)]
+pub fn apply_library_motion_with_context(
+    name: &str,
+    raw_t: f64,
+    eased_t: f64,
+    params: &IndexMap<String, Value>,
+    resolved: &mut IndexMap<String, PropValue>,
+    raw: &mut IndexMap<String, Value>,
+    item_id: &str,
+    dur_s: f64,
+) -> Result<(), AnimError> {
     let u_raw = raw_t.clamp(0.0, 1.0);
     let u = eased_t;
     match name {
@@ -390,8 +408,8 @@ pub fn apply_library_motion(
         "boil" => {
             let amp = param_f64(params, "amplitude", 2.0);
             let boil_fps = param_f64(params, "fps", 10.0).max(1.0);
-            let step = (u_raw * boil_fps).floor() as u64;
-            let (dx, dy) = boil_offset("boil", step, 1, amp);
+            let step = (u_raw * dur_s.max(0.01) * boil_fps).floor() as u64;
+            let (dx, dy) = boil_offset(item_id, step, 1, amp);
             add_unit_px(resolved, raw, "x", dx);
             add_unit_px(resolved, raw, "y", dy);
         }

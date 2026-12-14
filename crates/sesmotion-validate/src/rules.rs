@@ -1319,6 +1319,11 @@ fn is_blue_hue_hex(hex: &str) -> bool {
     let Ok(b) = u8::from_str_radix(&s[4..6], 16) else {
         return false;
     };
+    let max_c = r.max(g).max(b);
+    let min_c = r.min(g).min(b);
+    if max_c.saturating_sub(min_c) < 15 {
+        return false;
+    }
     b > r.saturating_add(20) && b >= g
 }
 
@@ -1379,45 +1384,58 @@ fn check_pack_consistency(
             }
         }
 
-        for item in &scene.items {
-            if item.item_type == ItemType::Text {
-                if let Some(text) = item.props.get("text").and_then(|v| v.as_str()) {
-                    let words = text.split_whitespace().count();
-                    if words > spec.max_words_per_shot {
+        check_pack_items_recursive(&scene.items, pack_id, &spec, config, issues);
+    }
+}
+
+fn check_pack_items_recursive(
+    items: &[Item],
+    pack_id: &str,
+    spec: &PackLintSpec,
+    config: &ValidationConfig,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    for item in items {
+        if item.item_type == ItemType::Text {
+            if let Some(text) = item.props.get("text").and_then(|v| v.as_str()) {
+                let words = text.split_whitespace().count();
+                if words > spec.max_words_per_shot {
+                    push_rule(
+                        issues,
+                        config,
+                        RuleId::PackConsistency,
+                        ValidationSeverity::Warn,
+                        "W_PACK_WORDS",
+                        format!("item:{}", item.id),
+                        format!(
+                            "text has {words} words, exceeding {pack_id} max_words_per_shot ({})",
+                            spec.max_words_per_shot
+                        ),
+                        "Trim on-screen copy to stay punchy.".to_owned(),
+                    );
+                }
+            }
+        }
+        if spec.ban_blue_hues {
+            for key in ["fill", "stroke", "bg"] {
+                if let Some(hex) = item.props.get(key).and_then(|v| v.as_str()) {
+                    if is_blue_hue_hex(hex) {
                         push_rule(
                             issues,
                             config,
                             RuleId::PackConsistency,
                             ValidationSeverity::Warn,
-                            "W_PACK_WORDS",
+                            "W_PACK_BANNED_HUE",
                             format!("item:{}", item.id),
                             format!(
-                                "text has {words} words, exceeding {pack_id} max_words_per_shot ({})",
-                                spec.max_words_per_shot
+                                "color '{hex}' on '{key}' violates {pack_id} banned_hues (no blue/navy/teal)"
                             ),
-                            "Trim on-screen copy to stay punchy.".to_owned(),
+                            "Switch to warm kraft, coral, mustard, olive, or ink.".to_owned(),
                         );
                     }
                 }
             }
-            if spec.ban_blue_hues {
-                for key in ["fill", "stroke", "bg"] {
-                    if let Some(hex) = item.props.get(key).and_then(|v| v.as_str()) {
-                        if is_blue_hue_hex(hex) {
-                            push_rule(
-                                issues,
-                                config,
-                                RuleId::PackConsistency,
-                                ValidationSeverity::Warn,
-                                "W_PACK_BANNED_HUE",
-                                format!("item:{}", item.id),
-                                format!("color '{hex}' on '{key}' violates {pack_id} banned_hues (no blue/navy/teal)"),
-                                "Switch to warm kraft, coral, mustard, olive, or ink.".to_owned(),
-                            );
-                        }
-                    }
-                }
-            }
         }
+        check_pack_items_recursive(&item.children, pack_id, spec, config, issues);
     }
 }

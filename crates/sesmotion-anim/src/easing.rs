@@ -45,6 +45,8 @@ impl Default for SpringParams {
 pub enum Easing {
     /// Constant velocity.
     Linear,
+    /// Step/hold (0 until `t >= 1.0`).
+    Hold,
     /// Quadratic ease-in.
     InQuad,
     /// Quadratic ease-out.
@@ -82,6 +84,7 @@ impl Easing {
         let s = raw.trim();
         match s {
             "linear" => Ok(Self::Linear),
+            "hold" | "step" => Ok(Self::Hold),
             "in_quad" => Ok(Self::InQuad),
             "out_quad" => Ok(Self::OutQuad),
             "in_out_quad" => Ok(Self::InOutQuad),
@@ -131,6 +134,7 @@ impl Easing {
         }
         match self {
             Self::Linear => t,
+            Self::Hold => 0.0,
             Self::InQuad => t * t,
             Self::OutQuad => 1.0 - (1.0 - t) * (1.0 - t),
             Self::InOutQuad => {

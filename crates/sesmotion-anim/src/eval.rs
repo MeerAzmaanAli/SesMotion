@@ -3,9 +3,7 @@
 use crate::camera::{evaluate_camera_with_paths, ResolvedCamera};
 use crate::easing::Easing;
 use crate::keyframes::{evaluate_keyframe_track, AnimError};
-use crate::library::{
-    apply_library_motion, feel_easing, lookup_motion_vocabulary, MotionCategory, MotionLibrary,
-};
+use crate::library::{feel_easing, lookup_motion_vocabulary, MotionCategory, MotionLibrary};
 use crate::paths::{apply_loop, CompiledPath, LoopMode};
 use crate::time::{seconds_to_frames, FrameRange, TimeError};
 use indexmap::IndexMap;
@@ -224,13 +222,14 @@ fn apply_two_bone_ik_to_items(
             continue;
         };
 
-        // Case A: Nested FK chain (group -> upper -> lower)
+        // Case A: Nested FK chain (group -> upper -> lower) when `ik_lower` names a child of `upper`,
+        // or when the IK group has a single nested child chain (no ambiguity with artwork).
         let nested_lower_idx = if let Some(ref lid) = lower_id {
             item.children[u_idx]
                 .children
                 .iter()
                 .position(|c| &c.id == lid)
-        } else if !item.children[u_idx].children.is_empty() {
+        } else if item.children.len() == 1 && item.children[u_idx].children.len() == 1 {
             Some(0)
         } else {
             None
@@ -471,13 +470,15 @@ fn evaluate_item_recursive(
                 None => Easing::parse(default_ease_name)?,
             };
             let eased_t = ease.sample(raw_t);
-            apply_library_motion(
+            crate::library::apply_library_motion_with_context(
                 &m.name,
                 raw_t,
                 eased_t,
                 &m.params,
                 &mut resolved,
                 &mut raw_props,
+                &item.id,
+                dur_s,
             )?;
         }
     }

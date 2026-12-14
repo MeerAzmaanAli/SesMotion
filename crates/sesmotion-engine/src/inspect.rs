@@ -1129,11 +1129,91 @@ pub fn inspect_project(
             json!({ "samples": chosen })
         }
         InspectKind::Compare => {
-            json!({
-                "status": "ready",
-                "reference": req.reference_path.map(|p| p.display().to_string()),
-                "message": "Render comparison baseline ready (expanded in Phase 27)."
-            })
+            let mid_t = (start_s + end_s) * 0.5;
+            if let Some(ref_path) = req.reference_path {
+                let ref_img = sesmotion_render::load_image_file(ref_path).map_err(|e| {
+                    StructuredError::new(
+                        "E_INSPECT_FAILED",
+                        ref_path.display().to_string(),
+                        format!("failed to load reference image: {e}"),
+                        "Pass a valid PNG/JPEG/WebP image to `--reference`.",
+                    )
+                })?;
+                let scale = if project.canvas.width > 0 {
+                    f64::from(ref_img.width) / f64::from(project.canvas.width)
+                } else {
+                    1.0
+                };
+                let frame = seconds_to_frames(mid_t, project.canvas.fps)
+                    .unwrap_or(0)
+                    .min(
+                        sesmotion_anim::total_project_frames(project)
+                            .unwrap_or(1)
+                            .saturating_sub(1),
+                    );
+                let rendered =
+                    render_project_frame(project, registry, &SoftwareRenderer, theme, frame, scale)
+                        .map_err(|e| {
+                            StructuredError::new(
+                                "E_INSPECT_FAILED",
+                                "inspect.compare",
+                                e.to_string(),
+                                "Check project scenes.",
+                            )
+                        })?;
+                let n_px = (rendered.width.min(ref_img.width) as usize)
+                    .saturating_mul(rendered.height.min(ref_img.height) as usize);
+                let mut diff_pixels = 0usize;
+                let mut abs_sum = 0u64;
+                for i in 0..n_px {
+                    let off = i * 4;
+                    let r_d = rendered.rgba[off].abs_diff(ref_img.rgba[off]);
+                    let g_d = rendered.rgba[off + 1].abs_diff(ref_img.rgba[off + 1]);
+                    let b_d = rendered.rgba[off + 2].abs_diff(ref_img.rgba[off + 2]);
+                    let max_d = r_d.max(g_d).max(b_d);
+                    if max_d > 8 {
+                        diff_pixels += 1;
+                    }
+                    abs_sum += u64::from(r_d) + u64::from(g_d) + u64::from(b_d);
+                }
+                let total_px = n_px.max(1);
+                let mae = abs_sum as f64 / (total_px as f64 * 3.0);
+                let match_pct = 100.0 * (1.0 - diff_pixels as f64 / total_px as f64);
+                json!({
+                    "status": "compared",
+                    "reference": ref_path.display().to_string(),
+                    "width": rendered.width,
+                    "height": rendered.height,
+                    "diff_pixels": diff_pixels,
+                    "total_pixels": total_px,
+                    "mae": round2(mae),
+                    "match_pct": round2(match_pct),
+                })
+            } else {
+                let frame = seconds_to_frames(mid_t, project.canvas.fps)
+                    .unwrap_or(0)
+                    .min(
+                        sesmotion_anim::total_project_frames(project)
+                            .unwrap_or(1)
+                            .saturating_sub(1),
+                    );
+                let rendered =
+                    render_project_frame(project, registry, &SoftwareRenderer, theme, frame, 0.25)
+                        .map_err(|e| {
+                            StructuredError::new(
+                                "E_INSPECT_FAILED",
+                                "inspect.compare",
+                                e.to_string(),
+                                "Check project scenes.",
+                            )
+                        })?;
+                json!({
+                    "status": "baseline_ready",
+                    "width": rendered.width,
+                    "height": rendered.height,
+                    "hint": "Pass `--reference <image.png>` to compare rendered pixels."
+                })
+            }
         }
     };
 

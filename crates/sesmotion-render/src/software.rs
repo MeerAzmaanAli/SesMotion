@@ -59,7 +59,7 @@ fn rasterize_op(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {
     if op.transform.opacity <= 0.0 || op.transform.scale <= 0.0 {
         return;
     }
-    if op.effects.is_empty() {
+    if op.effects.is_empty() && !matches!(op.shape, DrawShape::Group { .. }) {
         rasterize_op_direct(op, canvas_w, canvas_h, rgba);
         return;
     }
@@ -246,6 +246,27 @@ fn rasterize_op_direct(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8
         }
         DrawShape::Image { rect, image, fit } => {
             rasterize_image(canvas_w, canvas_h, rgba, &op.transform, *rect, image, *fit);
+        }
+        DrawShape::Group { ops, clip_rect } => {
+            for child in ops {
+                rasterize_op(child, canvas_w, canvas_h, rgba);
+            }
+            if let Some(clip) = clip_rect {
+                let min_x = clip.x.floor() as i32;
+                let min_y = clip.y.floor() as i32;
+                let max_x = (clip.x + clip.width).ceil() as i32;
+                let max_y = (clip.y + clip.height).ceil() as i32;
+                for y in 0..canvas_h as i32 {
+                    for x in 0..canvas_w as i32 {
+                        if x < min_x || x >= max_x || y < min_y || y >= max_y {
+                            let off = ((y as u32 * canvas_w + x as u32) * 4) as usize;
+                            if let Some(px) = rgba.get_mut(off..off + 4) {
+                                px.fill(0);
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

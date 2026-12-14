@@ -148,6 +148,7 @@ pub struct Session {
     theme_tokens: IndexMap<String, Rgba8>,
     macros: MacroStore,
     tool_registry: ToolRegistry,
+    base_dir: Option<std::path::PathBuf>,
 }
 
 impl Session {
@@ -200,6 +201,7 @@ impl Session {
             theme_tokens,
             macros: MacroStore::with_builtin_components(),
             tool_registry,
+            base_dir: None,
         }
     }
 
@@ -227,6 +229,7 @@ impl Session {
             theme_tokens,
             macros: MacroStore::with_builtin_components(),
             tool_registry,
+            base_dir: None,
         })
     }
 
@@ -237,6 +240,10 @@ impl Session {
     pub fn load(path: &Path) -> Result<Self, StructuredError> {
         let project = load_project_file(path)?;
         let mut session = Self::from_project(project)?;
+        session.base_dir = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .map(Path::to_path_buf);
         session
             .tool_registry
             .set_project_dir(Some(project_tools_dir(path)))?;
@@ -249,6 +256,191 @@ impl Session {
     /// Returns [`StructuredError`] on write failure.
     pub fn save(&self, path: &Path) -> Result<(), StructuredError> {
         save_project_file(path, &self.project)
+    }
+
+    fn resolve_asset_str(&self, raw: &str) -> String {
+        let p = Path::new(raw);
+        if p.is_absolute() {
+            return raw.to_owned();
+        }
+        if let Some(ref base) = self.base_dir {
+            let candidate = base.join(p);
+            if candidate.exists() {
+                return candidate.display().to_string();
+            }
+        }
+        raw.to_owned()
+    }
+
+    fn resolve_project_assets(&self, verify_exists: bool) -> Result<Project, StructuredError> {
+        let mut proj = self.project.clone();
+        for scene in &mut proj.scenes {
+            self.resolve_items_assets(&mut scene.items, verify_exists)?;
+        }
+        for track in &mut proj.audio_tracks {
+            for clip in &mut track.clips {
+                let resolved = self.resolve_asset_str(&clip.src);
+                if verify_exists && !Path::new(&resolved).exists() {
+                    return Err(StructuredError::new(
+                        "E_MISSING_ASSET",
+                        clip.src.clone(),
+                        format!("missing audio asset '{}'", clip.src),
+                        "Verify the audio path relative to the project file or working directory.",
+                    ));
+                }
+                clip.src = resolved;
+            }
+        }
+        Ok(proj)
+    }
+
+    fn resolve_items_assets(
+        &self,
+        items: &mut [sesmotion_core::Item],
+        verify_exists: bool,
+    ) -> Result<(), StructuredError> {
+        use sesmotion_core::ItemType;
+        for item in items.iter_mut() {
+            match item.item_type {
+                ItemType::Image | ItemType::Video => {
+                    if let Some(src) = item
+                        .props
+                        .get("src")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(ToOwned::to_owned)
+                    {
+                        let resolved = self.resolve_asset_str(&src);
+                        if verify_exists && !Path::new(&resolved).exists() {
+                            return Err(StructuredError::new(
+                                "E_MISSING_ASSET",
+                                format!("items.{}.src", item.id),
+                                format!("missing asset '{src}' on '{}'", item.id),
+                                "Check the asset path relative to the project file or CWD.",
+                            ));
+                        }
+                        item.props.insert("src".to_owned(), Value::String(resolved));
+                    }
+                }
+                ItemType::Svg => {
+                    if let Some(src) = item
+                        .props
+                        .get("src")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty() && !s.starts_with('<'))
+                        .map(ToOwned::to_owned)
+                    {
+                        let resolved = self.resolve_asset_str(&src);
+                        if verify_exists && !Path::new(&resolved).exists() {
+                            return Err(StructuredError::new(
+                                "E_MISSING_ASSET",
+                                format!("items.{}.src", item.id),
+                                format!("missing SVG asset '{src}' on '{}'", item.id),
+                                "Check the SVG path or pass inline `<svg>...</svg>` XML.",
+                            ));
+                        }
+                        item.props.insert("src".to_owned(), Value::String(resolved));
+                    }
+                }
+                ItemType::Text => {
+                    if let Some(font) = item
+                        .props
+                        .get("font")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(ToOwned::to_owned)
+                    {
+                        let looks_like_file = font.ends_with(".ttf")
+                            || font.ends_with(".otf")
+                            || font.contains('/')
+                            || font.contains('\\');
+                        if looks_like_file {
+                            let resolved = self.resolve_asset_str(&font);
+                            if verify_exists && !Path::new(&resolved).exists() {
+                                return Err(StructuredError::new(
+                                    "E_MISSING_ASSET",
+                                    format!("items.{}.font", item.id),
+                                    format!("missing font file '{font}' on '{}'", item.id),
+                                    "Check the font path relative to the project file or CWD.",
+                                ));
+                            }
+                            item.props
+                                .insert("font".to_owned(), Value::String(resolved));
+                        }
+                    }
+                }
+                ItemType::Chart => {
+                    if let Some(ds) = item
+                        .props
+                        .get("data_src")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(ToOwned::to_owned)
+                    {
+                        let resolved = self.resolve_asset_str(&ds);
+                        if verify_exists && !Path::new(&resolved).exists() {
+                            return Err(StructuredError::new(
+                                "E_MISSING_ASSET",
+                                format!("items.{}.data_src", item.id),
+                                format!("missing chart data file '{ds}' on '{}'", item.id),
+                                "Check the data_src path relative to the project file or CWD.",
+                            ));
+                        }
+                        item.props
+                            .insert("data_src".to_owned(), Value::String(resolved));
+                    }
+                }
+                ItemType::Map => {
+                    if let Some(svg) = item
+                        .props
+                        .get("svg_src")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(ToOwned::to_owned)
+                    {
+                        let resolved = self.resolve_asset_str(&svg);
+                        if verify_exists && !Path::new(&resolved).exists() {
+                            return Err(StructuredError::new(
+                                "E_MISSING_ASSET",
+                                format!("items.{}.svg_src", item.id),
+                                format!("missing map SVG '{svg}' on '{}'", item.id),
+                                "Check svg_src path relative to the project file or CWD.",
+                            ));
+                        }
+                        item.props
+                            .insert("svg_src".to_owned(), Value::String(resolved));
+                    }
+                    if let Some(geo) = item
+                        .props
+                        .get("geojson")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty() && !s.starts_with('{'))
+                        .map(ToOwned::to_owned)
+                    {
+                        let resolved = self.resolve_asset_str(&geo);
+                        if verify_exists && !Path::new(&resolved).exists() {
+                            return Err(StructuredError::new(
+                                "E_MISSING_ASSET",
+                                format!("items.{}.geojson", item.id),
+                                format!("missing GeoJSON file '{geo}' on '{}'", item.id),
+                                "Check geojson file path or pass inline GeoJSON.",
+                            ));
+                        }
+                        item.props
+                            .insert("geojson".to_owned(), Value::String(resolved));
+                    }
+                }
+                _ => {}
+            }
+            self.resolve_items_assets(&mut item.children, verify_exists)?;
+        }
+        Ok(())
     }
 
     /// Returns a reference to the underlying [`Project`].
@@ -815,7 +1007,10 @@ impl Session {
                 )
             })
             .collect();
-        sesmotion_validate::validate_project(&self.project, &self.registry, config, &theme_tokens)
+        let resolved_proj = self
+            .resolve_project_assets(false)
+            .unwrap_or_else(|_| self.project.clone());
+        sesmotion_validate::validate_project(&resolved_proj, &self.registry, config, &theme_tokens)
     }
 
     /// Checks FFmpeg availability (`sesmotion doctor`).
@@ -844,7 +1039,10 @@ impl Session {
         &self,
         req: &crate::inspect::InspectRequest<'_>,
     ) -> Result<crate::inspect::InspectOutput, StructuredError> {
-        crate::inspect::inspect_project(&self.project, &self.registry, &self.theme_tokens, req)
+        let proj = self
+            .resolve_project_assets(false)
+            .unwrap_or_else(|_| self.project.clone());
+        crate::inspect::inspect_project(&proj, &self.registry, &self.theme_tokens, req)
     }
 
     /// Renders preview frames and an optional contact sheet (`P5-T5`).
@@ -857,8 +1055,9 @@ impl Session {
         contact_sheet_path: Option<&Path>,
         preview_width: Option<u32>,
     ) -> Result<PreviewResult, StructuredError> {
+        let proj = self.resolve_project_assets(true)?;
         render_preview(
-            &self.project,
+            &proj,
             &self.registry,
             &self.theme_tokens,
             times_s,
@@ -877,7 +1076,8 @@ impl Session {
         format: ExportFormat,
         quality: QualityPreset,
     ) -> Result<ExportStats, StructuredError> {
-        let total_frames = sesmotion_anim::total_project_frames(&self.project).map_err(|e| {
+        let proj = self.resolve_project_assets(true)?;
+        let total_frames = sesmotion_anim::total_project_frames(&proj).map_err(|e| {
             StructuredError::new(
                 "E_EXPORT_FAILED",
                 output_path.display().to_string(),
@@ -911,27 +1111,19 @@ impl Session {
                         "Use even canvas width/height (e.g. divisible by 4 if exporting draft quality).",
                     ));
                 }
-                let has_audio = self
-                    .project
-                    .audio_tracks
-                    .iter()
-                    .any(|t| !t.clips.is_empty());
+                let has_audio = proj.audio_tracks.iter().any(|t| !t.clips.is_empty());
                 let pre_mixed_audio = if has_audio {
-                    let total_dur: f64 = self.project.scenes.iter().map(|s| s.duration).sum();
+                    let total_dur: f64 = proj.scenes.iter().map(|s| s.duration).sum();
                     Some(
-                        mix_audio_tracks(
-                            &self.project.audio_tracks,
-                            total_dur,
-                            DEFAULT_SAMPLE_RATE,
-                        )
-                        .map_err(|e| {
-                            StructuredError::new(
-                                "E_EXPORT_FAILED",
-                                output_path.display().to_string(),
-                                e.to_string(),
-                                "Check audio clip paths and WAV format.",
-                            )
-                        })?,
+                        mix_audio_tracks(&proj.audio_tracks, total_dur, DEFAULT_SAMPLE_RATE)
+                            .map_err(|e| {
+                                StructuredError::new(
+                                    "E_EXPORT_FAILED",
+                                    output_path.display().to_string(),
+                                    e.to_string(),
+                                    "Check audio clip paths and WAV format.",
+                                )
+                            })?,
                     )
                 } else {
                     None
@@ -959,7 +1151,7 @@ impl Session {
                     )
                 })?;
                 let stats = export_project(
-                    &self.project,
+                    &proj,
                     &self.registry,
                     &SoftwareRenderer,
                     &self.theme_tokens,
@@ -998,7 +1190,7 @@ impl Session {
             ExportFormat::PngSequence => {
                 let mut sink = PngSequenceSink::new(output_path.to_path_buf());
                 export_project(
-                    &self.project,
+                    &proj,
                     &self.registry,
                     &SoftwareRenderer,
                     &self.theme_tokens,
@@ -1008,8 +1200,8 @@ impl Session {
                 )
             }
             ExportFormat::Gif => {
-                let mut sink = GifSink::create(output_path, self.project.canvas.fps, true)
-                    .map_err(|e| {
+                let mut sink =
+                    GifSink::create(output_path, proj.canvas.fps, true).map_err(|e| {
                         StructuredError::new(
                             "E_EXPORT_FAILED",
                             output_path.display().to_string(),
@@ -1018,7 +1210,7 @@ impl Session {
                         )
                     })?;
                 export_project(
-                    &self.project,
+                    &proj,
                     &self.registry,
                     &SoftwareRenderer,
                     &self.theme_tokens,

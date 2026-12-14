@@ -236,6 +236,13 @@ pub enum DrawShape {
         /// Fit mode.
         fit: ImageFit,
     },
+    /// Offscreen-composited group subtree with optional clip rectangle (`P45`).
+    Group {
+        /// Child draw operations rendered into the group's offscreen buffer.
+        ops: Vec<DrawOp>,
+        /// Optional clip rectangle in canvas pixels.
+        clip_rect: Option<RectPx>,
+    },
 }
 
 /// Single draw operation in z-order.
@@ -848,6 +855,7 @@ pub fn build_display_list_with_paths(
                             }
                         }
                     }
+                    DrawShape::Group { .. } => {}
                 }
                 if i as i64 == hl_idx {
                     if let Some(hc) = hl_color {
@@ -866,12 +874,93 @@ pub fn build_display_list_with_paths(
         }
     }
 
+    let mut final_ops = expanded_ops;
+    for idx in tree.z_order_dfs().into_iter().rev() {
+        let Some(node) = tree.node(idx) else {
+            continue;
+        };
+        if node.item_type != ItemType::Group {
+            continue;
+        }
+        let Ok(props) = registry.resolve_props(node.item_type, &node.props) else {
+            continue;
+        };
+        let clip = get_bool(&props, "clip", false);
+        let mut effects = resolve_effects(&props, theme);
+        let mask_path_name = get_text(&props, "mask_path", "");
+        if !mask_path_name.is_empty() {
+            if let Some(asset) = paths.get(&mask_path_name) {
+                if let Ok(compiled) = CompiledPath::compile(asset) {
+                    effects.mask_polygon = Some(compiled.sample_evenly(64));
+                }
+            }
+        }
+        if !clip && effects.is_empty() {
+            continue;
+        }
+        let Some(lbox) = layout.get(&node.id) else {
+            continue;
+        };
+        let clip_rect = if clip { Some(lbox.rect) } else { None };
+        let mut first_pos = None;
+        let mut child_ops = Vec::new();
+        let mut remaining = Vec::with_capacity(final_ops.len());
+        for op in final_ops {
+            if is_descendant_of(tree, &op.item_id, idx) {
+                if first_pos.is_none() {
+                    first_pos = Some(remaining.len());
+                }
+                child_ops.push(op);
+            } else {
+                remaining.push(op);
+            }
+        }
+        if !child_ops.is_empty() {
+            let insert_at = first_pos.unwrap_or(remaining.len());
+            remaining.insert(
+                insert_at,
+                DrawOp {
+                    item_id: node.id.clone(),
+                    transform: Transform2D {
+                        x: 0.0,
+                        y: 0.0,
+                        rotation_deg: 0.0,
+                        scale: 1.0,
+                        opacity: 1.0,
+                    },
+                    effects,
+                    shape: DrawShape::Group {
+                        ops: child_ops,
+                        clip_rect,
+                    },
+                },
+            );
+        }
+        final_ops = remaining;
+    }
+
     Ok(DisplayList {
         width,
         height,
         background,
-        ops: expanded_ops,
+        ops: final_ops,
     })
+}
+
+fn is_descendant_of(
+    tree: &SceneTree,
+    item_id: &str,
+    ancestor_idx: sesmotion_core::ItemIndex,
+) -> bool {
+    let base_id = item_id.split("_inst_").next().unwrap_or(item_id);
+    let mut cur = tree.get(base_id);
+    while let Some(idx) = cur {
+        if idx == ancestor_idx {
+            return true;
+        }
+        cur = tree.node(idx).and_then(|n| n.parent);
+    }
+    false
 }
 
 fn find_repeat_owner(tree: &SceneTree, item_id: &str) -> Option<sesmotion_core::ItemIndex> {

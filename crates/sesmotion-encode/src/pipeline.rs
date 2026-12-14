@@ -284,6 +284,18 @@ fn transform_op_by_camera(
                 }
             }
         }
+        sesmotion_render::DrawShape::Group { ops, clip_rect } => {
+            for child in ops {
+                transform_op_by_camera(child, cx, cy, dx, dy, cam_scale, cam_rotate_deg);
+            }
+            if let Some(rect) = clip_rect {
+                let rcx = rect.x + rect.width * 0.5;
+                let rcy = rect.y + rect.height * 0.5;
+                let (ncx, ncy) = map_pt(rcx, rcy);
+                rect.x = ncx - rect.width * 0.5;
+                rect.y = ncy - rect.height * 0.5;
+            }
+        }
     }
 }
 

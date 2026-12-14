@@ -219,7 +219,7 @@ fn resolve_node(
     );
 
     for &child_idx in &node.children {
-        resolve_node(tree, registry, child_idx, local_rect, transform, out)?;
+        resolve_node(tree, registry, child_idx, rect, transform, out)?;
     }
     Ok(())
 }

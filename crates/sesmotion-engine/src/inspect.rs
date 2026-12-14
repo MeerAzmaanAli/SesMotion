@@ -488,80 +488,92 @@ fn scale_display_list(list: &mut DisplayList, s: f64) {
     list.width = ((f64::from(list.width) * s).round() as u32).max(1);
     list.height = ((f64::from(list.height) * s).round() as u32).max(1);
     for op in &mut list.ops {
-        op.transform.x *= s;
-        op.transform.y *= s;
-        op.effects.blur_radius *= s;
-        if let Some(sh) = &mut op.effects.shadow {
-            sh.offset_x *= s;
-            sh.offset_y *= s;
-            sh.blur *= s;
+        scale_draw_op(op, s);
+    }
+}
+
+fn scale_draw_op(op: &mut sesmotion_render::DrawOp, s: f64) {
+    op.transform.x *= s;
+    op.transform.y *= s;
+    op.effects.blur_radius *= s;
+    if let Some(sh) = &mut op.effects.shadow {
+        sh.offset_x *= s;
+        sh.offset_y *= s;
+        sh.blur *= s;
+    }
+    if let Some(gl) = &mut op.effects.glow {
+        gl.blur *= s;
+    }
+    match &mut op.shape {
+        DrawShape::Rect {
+            rect,
+            corner_radius,
+            stroke,
+            ..
+        } => {
+            scale_rect(rect, s);
+            *corner_radius *= s;
+            if let Some(st) = stroke {
+                st.width *= s;
+            }
         }
-        if let Some(gl) = &mut op.effects.glow {
-            gl.blur *= s;
+        DrawShape::Ellipse { rect, stroke, .. } => {
+            scale_rect(rect, s);
+            if let Some(st) = stroke {
+                st.width *= s;
+            }
         }
-        match &mut op.shape {
-            DrawShape::Rect {
-                rect,
-                corner_radius,
-                stroke,
-                ..
-            } => {
+        DrawShape::Line {
+            x1,
+            y1,
+            x2,
+            y2,
+            stroke,
+        } => {
+            *x1 *= s;
+            *y1 *= s;
+            *x2 *= s;
+            *y2 *= s;
+            stroke.width *= s;
+        }
+        DrawShape::Polygon {
+            subpaths, stroke, ..
+        } => {
+            for path in subpaths {
+                for pt in path {
+                    pt[0] *= s;
+                    pt[1] *= s;
+                }
+            }
+            if let Some(st) = stroke {
+                st.width *= s;
+            }
+        }
+        DrawShape::Text { rect, layout, .. } => {
+            scale_rect(rect, s);
+            layout.font_size *= s;
+            layout.line_height_px *= s;
+            layout.total_width *= s;
+            layout.total_height *= s;
+            for line in &mut layout.lines {
+                line.width *= s;
+                line.x_offset *= s;
+                line.y_offset *= s;
+                for g in &mut line.glyphs {
+                    g.x *= s;
+                    g.y *= s;
+                    g.advance *= s;
+                }
+            }
+        }
+        DrawShape::Image { rect, .. } => scale_rect(rect, s),
+        DrawShape::Group { ops, clip_rect } => {
+            for child in ops {
+                scale_draw_op(child, s);
+            }
+            if let Some(rect) = clip_rect {
                 scale_rect(rect, s);
-                *corner_radius *= s;
-                if let Some(st) = stroke {
-                    st.width *= s;
-                }
             }
-            DrawShape::Ellipse { rect, stroke, .. } => {
-                scale_rect(rect, s);
-                if let Some(st) = stroke {
-                    st.width *= s;
-                }
-            }
-            DrawShape::Line {
-                x1,
-                y1,
-                x2,
-                y2,
-                stroke,
-            } => {
-                *x1 *= s;
-                *y1 *= s;
-                *x2 *= s;
-                *y2 *= s;
-                stroke.width *= s;
-            }
-            DrawShape::Polygon {
-                subpaths, stroke, ..
-            } => {
-                for path in subpaths {
-                    for pt in path {
-                        pt[0] *= s;
-                        pt[1] *= s;
-                    }
-                }
-                if let Some(st) = stroke {
-                    st.width *= s;
-                }
-            }
-            DrawShape::Text { rect, layout, .. } => {
-                scale_rect(rect, s);
-                layout.font_size *= s;
-                layout.line_height_px *= s;
-                layout.total_width *= s;
-                layout.total_height *= s;
-                for line in &mut layout.lines {
-                    line.width *= s;
-                    line.x_offset *= s;
-                    line.y_offset *= s;
-                    for g in &mut line.glyphs {
-                        g.x *= s;
-                        g.y *= s;
-                        g.advance *= s;
-                    }
-                }
-            }
-            DrawShape::Image { rect, .. } => scale_rect(rect, s),
         }
     }
 }

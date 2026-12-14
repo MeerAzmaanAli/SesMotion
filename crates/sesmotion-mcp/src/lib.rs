@@ -9,7 +9,7 @@ use sesmotion_engine::{
     QualityPreset, Session, StructuredError,
 };
 
-const PROTOCOL_VERSION: &str = "2024-11-05";
+const PROTOCOL_VERSION: &str = "2025-03-26";
 
 /// Returns the eight minimal MCP tool definitions for `tools/list`.
 #[must_use]

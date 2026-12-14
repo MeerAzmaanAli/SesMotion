@@ -14,9 +14,9 @@ description: Pro guide to creating studio-grade deterministic motion graphics, 9
 ### Rule A — Discover Live Engine State First
 Never guess schema fields or preset names. Query the engine in 3 tiers:
 ```powershell
-target\release\sesmotion.exe spec --tier 1   # Presets, packs, components, themes, inspect kinds
-target\release\sesmotion.exe spec --tier 2   # Item types, commands, easings, theme tokens
-target\release\sesmotion.exe spec --tier 3   # Full motion library (18), pack examples, expressions, known_unsupported
+sesmotion spec --tier 1   # Presets, packs, components, themes, inspect kinds
+sesmotion spec --tier 2   # Item types, commands, easings, theme tokens
+sesmotion spec --tier 3   # Full motion library (18), pack examples, expressions, known_unsupported
 ```
 
 ### Rule B — Plan Your Asset Manifest Before Building
@@ -29,7 +29,7 @@ Before writing scene JSON, split every visual element into two buckets:
 ### Rule C — Clone From a Reference Video via `analyze` (5 fps Default)
 Never eyeball a reference video at 1 fps. Run:
 ```powershell
-target\release\sesmotion.exe analyze ref.mp4 --out analysis_dir
+sesmotion analyze ref.mp4 --out analysis_dir
 ```
 This outputs `VIDEO.md`, `video/timeline.md`, `shots/shot_XX.png`, `storyboard.png` (5 fps), and `breakdown.json`. Visually inspect the dense 5 fps contact sheet to lock exact shot timestamps, transition directions, entrance/exit curves, and color hexes.
 
@@ -164,12 +164,12 @@ Pair asymmetric multi-keyframe `x` and `y` tracks with a synchronized `rotation`
 ### 5. Diagnostic Inspection (`inspect`) & Validation Loops
 Don't export blind! Run fast pre-flight checks before `--quality final`:
 ```powershell
-target\release\sesmotion.exe validate project.ses.json
-target\release\sesmotion.exe preview project.ses.json --out check.png --times 0.5,2.0,4.5
-target\release\sesmotion.exe inspect project.ses.json --kind trace --range 0.0..5.0
-target\release\sesmotion.exe inspect project.ses.json --kind curves --target hero
-target\release\sesmotion.exe inspect project.ses.json --kind grid --range 0.0..4.0 --out grid.png
-target\release\sesmotion.exe conform all --min-rate 0.95
+sesmotion validate project.ses.json
+sesmotion preview project.ses.json --sheet check.png --times 0.5,2.0,4.5
+sesmotion inspect project.ses.json --kind trace --range 0.0..5.0
+sesmotion inspect project.ses.json --kind curves --target hero
+sesmotion inspect project.ses.json --kind grid --range 0.0..4.0 --out grid.png
+sesmotion conform all --min-rate 0.95
 ```
 - Use `trace` / `curves` / `energy` to catch stagnant gaps (`W_MOTION_STATIC_GAP`) or flat curves in text/numbers (~10× fewer tokens than dense screenshots).
 - Use `grid` / `filmstrip` / `preview` to catch overlapping text (`W_TEXT_OVERLAP`), off-canvas clipping (`W_OFF_CANVAS`), or safe-zone violations (`W_SAFE_ZONE`) before final encode.
@@ -187,4 +187,4 @@ For 15+ elements (confetti, starfields, timelines, staggered word walls), use `s
 - [ ] **Copy Discipline**: Keep on-screen text punchy (`<= 6–8 words` per shot) and match `pack` typography rules.
 - [ ] **Pack Hue Hygiene**: Never use blue/navy/teal under `pack:paper_collage` (`W_PACK_BANNED_HUE`).
 - [ ] **Zero-Error Validation**: Fix all `severity: "error"` issues (`E_INVALID_SCHEMA`, `E_TIME_OUT_OF_SCENE`, `E_UNKNOWN_PROP`) before running `export`.
-- [ ] **FFmpeg & Export Command**: Pass positional output path (`sesmotion.exe export scene.ses.json out.mp4 --quality draft|final`); run `sesmotion.exe doctor` if FFmpeg fails, and verify muxed streams (`h264` + `aac`) with `ffprobe` when `audio_tracks` are attached.
+- [ ] **FFmpeg & Export Command**: Pass positional output path (`sesmotion export scene.ses.json out.mp4 --quality draft|final`); run `sesmotion doctor` if FFmpeg fails, and verify muxed streams (`h264` + `aac`) with `ffprobe` when `audio_tracks` are attached.

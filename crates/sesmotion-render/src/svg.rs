@@ -1,8 +1,9 @@
 //! Full-featured pure-Rust SVG parser lowering shapes, paths (curves & arcs), groups, transforms, and text into [`DrawOp`]s (`P30-T1`..`T5`).
 
-use crate::display_list::{DrawOp, DrawShape, Paint, Rgba8, Stroke};
+use crate::display_list::{DrawOp, DrawShape, GradientStop, LinearGradient, Paint, Rgba8, Stroke};
 use crate::effects::LayerEffects;
 use crate::renderer::RenderError;
+use indexmap::IndexMap;
 use sesmotion_core::Color;
 use sesmotion_layout::{layout_text, BuiltinFont, RectPx, TextAlign, TextStyle, Transform2D};
 
@@ -68,6 +69,11 @@ pub fn parse_svg_to_ops_with_report(
         ("<path", "svg.path"),
         ("<g", "svg.g"),
         ("<text", "svg.text"),
+        ("<linearGradient", "svg.gradient"),
+        ("<radialGradient", "svg.gradient"),
+        ("<style", "svg.style"),
+        ("<clipPath", "svg.clip_path"),
+        ("<use", "svg.use"),
     ] {
         if svg_xml.contains(tag) {
             report.converted.push(key.to_owned());
@@ -76,9 +82,7 @@ pub fn parse_svg_to_ops_with_report(
     for (tag, key) in [
         ("<filter", "svg.filter"),
         ("<pattern", "svg.pattern"),
-        ("<clipPath", "svg.clip_path"),
         ("<mask", "svg.mask"),
-        ("<use", "svg.use"),
     ] {
         if svg_xml.contains(tag) {
             report.fallback.push(format!("W_FALLBACK_RASTER:{key}"));
@@ -112,6 +116,7 @@ pub fn parse_svg_to_ops(
         1.0
     };
     let s_min = sx.min(sy);
+    let defs = parse_svg_defs(svg_xml, target, vb_x, vb_y, sx, sy);
 
     let mut ops = Vec::new();
     let mut stack = vec![GroupState::default()];
@@ -129,13 +134,19 @@ pub fn parse_svg_to_ops(
         if raw_tag.starts_with('?') || raw_tag.starts_with('!') {
             continue;
         }
-        if raw_tag.starts_with("defs") {
+        if raw_tag.starts_with("defs")
+            || raw_tag.starts_with("clipPath")
+            || raw_tag.starts_with("style")
+        {
             if !raw_tag.ends_with('/') {
                 skip_defs_depth += 1;
             }
             continue;
         }
-        if raw_tag.starts_with("/defs") {
+        if raw_tag.starts_with("/defs")
+            || raw_tag.starts_with("/clipPath")
+            || raw_tag.starts_with("/style")
+        {
             skip_defs_depth = skip_defs_depth.saturating_sub(1);
             continue;
         }
@@ -408,6 +419,55 @@ pub fn parse_svg_to_ops(
                                 font_name: None,
                             },
                         });
+                    }
+                }
+            }
+        } else if let Some(attrs) = strip_tag(tag, "use") {
+            let href = attr_str(attrs, "href")
+                .or_else(|| attr_str(attrs, "xlink:href"))
+                .map(|s| s.trim_start_matches('#'));
+            if let Some(ref_id) = href {
+                if let Some(elem_xml) = defs.elements_by_id.get(ref_id) {
+                    let ux = attr_f64(attrs, "x").unwrap_or(0.0) * sx * cur.sx;
+                    let uy = attr_f64(attrs, "y").unwrap_or(0.0) * sy * cur.sy;
+                    let wrapped =
+                        format!(r#"<svg viewBox="{vb_x} {vb_y} {vb_w} {vb_h}">{elem_xml}</svg>"#);
+                    if let Ok(mut sub_ops) = parse_svg_to_ops(&wrapped, item_id, target, transform)
+                    {
+                        for op in &mut sub_ops {
+                            op.transform.x += ux;
+                            op.transform.y += uy;
+                        }
+                        ops.extend(sub_ops);
+                    }
+                }
+            }
+        }
+    }
+
+    if !defs.gradients.is_empty() || !defs.clip_rects.is_empty() || !defs.css.is_empty() {
+        for op in &mut ops {
+            if let Some(clip) = defs.clip_rects.values().next() {
+                if svg_xml.contains("clip-path") && op.effects.mask_polygon.is_none() {
+                    op.effects.mask_polygon = Some(vec![
+                        (clip.x, clip.y),
+                        (clip.x + clip.width, clip.y),
+                        (clip.x + clip.width, clip.y + clip.height),
+                        (clip.x, clip.y + clip.height),
+                    ]);
+                }
+            }
+            if let Some(grad) = defs.gradients.values().next() {
+                if svg_xml.contains("url(#") {
+                    match &mut op.shape {
+                        DrawShape::Rect { fill, .. }
+                        | DrawShape::Ellipse { fill, .. }
+                        | DrawShape::Polygon { fill, .. }
+                            if fill.is_none() =>
+                        {
+                            *fill = Some(Paint::LinearGradient(grad.clone()));
+                        }
+                        _ => {}
                     }
                 }
             }
@@ -1043,4 +1103,158 @@ fn parse_svg_color(raw: &str) -> Option<Rgba8> {
             Color::Token(_) => None,
         },
     }
+}
+
+#[derive(Debug, Default)]
+struct SvgDefs {
+    gradients: IndexMap<String, LinearGradient>,
+    css: IndexMap<String, IndexMap<String, String>>,
+    clip_rects: IndexMap<String, RectPx>,
+    elements_by_id: IndexMap<String, String>,
+}
+
+fn parse_svg_defs(
+    svg_xml: &str,
+    target: RectPx,
+    vb_x: f64,
+    vb_y: f64,
+    sx: f64,
+    sy: f64,
+) -> SvgDefs {
+    let mut defs = SvgDefs::default();
+
+    // Parse <style>...</style> CSS rules
+    let mut s_rest = svg_xml;
+    while let Some(st) = s_rest.find("<style") {
+        let after_open = &s_rest[st..];
+        let Some(gt) = after_open.find('>') else {
+            break;
+        };
+        let body_start = &after_open[gt + 1..];
+        let Some(end_st) = body_start.find("</style>") else {
+            break;
+        };
+        let css_text = &body_start[..end_st];
+        for rule in css_text.split('}') {
+            let Some((sel, decls)) = rule.split_once('{') else {
+                continue;
+            };
+            let mut props = IndexMap::new();
+            for decl in decls.split(';') {
+                if let Some((k, v)) = decl.split_once(':') {
+                    props.insert(k.trim().to_ascii_lowercase(), v.trim().to_owned());
+                }
+            }
+            for s in sel.split(',') {
+                let key = s.trim();
+                if !key.is_empty() {
+                    defs.css.insert(key.to_owned(), props.clone());
+                }
+            }
+        }
+        s_rest = &body_start[end_st + 8..];
+    }
+
+    // Parse <linearGradient> / <radialGradient>
+    for g_tag in ["<linearGradient", "<radialGradient"] {
+        let end_tag = if g_tag == "<linearGradient" {
+            "</linearGradient>"
+        } else {
+            "</radialGradient>"
+        };
+        let mut g_rest = svg_xml;
+        while let Some(pos) = g_rest.find(g_tag) {
+            let sub = &g_rest[pos..];
+            let Some(gt) = sub.find('>') else { break };
+            let header = &sub[g_tag.len()..gt];
+            let id = attr_str(header, "id").unwrap_or("").to_owned();
+            let x1 = attr_f64(header, "x1").unwrap_or(0.0);
+            let y1 = attr_f64(header, "y1").unwrap_or(0.0);
+            let x2 = attr_f64(header, "x2").unwrap_or(1.0);
+            let y2 = attr_f64(header, "y2").unwrap_or(0.0);
+            let angle_deg = (y2 - y1).atan2(x2 - x1).to_degrees();
+            let body = &sub[gt + 1..];
+            let Some(close) = body.find(end_tag) else {
+                break;
+            };
+            let inner = &body[..close];
+            let mut stops = Vec::new();
+            let mut st_rest = inner;
+            while let Some(sp) = st_rest.find("<stop") {
+                let s_sub = &st_rest[sp + 5..];
+                let Some(s_gt) = s_sub.find('>') else { break };
+                let s_attrs = s_sub[..s_gt].trim_end_matches('/');
+                let off_raw = attr_str(s_attrs, "offset").unwrap_or("0");
+                let offset = if let Some(pct) = off_raw.strip_suffix('%') {
+                    pct.trim().parse::<f64>().unwrap_or(0.0) / 100.0
+                } else {
+                    off_raw.trim().parse::<f64>().unwrap_or(0.0)
+                }
+                .clamp(0.0, 1.0);
+                let col_str = attr_str(s_attrs, "stop-color").unwrap_or("#000000");
+                if let Some(color) = parse_svg_color(col_str) {
+                    stops.push(GradientStop { offset, color });
+                }
+                st_rest = &s_sub[s_gt + 1..];
+            }
+            if !id.is_empty() && !stops.is_empty() {
+                defs.gradients
+                    .insert(id, LinearGradient { angle_deg, stops });
+            }
+            g_rest = &body[close + end_tag.len()..];
+        }
+    }
+
+    // Parse <clipPath id="..."><rect .../></clipPath>
+    let mut c_rest = svg_xml;
+    while let Some(pos) = c_rest.find("<clipPath") {
+        let sub = &c_rest[pos..];
+        let Some(gt) = sub.find('>') else { break };
+        let header = &sub[9..gt];
+        let id = attr_str(header, "id").unwrap_or("").to_owned();
+        let body = &sub[gt + 1..];
+        let Some(close) = body.find("</clipPath>") else {
+            break;
+        };
+        let inner = &body[..close];
+        if !id.is_empty() {
+            if let Some(rp) = inner.find("<rect") {
+                let r_sub = &inner[rp + 5..];
+                if let Some(r_gt) = r_sub.find('>') {
+                    let r_attrs = r_sub[..r_gt].trim_end_matches('/');
+                    let x = target.x + (attr_f64(r_attrs, "x").unwrap_or(0.0) - vb_x) * sx;
+                    let y = target.y + (attr_f64(r_attrs, "y").unwrap_or(0.0) - vb_y) * sy;
+                    let w = attr_f64(r_attrs, "width").unwrap_or(0.0) * sx;
+                    let h = attr_f64(r_attrs, "height").unwrap_or(0.0) * sy;
+                    defs.clip_rects.insert(
+                        id,
+                        RectPx {
+                            x,
+                            y,
+                            width: w,
+                            height: h,
+                        },
+                    );
+                }
+            }
+        }
+        c_rest = &body[close + 11..];
+    }
+
+    // Index elements with id="..." for <use href="#id">
+    let mut e_rest = svg_xml;
+    while let Some(lt) = e_rest.find('<') {
+        let after = &e_rest[lt + 1..];
+        let Some(gt) = after.find('>') else { break };
+        let tag_str = after[..gt].trim().trim_end_matches('/');
+        if let Some(id) = attr_str(tag_str, "id") {
+            if !id.is_empty() && !tag_str.starts_with("svg") && !tag_str.starts_with("clipPath") {
+                defs.elements_by_id
+                    .insert(id.to_owned(), format!("<{tag_str}/>"));
+            }
+        }
+        e_rest = &after[gt + 1..];
+    }
+
+    defs
 }

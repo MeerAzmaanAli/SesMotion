@@ -222,7 +222,7 @@ pub fn run_conform_area(area: &str, min_pass_rate: f64) -> ConformReport {
     }
 
     let cases = match area {
-        "svg_import" => {
+        "svg_import" | "svg" => {
             let basic_svg = r##"<svg viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" rx="5" ry="5" fill="#ff0000"/><circle cx="50" cy="50" r="20" fill="#ffffff"/></svg>"##;
             let rect_circle_ok =
                 sesmotion_render::parse_svg_to_ops(basic_svg, "c1", rect_100(), id_t2d())

@@ -165,15 +165,26 @@ sesmotion extend remove intro.sesm.json --name my_tool --scope project
 
 `extend test` runs the tool's `example` against a scratch scene and executes `validate`; the tool is registered only if both pass.
 
+### 7. Inspection, Reference Analysis, Diff & Conformance
+
+```bash
+sesmotion spec --tier 1
+sesmotion inspect intro.sesm.json --kind trace --range 0.0..5.0 --out trace.json
+sesmotion analyze ref.mp4 --out analysis_dir
+sesmotion diff a.sesm.json b.sesm.json
+sesmotion conform all --min-rate 0.95
+sesmotion gaps
+```
+
 ---
 
 ## How to Use (MCP Server)
 
-Run `sesmotion-mcp` over stdio (JSON-RPC 2.0) to expose eight tools to any MCP-compatible AI agent:
+Run `sesmotion-mcp` over stdio (JSON-RPC 2.0) or Streamable HTTP (`sesmotion-mcp --http 0.0.0.0:8080`) to expose nine tools to any MCP-compatible AI agent:
 
 | Tool | Purpose |
 | --- | --- |
-| `spec` | Discover schema, commands, presets, easings, theme tokens, and registered tools |
+| `spec` | Discover schema, commands, presets, easings, theme tokens, and registered tools (`tier`: 1, 2, or 3) |
 | `apply` | Atomically apply a `commands` batch to a project or in-memory session |
 | `get` | Inspect project summary, scene, or item properties |
 | `validate` | Check layout, safe zones, contrast, overlap, and timing |
@@ -181,6 +192,7 @@ Run `sesmotion-mcp` over stdio (JSON-RPC 2.0) to expose eight tools to any MCP-c
 | `export` | Render and export `mp4`, `gif`, or `png_sequence` (`draft` or `final`) |
 | `history` | `undo`, `redo`, or `list` session snapshots |
 | `extend` | `define`, `test`, `list`, or `remove` custom scripted tools |
+| `inspect` | Inspect motion traces, onion skins, timelines, curves, energy, grids, filmstrips, or comparisons |
 
 ---
 

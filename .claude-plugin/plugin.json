@@ -1,0 +1,12 @@
+{
+  "name": "sesmotion",
+  "version": "0.3.0",
+  "description": "Deterministic, agent-native 2D motion-graphics engine with CLI, MCP server, style packs, and motion choreography.",
+  "author": {
+    "name": "Meer Azmaan Ali"
+  },
+  "repository": "https://github.com/MeerAzmaanAli/SesMotion",
+  "license": "MIT OR Apache-2.0",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

@@ -16,9 +16,15 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             archive: sesmotion-linux-x86_64.tar.gz
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            archive: sesmotion-linux-aarch64.tar.gz
           - os: macos-latest
             target: aarch64-apple-darwin
             archive: sesmotion-macos-aarch64.tar.gz
+          - os: macos-13
+            target: x86_64-apple-darwin
+            archive: sesmotion-macos-x86_64.tar.gz
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             archive: sesmotion-windows-x86_64.zip
@@ -43,6 +49,7 @@ jobs:
           cp target/${{ matrix.target }}/release/sesmotion dist/
           cp target/${{ matrix.target }}/release/sesmotion-mcp dist/
           tar -czf ${{ matrix.archive }} -C dist .
+          sha256sum ${{ matrix.archive }} > ${{ matrix.archive }}.sha256
 
       - name: Package artifacts (Windows)
         if: runner.os == 'Windows'
@@ -52,8 +59,12 @@ jobs:
           Copy-Item "target/${{ matrix.target }}/release/sesmotion.exe" dist/
           Copy-Item "target/${{ matrix.target }}/release/sesmotion-mcp.exe" dist/
           Compress-Archive -Path dist/* -DestinationPath "${{ matrix.archive }}"
+          $hash = (Get-FileHash "${{ matrix.archive }}" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  ${{ matrix.archive }}" | Out-File -Encoding ascii "${{ matrix.archive }}.sha256"
 
       - name: Upload release asset
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ matrix.archive }}
+          files: |
+            ${{ matrix.archive }}
+            ${{ matrix.archive }}.sha256

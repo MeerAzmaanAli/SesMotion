@@ -87,10 +87,12 @@ impl GifSink {
 
 impl FrameSink for GifSink {
     fn write_frame(&mut self, frame: &FrameBuffer) -> Result<(), EncodeError> {
+        let mut rgba = frame.rgba.clone();
+        crate::watermark::stamp_bottom_right_watermark(frame.width, frame.height, &mut rgba);
         let img: ImageBuffer<Rgba<u8>, Vec<u8>> =
-            ImageBuffer::from_raw(frame.width, frame.height, frame.rgba.clone()).ok_or_else(
-                || EncodeError::InvalidFrame("invalid RGBA buffer for GIF frame".to_owned()),
-            )?;
+            ImageBuffer::from_raw(frame.width, frame.height, rgba).ok_or_else(|| {
+                EncodeError::InvalidFrame("invalid RGBA buffer for GIF frame".to_owned())
+            })?;
         let gif_frame = Frame::from_parts(img, 0, 0, Delay::from_numer_denom_ms(self.delay_ms, 1));
         let enc = self
             .encoder

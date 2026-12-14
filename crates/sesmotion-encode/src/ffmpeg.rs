@@ -90,6 +90,10 @@ impl FfmpegPipeSink {
                 &crf_arg,
                 "-preset",
                 preset,
+                "-metadata",
+                "encoder=SesMotion",
+                "-metadata",
+                "comment=Made with SesMotion",
                 "-movflags",
                 "+faststart",
             ])
@@ -130,11 +134,13 @@ impl FrameSink for FfmpegPipeSink {
                 self.width, self.height, frame.width, frame.height
             )));
         }
+        let mut watermarked = frame.rgba.clone();
+        crate::watermark::stamp_bottom_right_watermark(self.width, self.height, &mut watermarked);
         let stdin = self
             .stdin
             .as_mut()
             .ok_or_else(|| EncodeError::Encode("ffmpeg pipe already closed".to_owned()))?;
-        if let Err(e) = stdin.write_all(&frame.rgba) {
+        if let Err(e) = stdin.write_all(&watermarked) {
             drop(self.stdin.take());
             let _ = self.child.wait();
             let stderr = self

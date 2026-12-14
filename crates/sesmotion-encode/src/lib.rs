@@ -7,6 +7,7 @@ pub mod hardening;
 pub mod pipeline;
 pub mod presets;
 pub mod sequences;
+pub mod watermark;
 
 pub use audio::{
     compute_beat_markers_from_wav, detect_beat_markers, mix_audio_tracks, mux_audio_into_mp4,

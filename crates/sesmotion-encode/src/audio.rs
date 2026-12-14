@@ -332,7 +332,17 @@ pub fn mux_audio_into_mp4(
         .arg(video_path)
         .arg("-i")
         .arg(wav_path)
-        .args(["-c:v", "copy", "-c:a", "aac", "-shortest"])
+        .args([
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-metadata",
+            "encoder=SesMotion",
+            "-metadata",
+            "comment=Made with SesMotion",
+            "-shortest",
+        ])
         .arg(output_path)
         .output()
         .map_err(|e| EncodeError::Encode(format!("failed to invoke ffmpeg for audio mux: {e}")))?;

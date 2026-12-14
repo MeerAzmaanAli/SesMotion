@@ -90,6 +90,9 @@ Tension is what grips a viewer. Create contrast across every dimension:
 - **Character-Driven Motion**: **Exaggerate essential qualities** (silhouette, anticipation, squash & stretch, follow-through) before keyframing.
 - **Data Visualization / Infographics**: Pair **visual hierarchy** with **visual metaphors** and **cinema-graphic pacing** (reveal one insight per beat, never dump a whole table at once).
 
+### 5. Text as a contextual element: 
+- Text is always minimal and visual-first, but let context guide whether that means whisper-quiet labels or bold typographic gestures. A punk venue poster might have larger, more aggressive type than a minimalist ceramics studio identity. Most of the time, font should be thin. All use of fonts must be design-forward and prioritize visual communication. Regardless of text scale, nothing falls off the page and nothing overlaps. Every element must be contained within the canvas boundaries with proper margins. Check carefully that all text, graphics, and visual elements have breathing room and clear separation. This is non-negotiable for professional execution. IMPORTANT: Use different fonts if writing text. Search the ./canvas-fonts directory. Regardless of approach, sophistication is non-negotiable
+
 ---
 
 ## Part 4: Practical Checklist for AI Agents

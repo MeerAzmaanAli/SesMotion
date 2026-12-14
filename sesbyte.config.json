@@ -9,13 +9,13 @@
   "tags": ["Rust", "Motion Graphics", "MCP", "FFmpeg", "CLI"],
   "icon": {
     "glyph": "spark",
-    "tone": "red"
+    "tone": "yellow"
   },
   "links": {
     "launch": "",
     "download": "https://github.com/MeerAzmaanAli/SesMotion/releases",
     "github": "https://github.com/MeerAzmaanAli/SesMotion",
-    "docs": ""
+    "docs": "https://github.com/MeerAzmaanAli/SesMotion"
   },
   "showSource": true,
   "featured": true,

@@ -1,0 +1,43 @@
+{
+  "_agentInstructions": "INSTRUCTIONS FOR AI AGENT: When asked to generate or fill `sesbyte.config.json` (or `sesbyte.config`) for a repository, inspect the repo's README.md, package.json / build.gradle / Cargo.toml, and git remote/homepage to populate every field below accurately. Remove all `_`-prefixed documentation keys from the final file placed in the target repository.",
+  "_fieldDocs": {
+    "id": "Unique lowercase URL slug (e.g. 'sesnet-tv-browser'). Defaults to repo name if omitted.",
+    "name": "Human-readable application title shown on cards and detail hero.",
+    "category": "Primary category label (e.g. 'Utilities', 'Productivity', 'Tools', 'Games', 'Developer Tools', 'Creative').",
+    "summary": "Concise 1-sentence pitch (max ~120 chars) displayed on the Home 2-column app grid.",
+    "description": "2-3 sentence detailed overview displayed on the App Detail hero banner.",
+    "status": "Allowed values: 'stable' | 'beta' | 'alpha'.",
+    "platforms": "Array of target platforms. Common values: 'web', 'android', 'windows', 'linux', 'macos', 'ios'.",
+    "tags": "Array of 3-5 short tech stack / topic tags (e.g. ['React', 'Node.js', 'TypeScript']).",
+    "icon.glyph": "Allowed values: 'desktop' | 'analytics' | 'notes' | 'gamepad' | 'ledger' | 'spark' | 'audio' | 'terminal'.",
+    "icon.tone": "Allowed values: 'red' | 'yellow' | 'maroon'.",
+    "links.launch": "Live deployed web app URL (Vercel, Netlify, GitHub Pages, etc.) or empty string if not web-hosted.",
+    "links.download": "Direct release/installer/APK download URL (e.g. GitHub Releases page) or empty string.",
+    "links.github": "Public GitHub repo URL. Leave empty or omit for private repos.",
+    "links.docs": "Optional external docs URL (note: SesByte already streams README.md automatically).",
+    "showSource": "Boolean. Set false for private repos so SesByte hides the GitHub repo URL while still showing Launch/Download and README.md. Set true for public open-source repos.",
+    "featured": "Boolean. Set true to display this app in the Home 'SPOTLIGHT: ON DECK' hero box AND place it first in the Apps grid.",
+    "order": "Integer sort priority (1 = appears first in grid and switcher)."
+  },
+  "id": "my-private-app",
+  "name": "My Private App",
+  "category": "Utilities",
+  "summary": "Short one-line summary shown on the SesByte home grid.",
+  "description": "Detailed description shown on the app detail hero banner.",
+  "status": "stable",
+  "platforms": ["web", "android"],
+  "tags": ["React", "Node.js", "Private"],
+  "icon": {
+    "glyph": "terminal",
+    "tone": "red"
+  },
+  "links": {
+    "launch": "https://my-app.vercel.app",
+    "download": "https://my-app.vercel.app/download",
+    "github": "",
+    "docs": ""
+  },
+  "showSource": true,
+  "featured": true,
+  "order": 1
+}

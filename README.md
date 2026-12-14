@@ -1,7 +1,7 @@
 # SesMotion
 
 <p align="center">
-  <img src="assets/logo.jpg" alt="SesMotion Logo" width="220" />
+  <img src="assets/logo.jpg" alt="SesMotion Logo" width="210" />
 </p>
 
 **SesMotion** is a deterministic, agent-native 2D motion-graphics engine written in Rust. It compiles a versioned JSON scene graph into reproducible frames and exports **MP4** (H.264 via FFmpeg), **GIF**, and **PNG sequences** through a unified CLI (`sesmotion`) and stdio **MCP server** (`sesmotion-mcp`).

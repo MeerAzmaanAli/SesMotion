@@ -1,0 +1,60 @@
+// ============================================================================
+// SESBYTE REPOSITORY CONFIG TEMPLATE (`sesbyte.config` or `sesbyte.config.json`)
+// ============================================================================
+// AGENT INSTRUCTIONS:
+// When asked to fill this config for any repository:
+//   1. Inspect the repo's README.md, package.json / build files, and links.
+//   2. Fill all fields accurately based on the codebase.
+//   3. If the repo is PRIVATE, keep `showSource: false` and leave `links.github` empty.
+//   4. Save as `sesbyte.config.json` (strip comments if strict JSON is needed) or `sesbyte.config`.
+// ============================================================================
+{
+  // Unique lowercase URL slug used in `/app/<id>` (e.g., "sesnet-tv-browser")
+  "id": "my-private-app",
+
+  // Display title shown on cards and the App Detail hero banner
+  "name": "My Private App",
+
+  // Category label (e.g., "Utilities", "Productivity", "Tools", "Games", "Creative")
+  "category": "Utilities",
+
+  // Short 1-line summary (under ~120 chars) shown on the Home grid card
+  "summary": "Short one-line summary shown on the SesByte home grid.",
+
+  // Detailed 2-3 sentence description shown on the App Detail page
+  "description": "Detailed description shown on the app detail hero banner.",
+
+  // Release status: "stable" | "beta" | "alpha"
+  "status": "stable",
+
+  // Target platforms: "web", "android", "windows", "linux", "macos", "ios"
+  "platforms": ["web", "android"],
+
+  // 3-5 tech stack or topic tags
+  "tags": ["React", "Node.js", "Private"],
+
+  // Card icon appearance
+  "icon": {
+    // Allowed glyphs: "desktop" | "analytics" | "notes" | "gamepad" | "ledger" | "spark" | "audio" | "terminal"
+    "glyph": "terminal",
+    // Allowed tones: "red" | "yellow" | "maroon"
+    "tone": "red"
+  },
+
+  // Action buttons rendered on Spotlight and App Detail page
+  "links": {
+    "launch": "https://my-app.vercel.app",          // Live deployed URL (or "")
+    "download": "https://my-app.vercel.app/download", // Installer / APK / Releases URL (or "")
+    "github": "",                                   // Public GitHub URL (leave "" if private)
+    "docs": ""                                      // Optional external docs URL
+  },
+
+  // Privacy flag: false hides repo source URLs on SesByte; true exposes GitHub link
+  "showSource": false,
+
+  // true = shows this app in Home "SPOTLIGHT: ON DECK" AND places it first in the Apps grid
+  "featured": true,
+
+  // Sort priority on Home grid & App Switcher (1 = first)
+  "order": 1
+}

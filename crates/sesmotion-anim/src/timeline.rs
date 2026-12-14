@@ -1,7 +1,7 @@
 //! Multi-scene timeline resolution and transitions (`cut`, `fade`, `slide`).
 
 use crate::easing::Easing;
-use crate::eval::{evaluate_with_paths_and_feel, prop_value_to_json, EvaluatedScene};
+use crate::eval::{evaluate_with_paths_feel_and_canvas, prop_value_to_json, EvaluatedScene};
 use crate::keyframes::interpolate_prop_value;
 use crate::keyframes::AnimError;
 use crate::time::{seconds_to_frames, TimeError};
@@ -78,8 +78,14 @@ pub fn evaluate_project(
                     if trans_frames > 0 && local_frame >= trans_start {
                         let raw_p = (((local_frame - trans_start) as f64) + subframe)
                             / (trans_frames as f64);
-                        let progress = Easing::OutCubic.sample(raw_p.clamp(0.0, 1.0));
-                        let mut from = evaluate_with_paths_and_feel(
+                        let progress = if trans.kind == TransitionKind::FlashCut {
+                            raw_p.clamp(0.0, 1.0)
+                        } else {
+                            Easing::OutCubic.sample(raw_p.clamp(0.0, 1.0))
+                        };
+                        let cw = f64::from(project.canvas.width);
+                        let ch = f64::from(project.canvas.height);
+                        let mut from = evaluate_with_paths_feel_and_canvas(
                             scene,
                             fps,
                             registry,
@@ -89,10 +95,12 @@ pub fn evaluate_project(
                             time_offset_s,
                             &project.paths,
                             project.feel,
+                            cw,
+                            ch,
                         )?;
                         let to_local = local_frame - trans_start;
                         let next_offset = time_offset_s + scene.duration;
-                        let mut to = evaluate_with_paths_and_feel(
+                        let mut to = evaluate_with_paths_feel_and_canvas(
                             &project.scenes[idx + 1],
                             fps,
                             registry,
@@ -102,6 +110,8 @@ pub fn evaluate_project(
                             next_offset,
                             &project.paths,
                             project.feel,
+                            cw,
+                            ch,
                         )?;
                         if trans.kind == TransitionKind::MatchCut {
                             apply_match_cut_morph(&mut from, &mut to, progress);
@@ -116,7 +126,7 @@ pub fn evaluate_project(
                 }
             }
 
-            let eval = evaluate_with_paths_and_feel(
+            let eval = evaluate_with_paths_feel_and_canvas(
                 scene,
                 fps,
                 registry,
@@ -126,6 +136,8 @@ pub fn evaluate_project(
                 time_offset_s,
                 &project.paths,
                 project.feel,
+                f64::from(project.canvas.width),
+                f64::from(project.canvas.height),
             )?;
             return Ok(TimelineSample::Single(Box::new(eval)));
         }

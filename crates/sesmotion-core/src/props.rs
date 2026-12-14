@@ -345,6 +345,29 @@ impl PropValue {
                     expected: "string",
                     actual: value.to_string(),
                 })?;
+                if prop == "blend_mode"
+                    && !s.is_empty()
+                    && !matches!(
+                        s.to_ascii_lowercase().as_str(),
+                        "normal"
+                            | "multiply"
+                            | "screen"
+                            | "overlay"
+                            | "add"
+                            | "linear_dodge"
+                            | "darken"
+                            | "lighten"
+                            | "difference"
+                            | "soft_light"
+                            | "hard_light"
+                    )
+                {
+                    return Err(PropError::TypeMismatch {
+                        prop: prop.to_owned(),
+                        expected: "normal|multiply|screen|overlay|add|linear_dodge|darken|lighten|difference|soft_light|hard_light",
+                        actual: s.to_owned(),
+                    });
+                }
                 Ok(Self::Text(s.to_owned()))
             }
             PropKind::Bool => {
@@ -1035,6 +1058,11 @@ fn group_props() -> Vec<PropSpec> {
             name: "particle_size",
             kind: PropKind::Number,
             default: PropValue::Number(6.0),
+        },
+        PropSpec {
+            name: "particle_loop",
+            kind: PropKind::Bool,
+            default: PropValue::Bool(false),
         },
     ]);
     props

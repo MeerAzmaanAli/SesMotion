@@ -118,6 +118,40 @@ pub fn evaluate_with_paths_and_feel(
     paths: &IndexMap<String, PathAsset>,
     feel: Option<Feel>,
 ) -> Result<EvaluatedScene, AnimError> {
+    evaluate_with_paths_feel_and_canvas(
+        scene,
+        fps,
+        registry,
+        frame,
+        subframe,
+        markers,
+        scene_offset_s,
+        paths,
+        feel,
+        1080.0,
+        1920.0,
+    )
+}
+
+/// Evaluates `scene` with paths, feel, and explicit canvas dimensions (`P47`).
+///
+/// # Errors
+/// Returns [`AnimError`] on invalid `fps`/`subframe`, out-of-scene animation timing,
+/// invalid properties, or unknown presets/easings/paths.
+#[allow(clippy::too_many_arguments)]
+pub fn evaluate_with_paths_feel_and_canvas(
+    scene: &Scene,
+    fps: u32,
+    registry: &ItemRegistry,
+    frame: u64,
+    subframe: f64,
+    markers: &[MarkerStub],
+    scene_offset_s: f64,
+    paths: &IndexMap<String, PathAsset>,
+    feel: Option<Feel>,
+    canvas_w: f64,
+    canvas_h: f64,
+) -> Result<EvaluatedScene, AnimError> {
     if fps == 0 {
         return Err(AnimError::Time(TimeError::InvalidFps(fps)));
     }
@@ -139,6 +173,7 @@ pub fn evaluate_with_paths_and_feel(
         scene_offset_s,
         paths,
         feel,
+        (canvas_w, canvas_h),
         &mut compiled_paths,
         &mut props_by_id,
     )?;
@@ -298,6 +333,7 @@ fn evaluate_items_slice(
     scene_offset_s: f64,
     paths: &IndexMap<String, PathAsset>,
     feel: Option<Feel>,
+    canvas: (f64, f64),
     compiled_paths: &mut IndexMap<String, CompiledPath>,
     props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
 ) -> Result<Vec<Item>, AnimError> {
@@ -321,6 +357,7 @@ fn evaluate_items_slice(
             scene_offset_s,
             paths,
             feel,
+            canvas,
             compiled_paths,
             props_by_id,
         )?;
@@ -347,6 +384,7 @@ fn evaluate_item_recursive(
     scene_offset_s: f64,
     paths: &IndexMap<String, PathAsset>,
     feel: Option<Feel>,
+    canvas: (f64, f64),
     compiled_paths: &mut IndexMap<String, CompiledPath>,
     props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
 ) -> Result<(Item, f64, f64), AnimError> {
@@ -470,7 +508,7 @@ fn evaluate_item_recursive(
                 None => Easing::parse(default_ease_name)?,
             };
             let eased_t = ease.sample(raw_t);
-            crate::library::apply_library_motion_with_context(
+            crate::library::apply_library_motion_with_canvas_context(
                 &m.name,
                 raw_t,
                 eased_t,
@@ -479,6 +517,8 @@ fn evaluate_item_recursive(
                 &mut raw_props,
                 &item.id,
                 dur_s,
+                canvas.0,
+                canvas.1,
             )?;
         }
     }
@@ -497,6 +537,7 @@ fn evaluate_item_recursive(
         scene_offset_s,
         paths,
         feel,
+        canvas,
         compiled_paths,
         props_by_id,
     )?;

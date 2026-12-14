@@ -85,6 +85,19 @@ pub struct LinearGradient {
     pub stops: Vec<GradientStop>,
 }
 
+/// Radial gradient paint (normalized to target bounding box `0..1`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RadialGradient {
+    /// Normalized center X (`0.5` = center).
+    pub cx: f64,
+    /// Normalized center Y (`0.5` = center).
+    pub cy: f64,
+    /// Normalized radius (`0.5` = half width/height).
+    pub r: f64,
+    /// Ordered color stops.
+    pub stops: Vec<GradientStop>,
+}
+
 /// Fill or stroke paint.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Paint {
@@ -92,6 +105,8 @@ pub enum Paint {
     Solid(Rgba8),
     /// Linear gradient.
     LinearGradient(LinearGradient),
+    /// Radial gradient.
+    RadialGradient(RadialGradient),
 }
 
 /// Stroke style.
@@ -624,10 +639,25 @@ pub fn build_display_list_with_paths(
                         lifetime_s,
                         gravity: [0.0, get_number(&props, "particle_gravity", 0.0) as f32],
                     };
-                    let t_s = get_number(&props, "particle_time", 0.5) as f32;
-                    let seed = node.id.bytes().fold(0x9E37_79B9_7F4A_7C15_u64, |acc, b| {
-                        acc.wrapping_mul(31).wrapping_add(u64::from(b))
-                    });
+                    let raw_t_s = get_number(&props, "particle_time", 0.5) as f32;
+                    let particle_loop = get_bool(&props, "particle_loop", false);
+                    let t_s = if particle_loop && lifetime_s > 0.0 {
+                        raw_t_s.rem_euclid(lifetime_s)
+                    } else {
+                        raw_t_s
+                    };
+                    let cycle = if particle_loop && lifetime_s > 0.0 {
+                        (raw_t_s / lifetime_s).floor().max(0.0) as u64
+                    } else {
+                        0
+                    };
+                    let seed = node
+                        .id
+                        .bytes()
+                        .fold(0x9E37_79B9_7F4A_7C15_u64, |acc, b| {
+                            acc.wrapping_mul(31).wrapping_add(u64::from(b))
+                        })
+                        .wrapping_add(cycle.wrapping_mul(0x517C_C1B7_2722_0A95));
                     let p_color = resolve_color(&props, "fill", theme).unwrap_or(Rgba8::WHITE);
                     let p_radius = get_number(&props, "particle_size", 6.0);
                     for (idx, p) in crate::custom_effects::simulate_particles(&emitter, t_s, seed)

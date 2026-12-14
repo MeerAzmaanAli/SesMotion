@@ -61,11 +61,46 @@ pub fn validate_project(
         .and_then(|bg| resolve_color_str(bg, theme_tokens))
         .unwrap_or((15, 17, 23));
 
+    if !matches!(
+        project.theme.as_str(),
+        "default_dark" | "default_light" | "sample_brand"
+    ) {
+        issues.push(ValidationIssue {
+            severity: ValidationSeverity::Error,
+            code: "E_UNKNOWN_THEME".to_owned(),
+            path: "theme".to_owned(),
+            message: format!("unknown theme '{}'", project.theme),
+            hint: "Use one of: default_dark, default_light, sample_brand.".to_owned(),
+        });
+    }
+    if project.canvas.fps == 0 {
+        issues.push(ValidationIssue {
+            severity: ValidationSeverity::Error,
+            code: "E_INVALID_FPS".to_owned(),
+            path: "canvas.fps".to_owned(),
+            message: "canvas.fps must be > 0".to_owned(),
+            hint: "Set canvas.fps to a positive integer such as 30 or 60.".to_owned(),
+        });
+    }
+    for track in &project.audio_tracks {
+        for clip in &track.clips {
+            if !clip.src.trim().is_empty() && !std::path::Path::new(&clip.src).exists() {
+                issues.push(ValidationIssue {
+                    severity: ValidationSeverity::Error,
+                    code: "E_MISSING_ASSET".to_owned(),
+                    path: format!("audio_tracks.{}", track.id),
+                    message: format!("missing audio clip '{}'", clip.src),
+                    hint: "Provide a valid audio file path.".to_owned(),
+                });
+            }
+        }
+    }
+
     check_timing_and_gaps(project, registry, config, &mut issues);
     check_camera_and_depth(project, canvas_rect, config, &mut issues);
     check_paths(project, canvas_rect, config, &mut issues);
     check_motion_and_rhythm(project, config, &mut issues);
-    check_pack_consistency(project, config, &mut issues);
+    check_pack_consistency(project, theme_tokens, config, &mut issues);
 
     for (scene_idx, scene) in project.scenes.iter().enumerate() {
         check_transition_gap(project, scene_idx, scene, config, &mut issues);
@@ -120,6 +155,22 @@ fn check_camera_and_depth(
         let Some(cam) = &scene.camera else {
             continue;
         };
+        if let Some(preset) = cam.preset.as_deref() {
+            if !preset.is_empty()
+                && !matches!(
+                    preset,
+                    "none" | "drift" | "shake" | "whip_pan" | "slow_push"
+                )
+            {
+                issues.push(ValidationIssue {
+                    severity: ValidationSeverity::Error,
+                    code: "E_INVALID_PRESET".to_owned(),
+                    path: format!("scenes.{}.camera.preset", scene.id),
+                    message: format!("unknown camera preset '{preset}'"),
+                    hint: "Use drift, shake, whip_pan, slow_push, or none.".to_owned(),
+                });
+            }
+        }
         let cam_zoom = cam.zoom.unwrap_or(1.0).max(0.05);
         let cam_px = cam.pan_x.unwrap_or(0.0);
         let cam_py = cam.pan_y.unwrap_or(0.0);
@@ -228,7 +279,34 @@ fn check_timing_and_gaps(
                 } else if msg.contains("invalid easing") {
                     (
                         "E_INVALID_EASING",
-                        "Use a valid easing name (e.g. linear, out_cubic, out_back, spring)."
+                        "Use a valid easing name (e.g. linear, out_cubic, out_back, spring, hold)."
+                            .to_owned(),
+                    )
+                } else if msg.contains("invalid color") {
+                    (
+                        "E_INVALID_COLOR",
+                        "Use #RRGGBB, #RRGGBBAA, or a valid $token.".to_owned(),
+                    )
+                } else if msg.contains("unknown preset") {
+                    (
+                        "E_INVALID_PRESET",
+                        "Use a built-in preset name from `spec --tier 1`.".to_owned(),
+                    )
+                } else if msg.contains("invalid fps") {
+                    (
+                        "E_INVALID_FPS",
+                        "Set canvas.fps to a positive integer.".to_owned(),
+                    )
+                } else if msg.contains("expected positive") || msg.contains("ik_l") {
+                    (
+                        "E_INVALID_VALUE",
+                        "Use a positive finite number for ik_l1/ik_l2 and valid prop values."
+                            .to_owned(),
+                    )
+                } else if msg.contains("unsupported expression") {
+                    (
+                        "E_EXPR_INVALID",
+                        "Use supported expression functions: wiggle, linear, ease, clamp, noise."
                             .to_owned(),
                     )
                 } else {
@@ -1305,20 +1383,7 @@ fn pack_lint_spec(pack_id: &str) -> Option<PackLintSpec> {
     }
 }
 
-fn is_blue_hue_hex(hex: &str) -> bool {
-    let s = hex.trim().trim_start_matches('#');
-    if s.len() != 6 && s.len() != 8 {
-        return false;
-    }
-    let Ok(r) = u8::from_str_radix(&s[0..2], 16) else {
-        return false;
-    };
-    let Ok(g) = u8::from_str_radix(&s[2..4], 16) else {
-        return false;
-    };
-    let Ok(b) = u8::from_str_radix(&s[4..6], 16) else {
-        return false;
-    };
+fn is_blue_hue_rgb(r: u8, g: u8, b: u8) -> bool {
     let max_c = r.max(g).max(b);
     let min_c = r.min(g).min(b);
     if max_c.saturating_sub(min_c) < 15 {
@@ -1329,6 +1394,7 @@ fn is_blue_hue_hex(hex: &str) -> bool {
 
 fn check_pack_consistency(
     project: &Project,
+    theme_tokens: &IndexMap<String, sesmotion_core::Color>,
     config: &ValidationConfig,
     issues: &mut Vec<ValidationIssue>,
 ) {
@@ -1348,6 +1414,28 @@ fn check_pack_consistency(
         );
         return;
     };
+
+    if spec.ban_blue_hues {
+        if let Some(bg) = project.canvas.background.as_deref() {
+            if let Some((r, g, b)) = resolve_color_str(bg, theme_tokens) {
+                if is_blue_hue_rgb(r, g, b) {
+                    push_rule(
+                        issues,
+                        config,
+                        RuleId::PackConsistency,
+                        ValidationSeverity::Warn,
+                        "W_PACK_BANNED_HUE",
+                        "canvas.background".to_owned(),
+                        format!(
+                            "canvas background '{bg}' violates {pack_id} banned_hues (no blue/navy/teal)"
+                        ),
+                        "Switch canvas.background to warm kraft, coral, mustard, olive, or ink."
+                            .to_owned(),
+                    );
+                }
+            }
+        }
+    }
 
     for scene in &project.scenes {
         if scene.duration < spec.min_dur_s || scene.duration > spec.max_dur_s {
@@ -1384,7 +1472,7 @@ fn check_pack_consistency(
             }
         }
 
-        check_pack_items_recursive(&scene.items, pack_id, &spec, config, issues);
+        check_pack_items_recursive(&scene.items, pack_id, &spec, theme_tokens, config, issues);
     }
 }
 
@@ -1392,6 +1480,7 @@ fn check_pack_items_recursive(
     items: &[Item],
     pack_id: &str,
     spec: &PackLintSpec,
+    theme_tokens: &IndexMap<String, sesmotion_core::Color>,
     config: &ValidationConfig,
     issues: &mut Vec<ValidationIssue>,
 ) {
@@ -1418,24 +1507,26 @@ fn check_pack_items_recursive(
         }
         if spec.ban_blue_hues {
             for key in ["fill", "stroke", "bg"] {
-                if let Some(hex) = item.props.get(key).and_then(|v| v.as_str()) {
-                    if is_blue_hue_hex(hex) {
-                        push_rule(
-                            issues,
-                            config,
-                            RuleId::PackConsistency,
-                            ValidationSeverity::Warn,
-                            "W_PACK_BANNED_HUE",
-                            format!("item:{}", item.id),
-                            format!(
-                                "color '{hex}' on '{key}' violates {pack_id} banned_hues (no blue/navy/teal)"
-                            ),
-                            "Switch to warm kraft, coral, mustard, olive, or ink.".to_owned(),
-                        );
+                if let Some(col_raw) = item.props.get(key).and_then(|v| v.as_str()) {
+                    if let Some((r, g, b)) = resolve_color_str(col_raw, theme_tokens) {
+                        if is_blue_hue_rgb(r, g, b) {
+                            push_rule(
+                                issues,
+                                config,
+                                RuleId::PackConsistency,
+                                ValidationSeverity::Warn,
+                                "W_PACK_BANNED_HUE",
+                                format!("item:{}", item.id),
+                                format!(
+                                    "color '{col_raw}' on '{key}' violates {pack_id} banned_hues (no blue/navy/teal)"
+                                ),
+                                "Switch to warm kraft, coral, mustard, olive, or ink.".to_owned(),
+                            );
+                        }
                     }
                 }
             }
         }
-        check_pack_items_recursive(&item.children, pack_id, spec, config, issues);
+        check_pack_items_recursive(&item.children, pack_id, spec, theme_tokens, config, issues);
     }
 }

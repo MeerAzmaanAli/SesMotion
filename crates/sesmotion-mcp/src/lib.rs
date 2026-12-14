@@ -323,8 +323,12 @@ impl McpServer {
                         )
                     })?;
 
+                let create_if_missing = args
+                    .get("create")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
                 let result = {
-                    let session = self.session_mut(project_key.as_deref(), true)?;
+                    let session = self.session_mut(project_key.as_deref(), create_if_missing)?;
                     session.apply(scene_id.as_deref(), &commands)?
                 };
                 if let Some(path) = project_key.as_deref() {

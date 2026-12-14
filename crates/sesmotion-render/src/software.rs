@@ -2,7 +2,8 @@
 
 use crate::bitmap_font::glyph_5x7;
 use crate::display_list::{
-    DisplayList, DrawOp, DrawShape, ImageData, ImageFit, LinearGradient, Paint, Rgba8, Stroke,
+    DisplayList, DrawOp, DrawShape, GradientStop, ImageData, ImageFit, LinearGradient, Paint,
+    RadialGradient, Rgba8, Stroke,
 };
 use crate::effects::{
     apply_polygon_mask, composite_rgba_over, gaussian_blur_rgba, tint_alpha_mask,
@@ -654,16 +655,34 @@ fn sample_paint(paint: &Paint, x: f64, y: f64, rect: RectPx) -> Rgba8 {
     match paint {
         Paint::Solid(c) => *c,
         Paint::LinearGradient(grad) => sample_linear_gradient(grad, x, y, rect),
+        Paint::RadialGradient(grad) => sample_radial_gradient(grad, x, y, rect),
     }
 }
 
-fn sample_linear_gradient(grad: &LinearGradient, x: f64, y: f64, rect: RectPx) -> Rgba8 {
-    if grad.stops.is_empty() {
+fn sample_gradient_stops(stops: &[GradientStop], t: f64) -> Rgba8 {
+    if stops.is_empty() {
         return Rgba8::TRANSPARENT;
     }
-    if grad.stops.len() == 1 {
-        return grad.stops[0].color;
+    if stops.len() == 1 {
+        return stops[0].color;
     }
+    let first = &stops[0];
+    if t <= first.offset {
+        return first.color;
+    }
+    for pair in stops.windows(2) {
+        let a = &pair[0];
+        let b = &pair[1];
+        if t <= b.offset {
+            let span = (b.offset - a.offset).max(1e-9);
+            let f = ((t - a.offset) / span).clamp(0.0, 1.0);
+            return lerp_rgba(a.color, b.color, f);
+        }
+    }
+    stops[stops.len() - 1].color
+}
+
+fn sample_linear_gradient(grad: &LinearGradient, x: f64, y: f64, rect: RectPx) -> Rgba8 {
     let rad = grad.angle_deg.to_radians();
     let dx = rad.cos();
     let dy = rad.sin();
@@ -678,21 +697,22 @@ fn sample_linear_gradient(grad: &LinearGradient, x: f64, y: f64, rect: RectPx) -
         0.0
     };
     let t = (nx * dx + ny * dy + 0.5).clamp(0.0, 1.0);
+    sample_gradient_stops(&grad.stops, t)
+}
 
-    let first = &grad.stops[0];
-    if t <= first.offset {
-        return first.color;
-    }
-    for pair in grad.stops.windows(2) {
-        let a = &pair[0];
-        let b = &pair[1];
-        if t <= b.offset {
-            let span = (b.offset - a.offset).max(1e-9);
-            let f = ((t - a.offset) / span).clamp(0.0, 1.0);
-            return lerp_rgba(a.color, b.color, f);
-        }
-    }
-    grad.stops[grad.stops.len() - 1].color
+fn sample_radial_gradient(grad: &RadialGradient, x: f64, y: f64, rect: RectPx) -> Rgba8 {
+    let nx = if rect.width > 0.0 {
+        (x - rect.x) / rect.width
+    } else {
+        0.5
+    };
+    let ny = if rect.height > 0.0 {
+        (y - rect.y) / rect.height
+    } else {
+        0.5
+    };
+    let dist = ((nx - grad.cx).powi(2) + (ny - grad.cy).powi(2)).sqrt() / grad.r.max(1e-6);
+    sample_gradient_stops(&grad.stops, dist.clamp(0.0, 1.0))
 }
 
 fn lerp_rgba(a: Rgba8, b: Rgba8, t: f64) -> Rgba8 {

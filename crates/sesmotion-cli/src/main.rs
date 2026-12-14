@@ -62,7 +62,7 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             ExitCode::SUCCESS,
         )),
         "spec" => {
-            validate_flags(args, &["--tier"], "spec")?;
+            validate_flags_pos(args, &["--tier"], &[], 0, 0, "spec")?;
             let sess = Session::new(AspectRatio::R9x16, 30, "default_dark");
             if let Some(raw_tier) = opt_flag(args, "--tier") {
                 let t: u8 = raw_tier.parse().map_err(|_| {
@@ -87,7 +87,7 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             }
         }
         "doctor" => {
-            validate_flags(args, &[], "doctor")?;
+            validate_flags_pos(args, &[], &[], 0, 0, "doctor")?;
             let report = Session::doctor();
             Ok((
                 to_pretty(&json!({
@@ -99,8 +99,23 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             ))
         }
         "new" => {
-            validate_flags(args, &["--ratio", "--fps", "--theme"], "new")?;
-            let path = req_arg(args, 1, "new <file>")?;
+            validate_flags_pos(
+                args,
+                &["--ratio", "--fps", "--theme"],
+                &["--force"],
+                1,
+                1,
+                "new",
+            )?;
+            let path = req_arg(args, 1, "new <file> [--force]")?;
+            if std::path::Path::new(path).exists() && !has_flag(args, "--force") {
+                return Err(StructuredError::new(
+                    "E_FILE_EXISTS",
+                    path,
+                    format!("project file '{path}' already exists"),
+                    "Pass `--force` to overwrite the existing project.",
+                ));
+            }
             let ratio = match opt_flag(args, "--ratio").as_deref() {
                 None | Some("9:16") => AspectRatio::R9x16,
                 Some("16:9") => AspectRatio::R16x9,
@@ -154,7 +169,7 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             Ok((to_pretty(&session.summary())?, ExitCode::SUCCESS))
         }
         "apply" => {
-            validate_flags(args, &["--commands", "--scene"], "apply")?;
+            validate_flags_pos(args, &["--commands", "--scene"], &[], 1, 1, "apply")?;
             let path = PathBuf::from(req_arg(args, 1, "apply <file> --commands <json>")?);
             let cmds_raw = opt_flag(args, "--commands").ok_or_else(|| {
                 StructuredError::new(
@@ -191,7 +206,7 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             Ok((to_pretty(&res)?, ExitCode::SUCCESS))
         }
         "get" => {
-            validate_flags(args, &["--item"], "get")?;
+            validate_flags_pos(args, &["--item"], &[], 1, 1, "get")?;
             let path = PathBuf::from(req_arg(args, 1, "get <file> [--item <id>]")?);
             let item_id = opt_flag(args, "--item");
             let session = Session::load(&path)?;
@@ -199,7 +214,7 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             Ok((to_pretty(&val)?, ExitCode::SUCCESS))
         }
         "validate" => {
-            validate_flags(args, &[], "validate")?;
+            validate_flags_pos(args, &[], &[], 1, 1, "validate")?;
             let path = PathBuf::from(req_arg(args, 1, "validate <file>")?);
             let session = Session::load(&path)?;
             let issues = session.validate();
@@ -223,7 +238,14 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             ))
         }
         "preview" => {
-            validate_flags(args, &["--times", "--sheet", "--width"], "preview")?;
+            validate_flags_pos(
+                args,
+                &["--times", "--sheet", "--out", "--width"],
+                &[],
+                1,
+                1,
+                "preview",
+            )?;
             let path = PathBuf::from(req_arg(args, 1, "preview <file> --times 0.0,1.5")?);
             let times_raw = opt_flag(args, "--times").unwrap_or_else(|| "0.0".to_owned());
             let mut times = Vec::new();
@@ -238,7 +260,9 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
                 })?;
                 times.push(t);
             }
-            let sheet = opt_flag(args, "--sheet").map(PathBuf::from);
+            let sheet = opt_flag(args, "--sheet")
+                .or_else(|| opt_flag(args, "--out"))
+                .map(PathBuf::from);
             let width = match opt_flag(args, "--width") {
                 None => None,
                 Some(raw) => {
@@ -262,11 +286,22 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
                 }
             };
             let session = Session::load(&path)?;
+            let total_dur: f64 = session.project().scenes.iter().map(|s| s.duration).sum();
+            for &t in &times {
+                if !t.is_finite() || t < 0.0 || (total_dur > 0.0 && t > total_dur) {
+                    return Err(StructuredError::new(
+                        "E_INVALID_TIME",
+                        "cli.preview.times",
+                        format!("preview time {t}s is out of range 0.0..={total_dur:.3}s"),
+                        "Pass times within the project duration.",
+                    ));
+                }
+            }
             let res = session.preview(&times, sheet.as_deref(), width)?;
             Ok((to_pretty(&res)?, ExitCode::SUCCESS))
         }
         "export" => {
-            validate_flags(args, &["--out", "--format", "--quality"], "export")?;
+            validate_flags_pos(args, &["--out", "--format", "--quality"], &[], 1, 2, "export")?;
             let path = PathBuf::from(req_arg(args, 1, "export <file> <out>")?);
             let out = if let Some(p) = opt_flag(args, "--out") {
                 PathBuf::from(p)
@@ -308,6 +343,19 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
                     )
                 })?,
             };
+            if format == ExportFormat::PngSequence && out.is_dir() {
+                if let Ok(entries) = std::fs::read_dir(&out) {
+                    for entry in entries.flatten() {
+                        let p = entry.path();
+                        if p.file_name()
+                            .and_then(|n| n.to_str())
+                            .is_some_and(|n| n.starts_with("frame_") && n.ends_with(".png"))
+                        {
+                            let _ = std::fs::remove_file(p);
+                        }
+                    }
+                }
+            }
             let mut session = Session::load(&path)?;
             let stats = session.export(&out, format, quality)?;
             Ok((
@@ -321,9 +369,12 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             ))
         }
         "extend" => {
-            validate_flags(
+            validate_flags_pos(
                 args,
                 &["--manifest", "--script", "--name", "--scope"],
+                &[],
+                2,
+                2,
                 "extend",
             )?;
             let sub_action = req_arg(args, 1, "extend <define|test|list|remove> <file> [flags]")?;
@@ -412,9 +463,12 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             Ok((to_pretty(&res)?, ExitCode::SUCCESS))
         }
         "inspect" => {
-            validate_flags(
+            validate_flags_pos(
                 args,
                 &["--kind", "--target", "--range", "--out", "--reference"],
+                &[],
+                1,
+                1,
                 "inspect",
             )?;
             let path = PathBuf::from(req_arg(args, 1, "inspect <file> --kind <kind>")?);
@@ -433,6 +487,22 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
                 None => None,
             };
             let out_path = opt_flag(args, "--out").map(PathBuf::from);
+            if let Some(ref op) = out_path {
+                let is_img_ext = op
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg"));
+                let writes_image =
+                    matches!(kind_str.as_str(), "onion" | "curves" | "energy" | "filmstrip");
+                if is_img_ext && !writes_image {
+                    return Err(StructuredError::new(
+                        "E_CLI_USAGE",
+                        "cli.inspect.out",
+                        format!("inspect kind '{kind_str}' produces JSON, not an image file ('{}')", op.display()),
+                        "Use a .json path for --out, or omit --out for JSON kinds.",
+                    ));
+                }
+            }
             let ref_path = opt_flag(args, "--reference").map(PathBuf::from);
             let session = Session::load(&path)?;
             let res = session.inspect(&sesmotion_engine::InspectRequest {
@@ -445,7 +515,7 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             Ok((to_pretty(&res)?, ExitCode::SUCCESS))
         }
         "analyze" => {
-            validate_flags(args, &["--out"], "analyze")?;
+            validate_flags_pos(args, &["--out"], &[], 1, 1, "analyze")?;
             let video = PathBuf::from(req_arg(args, 1, "analyze <video.mp4> [--out <dir>]")?);
             let out_dir = opt_flag(args, "--out")
                 .map(PathBuf::from)
@@ -456,7 +526,7 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             Ok((to_pretty(&pkg)?, ExitCode::SUCCESS))
         }
         "conform" => {
-            validate_flags(args, &["--min-rate"], "conform")?;
+            validate_flags_pos(args, &["--min-rate"], &[], 1, 1, "conform")?;
             let area = req_arg(args, 1, "conform <area> [--min-rate <0.0..=1.0>]")?;
             let min_rate: f64 = match opt_flag(args, "--min-rate") {
                 None => 0.0,
@@ -481,6 +551,18 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
                 }
             };
             let report = sesmotion_engine::run_conform_area(area, min_rate);
+            if report
+                .cases
+                .iter()
+                .any(|c| c.feature_key.ends_with(".unknown"))
+            {
+                return Err(StructuredError::new(
+                    "E_UNKNOWN_CONFORM_AREA",
+                    "cli.conform",
+                    format!("unknown conform area '{area}'"),
+                    "Pass `all` or a known conform area.",
+                ));
+            }
             if !report.regression_ok {
                 return Err(StructuredError::new(
                     "E_CONFORM_REGRESSION",
@@ -496,7 +578,7 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             Ok((to_pretty(&report)?, ExitCode::SUCCESS))
         }
         "gaps" => {
-            validate_flags(args, &["--log"], "gaps")?;
+            validate_flags_pos(args, &["--log"], &[], 0, 0, "gaps")?;
             let log_path = opt_flag(args, "--log")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from(".sesmotion/gaps.jsonl"));
@@ -506,7 +588,7 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             Ok((to_pretty(&ranked)?, ExitCode::SUCCESS))
         }
         "diff" => {
-            validate_flags(args, &[], "diff")?;
+            validate_flags_pos(args, &[], &[], 2, 2, "diff")?;
             let path_a = PathBuf::from(req_arg(args, 1, "diff <a.json> <b.json>")?);
             let path_b = PathBuf::from(req_arg(args, 2, "diff <a.json> <b.json>")?);
             let sa = Session::load(&path_a)?;
@@ -586,11 +668,27 @@ fn opt_flag(args: &[String], flag: &str) -> Option<String> {
     args.windows(2).find(|w| w[0] == flag).map(|w| w[1].clone())
 }
 
-fn validate_flags(args: &[String], allowed: &[&str], cmd: &str) -> Result<(), StructuredError> {
+fn has_flag(args: &[String], flag: &str) -> bool {
+    args.iter().any(|a| a == flag)
+}
+
+fn validate_flags_pos(
+    args: &[String],
+    allowed: &[&str],
+    bool_flags: &[&str],
+    min_pos: usize,
+    max_pos: usize,
+    cmd: &str,
+) -> Result<(), StructuredError> {
     let mut i = 1;
+    let mut pos_count = 0usize;
     while i < args.len() {
         let arg = &args[i];
         if arg.starts_with("--") {
+            if bool_flags.contains(&arg.as_str()) {
+                i += 1;
+                continue;
+            }
             if !allowed.contains(&arg.as_str()) {
                 return Err(StructuredError::new(
                     "E_UNKNOWN_FLAG",
@@ -598,10 +696,15 @@ fn validate_flags(args: &[String], allowed: &[&str], cmd: &str) -> Result<(), St
                     format!("unknown flag '{arg}' for `{cmd}`"),
                     format!(
                         "Allowed flags for `{cmd}`: {}",
-                        if allowed.is_empty() {
+                        if allowed.is_empty() && bool_flags.is_empty() {
                             "(none)".to_owned()
                         } else {
-                            allowed.join(", ")
+                            allowed
+                                .iter()
+                                .chain(bool_flags.iter())
+                                .copied()
+                                .collect::<Vec<_>>()
+                                .join(", ")
                         }
                     ),
                 ));
@@ -620,8 +723,25 @@ fn validate_flags(args: &[String], allowed: &[&str], cmd: &str) -> Result<(), St
                 }
             }
         } else {
+            pos_count += 1;
+            if pos_count > max_pos {
+                return Err(StructuredError::new(
+                    "E_CLI_USAGE",
+                    format!("cli.{cmd}"),
+                    format!("unexpected positional argument '{arg}' for `{cmd}`"),
+                    format!("Expected at most {max_pos} positional argument(s) for `{cmd}`."),
+                ));
+            }
             i += 1;
         }
+    }
+    if pos_count < min_pos {
+        return Err(StructuredError::new(
+            "E_CLI_USAGE",
+            format!("cli.{cmd}"),
+            format!("missing required positional argument for `{cmd}`"),
+            format!("Expected at least {min_pos} positional argument(s) for `{cmd}`."),
+        ));
     }
     Ok(())
 }

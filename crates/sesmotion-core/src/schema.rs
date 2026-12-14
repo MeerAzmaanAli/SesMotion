@@ -17,6 +17,7 @@ fn default_theme() -> String {
 
 /// Top-level SesMotion project document (schema v1).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Project {
     /// Schema version (must be `1` for v1).
     #[serde(default = "default_version")]
@@ -102,6 +103,7 @@ fn default_mb_samples() -> u32 {
 
 /// Canvas configuration for a project.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Canvas {
     /// Target aspect ratio.
     pub ratio: AspectRatio,
@@ -121,6 +123,7 @@ pub struct Canvas {
 
 /// A single scene within a project.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Scene {
     /// Unique `snake_case` scene identifier.
     pub id: String,
@@ -229,6 +232,7 @@ pub enum Anchor {
 
 /// A scene item (leaf or group).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Item {
     /// Unique `snake_case` item identifier.
     pub id: String,
@@ -264,6 +268,7 @@ pub enum TimingOffset {
 
 /// An animation entry on an item (preset or explicit keyframe track).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Animation {
     /// Preset name (e.g., `"fade_in"`, `"slide_up"`).
     #[serde(default, skip_serializing_if = "Option::is_none")]

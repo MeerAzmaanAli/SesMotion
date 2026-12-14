@@ -237,6 +237,34 @@ pub fn apply_library_motion_with_context(
     item_id: &str,
     dur_s: f64,
 ) -> Result<(), AnimError> {
+    apply_library_motion_with_canvas_context(
+        name, raw_t, eased_t, params, resolved, raw, item_id, dur_s, 1080.0, 1920.0,
+    )
+}
+
+/// Applies a built-in library motion with item identity, duration, and canvas dimensions (`P47`).
+///
+/// # Errors
+/// Returns [`AnimError`] if `name` is unknown.
+#[allow(clippy::too_many_arguments)]
+pub fn apply_library_motion_with_canvas_context(
+    name: &str,
+    raw_t: f64,
+    eased_t: f64,
+    params: &IndexMap<String, Value>,
+    resolved: &mut IndexMap<String, PropValue>,
+    raw: &mut IndexMap<String, Value>,
+    item_id: &str,
+    dur_s: f64,
+    canvas_w: f64,
+    canvas_h: f64,
+) -> Result<(), AnimError> {
+    let add_unit_px = |resolved: &mut IndexMap<String, PropValue>,
+                       raw: &mut IndexMap<String, Value>,
+                       key: &str,
+                       delta_px: f64| {
+        add_unit_px_with_canvas(resolved, raw, key, delta_px, canvas_w, canvas_h);
+    };
     let u_raw = raw_t.clamp(0.0, 1.0);
     let u = eased_t;
     match name {
@@ -477,11 +505,13 @@ fn set_prop(
     resolved.insert(key.to_owned(), val);
 }
 
-fn add_unit_px(
+fn add_unit_px_with_canvas(
     resolved: &mut IndexMap<String, PropValue>,
     raw: &mut IndexMap<String, Value>,
     key: &str,
     delta_px: f64,
+    canvas_w: f64,
+    canvas_h: f64,
 ) {
     let base = resolved
         .get(key)
@@ -490,7 +520,11 @@ fn add_unit_px(
     let next = match base {
         PropValue::Unit(Unit::Px(v)) => PropValue::Unit(Unit::Px(v + delta_px)),
         PropValue::Unit(Unit::Percent(pct)) => {
-            let denom = if key == "y" { 19.2 } else { 10.8 };
+            let denom = if key == "y" {
+                (canvas_h / 100.0).max(1e-6)
+            } else {
+                (canvas_w / 100.0).max(1e-6)
+            };
             PropValue::Unit(Unit::Percent(pct + (delta_px / denom)))
         }
         _ => PropValue::Unit(Unit::Px(delta_px)),

@@ -216,6 +216,16 @@ pub enum Command {
         /// Theme name (e.g. `"default_dark"`, `"default_light"`).
         theme: String,
     },
+    /// Instantiates a built-in parameterized component (`title_card`, `lower_third`, `stat_card`, `callout`).
+    Component {
+        /// Component kind.
+        kind: String,
+        /// `snake_case` ID prefix for generated items.
+        id: String,
+        /// JSON object of component parameters.
+        #[serde(default)]
+        params: Value,
+    },
     /// Invokes a registered custom scripted tool.
     Tool {
         /// Registered `snake_case` tool name.
@@ -544,6 +554,7 @@ pub fn apply_command(
         | Command::PackSet { .. }
         | Command::SceneAdd { .. }
         | Command::ThemeSet { .. }
+        | Command::Component { .. }
         | Command::Tool { .. } => Ok(()),
     }
 }

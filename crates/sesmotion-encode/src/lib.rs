@@ -10,8 +10,8 @@ pub mod sequences;
 pub mod watermark;
 
 pub use audio::{
-    compute_beat_markers_from_wav, detect_beat_markers, mix_audio_tracks, mux_audio_into_mp4,
-    read_wav_mono, write_wav_mono, DEFAULT_SAMPLE_RATE,
+    compute_beat_markers_from_wav, detect_beat_markers, media_has_audio_stream, mix_audio_tracks,
+    mux_audio_into_mp4, read_audio_mono, read_wav_mono, write_wav_mono, DEFAULT_SAMPLE_RATE,
 };
 pub use cache::{export_project_cached, scene_content_hash, FrameCache, SceneCacheKey};
 pub use ffmpeg::{check_ffmpeg, DoctorReport, FfmpegPipeSink};

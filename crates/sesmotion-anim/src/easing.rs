@@ -22,9 +22,9 @@ impl std::error::Error for EasingError {}
 /// Damped spring parameters.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SpringParams {
-    /// Spring stiffness (`k`, default `180.0`).
+    /// Spring stiffness (`k`, default `65.0`).
     pub stiffness: f64,
-    /// Damping coefficient (`c`, default `18.0`).
+    /// Damping coefficient (`c`, default `9.0`).
     pub damping: f64,
     /// Mass (`m`, default `1.0`).
     pub mass: f64,
@@ -33,8 +33,8 @@ pub struct SpringParams {
 impl Default for SpringParams {
     fn default() -> Self {
         Self {
-            stiffness: 180.0,
-            damping: 18.0,
+            stiffness: 65.0,
+            damping: 9.0,
             mass: 1.0,
         }
     }

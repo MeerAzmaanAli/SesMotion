@@ -13,9 +13,9 @@ use sesmotion_core::{
     ItemRegistry, Project, Scene, SceneTree, StructuredError, SCHEMA_VERSION_V1,
 };
 use sesmotion_encode::{
-    check_ffmpeg, export_project, mix_audio_tracks, mux_audio_into_mp4, write_wav_mono,
-    DoctorReport, ExportStats, FfmpegPipeSink, FrameCache, GifSink, PngSequenceSink, QualityPreset,
-    DEFAULT_SAMPLE_RATE,
+    check_ffmpeg, export_project, media_has_audio_stream, mix_audio_tracks, mux_audio_into_mp4,
+    write_wav_mono, DoctorReport, ExportStats, FfmpegPipeSink, FrameCache, GifSink,
+    PngSequenceSink, QualityPreset, DEFAULT_SAMPLE_RATE,
 };
 use sesmotion_render::{Rgba8, SoftwareRenderer};
 use sesmotion_script::{
@@ -797,6 +797,25 @@ impl Session {
                     self.project.theme = theme.clone();
                     self.theme_tokens = default_theme_tokens(theme);
                 }
+                Command::Component { kind, id, params } => {
+                    let parsed_kind = match kind.as_str() {
+                        "title_card" => crate::style::ComponentKind::TitleCard,
+                        "lower_third" => crate::style::ComponentKind::LowerThird,
+                        "stat_card" => crate::style::ComponentKind::StatCard,
+                        "callout" => crate::style::ComponentKind::Callout,
+                        other => {
+                            return Err(StructuredError::new(
+                                "E_UNKNOWN_COMPONENT",
+                                "command.component.kind",
+                                format!("unknown component '{other}'"),
+                                "Use one of: title_card, lower_third, stat_card, callout.",
+                            ));
+                        }
+                    };
+                    let comp_cmds =
+                        crate::style::build_component_commands(parsed_kind, id, params)?;
+                    pending_tree_cmds.extend(comp_cmds);
+                }
                 Command::Tool { name, args } => {
                     if !pending_tree_cmds.is_empty() {
                         let d = self.flush_tree_cmds(&pending_tree_cmds)?;
@@ -1010,7 +1029,32 @@ impl Session {
         let resolved_proj = self
             .resolve_project_assets(false)
             .unwrap_or_else(|_| self.project.clone());
-        sesmotion_validate::validate_project(&resolved_proj, &self.registry, config, &theme_tokens)
+        let issues = sesmotion_validate::validate_project(
+            &resolved_proj,
+            &self.registry,
+            config,
+            &theme_tokens,
+        );
+        for issue in &issues {
+            if matches!(
+                issue.code.as_str(),
+                "E_UNKNOWN_PROP" | "W_FALLBACK_RASTER" | "E_UNSUPPORTED" | "W_PACK_UNKNOWN"
+            ) {
+                let _ = crate::hardening::log_capability_gap(
+                    Path::new(".sesmotion/gaps.jsonl"),
+                    &crate::hardening::GapLogEntry {
+                        feature_key: format!("{}:{}", issue.code, issue.path),
+                        code: issue.code.clone(),
+                        context: self
+                            .base_dir
+                            .as_ref()
+                            .map(|p| p.display().to_string())
+                            .unwrap_or_default(),
+                    },
+                );
+            }
+        }
+        issues
     }
 
     /// Checks FFmpeg availability (`sesmotion doctor`).
@@ -1076,7 +1120,7 @@ impl Session {
         format: ExportFormat,
         quality: QualityPreset,
     ) -> Result<ExportStats, StructuredError> {
-        let proj = self.resolve_project_assets(true)?;
+        let mut proj = self.resolve_project_assets(true)?;
         let total_frames = sesmotion_anim::total_project_frames(&proj).map_err(|e| {
             StructuredError::new(
                 "E_EXPORT_FAILED",
@@ -1111,6 +1155,7 @@ impl Session {
                         "Use even canvas width/height (e.g. divisible by 4 if exporting draft quality).",
                     ));
                 }
+                append_video_audio_tracks(&mut proj);
                 let has_audio = proj.audio_tracks.iter().any(|t| !t.clips.is_empty());
                 let pre_mixed_audio = if has_audio {
                     let total_dur: f64 = proj.scenes.iter().map(|s| s.duration).sum();
@@ -1463,4 +1508,70 @@ fn find_item_recursive<'a>(
 #[must_use]
 pub fn default_theme_tokens(theme: &str) -> IndexMap<String, Rgba8> {
     crate::style::theme_spec(theme).palette
+}
+
+fn append_video_audio_tracks(proj: &mut Project) {
+    fn collect_video_clips(
+        items: &[sesmotion_core::Item],
+        scene_start: f64,
+        scene_dur: f64,
+        clips: &mut Vec<sesmotion_core::AudioClip>,
+    ) {
+        for item in items {
+            if item.item_type == sesmotion_core::ItemType::Video {
+                let muted = item
+                    .props
+                    .get("mute")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                if !muted {
+                    if let Some(src) = item.props.get("src").and_then(Value::as_str) {
+                        let p = Path::new(src);
+                        if media_has_audio_stream(p) {
+                            let trim_start = item
+                                .props
+                                .get("trim_start")
+                                .and_then(Value::as_f64)
+                                .unwrap_or(0.0)
+                                .max(0.0);
+                            let trim_end = item.props.get("trim_end").and_then(Value::as_f64);
+                            let max_dur = trim_end
+                                .map(|end| (end - trim_start).max(0.0))
+                                .unwrap_or(scene_dur)
+                                .min(scene_dur);
+                            if max_dur > 0.0 {
+                                clips.push(sesmotion_core::AudioClip {
+                                    src: src.to_owned(),
+                                    start: scene_start,
+                                    offset: trim_start,
+                                    dur: Some(max_dur),
+                                    fade_in: 0.0,
+                                    fade_out: 0.0,
+                                    volume: 1.0,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            collect_video_clips(&item.children, scene_start, scene_dur, clips);
+        }
+    }
+
+    let mut video_clips = Vec::new();
+    let mut t = 0.0f64;
+    for scene in &proj.scenes {
+        collect_video_clips(&scene.items, t, scene.duration, &mut video_clips);
+        t += scene.duration.max(0.0);
+    }
+    if !video_clips.is_empty() {
+        proj.audio_tracks.push(sesmotion_core::AudioTrack {
+            id: "_video_audio".to_owned(),
+            role: Some("sfx".to_owned()),
+            clips: video_clips,
+            volume: 1.0,
+            duck_under: None,
+            duck_db: None,
+        });
+    }
 }

@@ -82,6 +82,7 @@
       "minimum": 0.0
     }
   },
+  "additionalProperties": false,
   "definitions": {
     "Anchor": {
       "description": "Anchor point for item positioning.",
@@ -229,7 +230,8 @@
             }
           ]
         }
-      }
+      },
+      "additionalProperties": false
     },
     "AspectRatio": {
       "description": "Supported v1 canvas aspect ratios.",
@@ -544,7 +546,8 @@
           "format": "uint32",
           "minimum": 0.0
         }
-      }
+      },
+      "additionalProperties": false
     },
     "Feel": {
       "description": "Project-wide motion feel setting (`P21-T6`).",
@@ -679,7 +682,8 @@
           ],
           "format": "double"
         }
-      }
+      },
+      "additionalProperties": false
     },
     "ItemType": {
       "description": "Built-in v1 item types.",
@@ -1223,7 +1227,8 @@
             }
           ]
         }
-      }
+      },
+      "additionalProperties": false
     },
     "TimingOffset": {
       "description": "Timing offset for an animation (`at` field).",

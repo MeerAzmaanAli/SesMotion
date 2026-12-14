@@ -104,13 +104,14 @@ pub fn parse_geojson_to_ops(
     let span_x = (max_x - min_x).max(1e-6);
     let span_y = (max_y - min_y).max(1e-6);
     let z = zoom.max(0.1);
+    let scale = (target.width / span_x).min(target.height / span_y) * z;
+    let geo_cx = (min_x + max_x) * 0.5;
+    let geo_cy = (min_y + max_y) * 0.5;
     let cx = target.x + target.width * 0.5 + pan_x;
     let cy = target.y + target.height * 0.5 + pan_y;
 
     let project = |gx: f64, gy: f64| -> (f64, f64) {
-        let nx = (gx - min_x) / span_x - 0.5;
-        let ny = 0.5 - (gy - min_y) / span_y;
-        (cx + nx * target.width * z, cy + ny * target.height * z)
+        (cx + (gx - geo_cx) * scale, cy - (gy - geo_cy) * scale)
     };
 
     let mut ops = Vec::new();

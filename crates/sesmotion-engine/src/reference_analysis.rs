@@ -478,8 +478,9 @@ pub fn analyze_video_file(
         .collect();
 
     let mut rgba_sample = Vec::new();
-    if let Some(mid) = frames.get(frames.len() / 2) {
-        for rgb in mid.as_chunks::<3>().0 {
+    let sample_step = (frames.len() / 16).max(1);
+    for frame in frames.iter().step_by(sample_step) {
+        for rgb in frame.as_chunks::<3>().0 {
             rgba_sample.extend_from_slice(&[rgb[0], rgb[1], rgb[2], 255]);
         }
     }
@@ -510,12 +511,18 @@ pub fn analyze_video_file(
     for shot in &shots {
         let t0 = f64::from(shot.start_frame) / fps.max(1.0);
         let t1 = f64::from(shot.end_frame) / fps.max(1.0);
+        let dur = (t1 - t0).max(0.0);
+        let inferred_pack = if dur < 1.5 {
+            "pack:kinetic_type"
+        } else {
+            "pack:flat_explainer"
+        };
         timeline_lines.push(format!(
-            "shot_{:02} | {:.2}s-{:.2}s | dur={:.2}s | made~=2d_vector | remake=pack:flat_explainer+svg_assets",
+            "shot_{:02} | {:.2}s-{:.2}s | dur={:.2}s | made~=2d_vector | remake={inferred_pack}+svg_assets",
             shot.shot_index + 1,
             t0,
             t1,
-            (t1 - t0).max(0.0)
+            dur
         ));
     }
 

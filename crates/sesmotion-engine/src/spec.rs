@@ -90,6 +90,7 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
             "feel_set",
             "pack_set",
             "theme_set",
+            "component",
             "tool",
         ],
         presets: PRESET_NAMES.to_vec(),

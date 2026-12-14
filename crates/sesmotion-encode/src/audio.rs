@@ -25,6 +25,68 @@ pub fn read_wav_mono(path: &Path) -> Result<(u32, Vec<f32>), EncodeError> {
     parse_wav_mono(&bytes)
 }
 
+/// Reads an audio or video file into mono `f32` samples (`read_wav_mono` for `.wav`, FFmpeg decode for MP3/AAC/M4A/MP4/etc.).
+///
+/// # Errors
+/// Returns [`EncodeError`] if the file cannot be read or decoded.
+pub fn read_audio_mono(path: &Path) -> Result<(u32, Vec<f32>), EncodeError> {
+    let is_wav = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("wav"));
+    if is_wav {
+        return read_wav_mono(path);
+    }
+    if !path.exists() {
+        return Err(EncodeError::Io(format!(
+            "failed to open audio '{}': file not found",
+            path.display()
+        )));
+    }
+    let out = Command::new("ffmpeg")
+        .args(["-v", "error", "-i"])
+        .arg(path)
+        .args(["-vn", "-ac", "1", "-ar", "44100", "-f", "wav", "pipe:1"])
+        .output()
+        .map_err(|e| {
+            EncodeError::Encode(format!(
+                "failed to spawn ffmpeg for '{}': {e}",
+                path.display()
+            ))
+        })?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        return Err(EncodeError::Encode(format!(
+            "ffmpeg audio decode failed for '{}': {}",
+            path.display(),
+            stderr.trim()
+        )));
+    }
+    parse_wav_mono(&out.stdout)
+}
+
+/// Returns `true` if the media file at `path` contains at least one audio stream (via `ffprobe`).
+#[must_use]
+pub fn media_has_audio_stream(path: &Path) -> bool {
+    let Ok(out) = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-select_streams",
+            "a",
+            "-show_entries",
+            "stream=index",
+            "-of",
+            "csv=p=0",
+        ])
+        .arg(path)
+        .output()
+    else {
+        return false;
+    };
+    out.status.success() && !String::from_utf8_lossy(&out.stdout).trim().is_empty()
+}
+
 /// Parses a 16-bit PCM WAV byte slice into `(sample_rate, mono_samples)`.
 ///
 /// # Errors
@@ -215,7 +277,7 @@ pub fn mix_audio_tracks(
             if tr.id == target || tr.role.as_deref() == Some(target) {
                 for clip in &tr.clips {
                     let dur = clip.dur.unwrap_or_else(|| {
-                        read_wav_mono(Path::new(&clip.src))
+                        read_audio_mono(Path::new(&clip.src))
                             .map(|(sr, s)| (s.len() as f64) / f64::from(sr))
                             .unwrap_or(0.0)
                     });
@@ -267,7 +329,7 @@ fn mix_single_clip(
     sample_rate: u32,
     out: &mut [f32],
 ) -> Result<(), EncodeError> {
-    let (src_sr, src_samples) = read_wav_mono(Path::new(&clip.src))?;
+    let (src_sr, src_samples) = read_audio_mono(Path::new(&clip.src))?;
     if src_samples.is_empty() {
         return Ok(());
     }

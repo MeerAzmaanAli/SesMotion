@@ -19,12 +19,26 @@ enum JobStatus {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        println!(
+            "sesmotion-mcp {}\nUsage:\n  sesmotion-mcp              Start stdio MCP server\n  sesmotion-mcp --http ADDR  Start streamable HTTP MCP server",
+            env!("CARGO_PKG_VERSION")
+        );
+        return;
+    }
+    if args.iter().any(|a| a == "--version" || a == "-V") {
+        println!("sesmotion-mcp {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
     if let Some(pos) = args.iter().position(|a| a == "--http") {
         let addr = args
             .get(pos + 1)
             .cloned()
             .unwrap_or_else(|| "0.0.0.0:8080".to_owned());
         run_http_server(&addr);
+    } else if args.len() > 1 {
+        eprintln!("unknown argument '{}'; pass --help for usage", args[1]);
+        std::process::exit(1);
     } else {
         run_stdio_server();
     }

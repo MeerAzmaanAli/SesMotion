@@ -1,6 +1,8 @@
 //! Full-featured pure-Rust SVG parser lowering shapes, paths (curves & arcs), groups, transforms, and text into [`DrawOp`]s (`P30-T1`..`T5`).
 
-use crate::display_list::{DrawOp, DrawShape, GradientStop, LinearGradient, Paint, Rgba8, Stroke};
+use crate::display_list::{
+    DrawOp, DrawShape, GradientStop, LinearGradient, Paint, RadialGradient, Rgba8, Stroke,
+};
 use crate::effects::LayerEffects;
 use crate::renderer::RenderError;
 use indexmap::IndexMap;
@@ -13,6 +15,9 @@ struct GroupState {
     ty: f64,
     sx: f64,
     sy: f64,
+    rot_deg: f64,
+    rot_cx: Option<f64>,
+    rot_cy: Option<f64>,
     fill: Option<Option<Paint>>,
     stroke: Option<Option<Stroke>>,
     even_odd: bool,
@@ -26,6 +31,9 @@ impl Default for GroupState {
             ty: 0.0,
             sx: 1.0,
             sy: 1.0,
+            rot_deg: 0.0,
+            rot_cx: None,
+            rot_cy: None,
             fill: None,
             stroke: None,
             even_odd: false,
@@ -174,21 +182,24 @@ pub fn parse_svg_to_ops(
         {
             if !self_closing {
                 let mut next = cur.clone();
-                if let Some((tx, ty, gsx, gsy)) =
-                    attr_str(attrs, "transform").and_then(parse_simple_transform)
-                {
-                    next.tx += tx * next.sx;
-                    next.ty += ty * next.sy;
-                    next.sx *= gsx;
-                    next.sy *= gsy;
+                if let Some(xf) = attr_str(attrs, "transform").and_then(parse_simple_transform) {
+                    next.tx += xf.tx * next.sx;
+                    next.ty += xf.ty * next.sy;
+                    next.sx *= xf.sx;
+                    next.sy *= xf.sy;
+                    if xf.rot_deg.abs() > 1e-9 {
+                        next.rot_deg += xf.rot_deg;
+                        next.rot_cx = Some(xf.rot_cx.unwrap_or(0.0));
+                        next.rot_cy = Some(xf.rot_cy.unwrap_or(0.0));
+                    }
                 }
-                if let Some(f) = resolve_fill_attr(attrs) {
+                if let Some(f) = resolve_fill_attr(attrs, "g", &defs) {
                     next.fill = Some(f);
                 }
-                if let Some(st) = resolve_stroke_attr(attrs, s_min) {
+                if let Some(st) = resolve_stroke_attr(attrs, "g", s_min, &defs) {
                     next.stroke = Some(st);
                 }
-                if attr_or_style(attrs, "fill-rule").is_some_and(|v| v == "evenodd") {
+                if css_attr(attrs, "g", "fill-rule", &defs).is_some_and(|v| v == "evenodd") {
                     next.even_odd = true;
                 }
                 if let Some(op) = attr_f64(attrs, "opacity") {
@@ -199,25 +210,39 @@ pub fn parse_svg_to_ops(
             continue;
         }
 
-        let (ltx, lty, lsx, lsy) = attr_str(tag, "transform")
+        let elem_name = tag.split_whitespace().next().unwrap_or("");
+        let lxf = attr_str(tag, "transform")
             .and_then(parse_simple_transform)
-            .unwrap_or((0.0, 0.0, 1.0, 1.0));
-        let eff_tx = cur.tx + ltx * cur.sx;
-        let eff_ty = cur.ty + lty * cur.sy;
-        let eff_sx = cur.sx * lsx;
-        let eff_sy = cur.sy * lsy;
+            .unwrap_or_default();
+        let eff_tx = cur.tx + lxf.tx * cur.sx;
+        let eff_ty = cur.ty + lxf.ty * cur.sy;
+        let eff_sx = cur.sx * lxf.sx;
+        let eff_sy = cur.sy * lxf.sy;
+        let eff_rot = cur.rot_deg + lxf.rot_deg;
         let map_x = |x: f64| target.x + ((x * eff_sx + eff_tx) - vb_x) * sx;
         let map_y = |y: f64| target.y + ((y * eff_sy + eff_ty) - vb_y) * sy;
 
         let mut item_transform = transform;
         item_transform.opacity *=
             cur.opacity * attr_f64(tag, "opacity").unwrap_or(1.0).clamp(0.0, 1.0);
+        if eff_rot.abs() > 1e-9 {
+            item_transform.rotation_deg += eff_rot;
+            if let Some((rcx, rcy)) = lxf
+                .rot_cx
+                .zip(lxf.rot_cy)
+                .or_else(|| cur.rot_cx.zip(cur.rot_cy))
+            {
+                item_transform.x = map_x(rcx);
+                item_transform.y = map_y(rcy);
+            }
+        }
 
-        let fill = resolve_fill_attr(tag)
+        let fill = resolve_fill_attr(tag, elem_name, &defs)
             .unwrap_or_else(|| cur.fill.clone().unwrap_or(Some(Paint::Solid(Rgba8::BLACK))));
-        let stroke = resolve_stroke_attr(tag, s_min * eff_sx.min(eff_sy))
+        let stroke = resolve_stroke_attr(tag, elem_name, s_min * eff_sx.min(eff_sy), &defs)
             .unwrap_or_else(|| cur.stroke.clone().unwrap_or(None));
-        let even_odd = attr_or_style(tag, "fill-rule").map_or(cur.even_odd, |v| v == "evenodd");
+        let even_odd =
+            css_attr(tag, elem_name, "fill-rule", &defs).map_or(cur.even_odd, |v| v == "evenodd");
 
         if let Some(attrs) = strip_tag(tag, "rect") {
             let x = attr_f64(attrs, "x").unwrap_or(0.0);
@@ -428,15 +453,28 @@ pub fn parse_svg_to_ops(
                 .map(|s| s.trim_start_matches('#'));
             if let Some(ref_id) = href {
                 if let Some(elem_xml) = defs.elements_by_id.get(ref_id) {
-                    let ux = attr_f64(attrs, "x").unwrap_or(0.0) * sx * cur.sx;
-                    let uy = attr_f64(attrs, "y").unwrap_or(0.0) * sy * cur.sy;
+                    let ux = (attr_f64(attrs, "x").unwrap_or(0.0) * eff_sx + eff_tx) * sx;
+                    let uy = (attr_f64(attrs, "y").unwrap_or(0.0) * eff_sy + eff_ty) * sy;
                     let wrapped =
                         format!(r#"<svg viewBox="{vb_x} {vb_y} {vb_w} {vb_h}">{elem_xml}</svg>"#);
                     if let Ok(mut sub_ops) = parse_svg_to_ops(&wrapped, item_id, target, transform)
                     {
                         for op in &mut sub_ops {
-                            op.transform.x += ux;
-                            op.transform.y += uy;
+                            translate_svg_shape(&mut op.shape, ux, uy);
+                            if (ux.abs() > 1e-9 || uy.abs() > 1e-9)
+                                && (op.transform.x.abs() > 1e-9 || op.transform.y.abs() > 1e-9)
+                            {
+                                op.transform.x += ux;
+                                op.transform.y += uy;
+                            }
+                            if let Some(ref f) = resolve_fill_attr(attrs, "use", &defs) {
+                                match &mut op.shape {
+                                    DrawShape::Rect { fill, .. }
+                                    | DrawShape::Ellipse { fill, .. }
+                                    | DrawShape::Polygon { fill, .. } => *fill = f.clone(),
+                                    _ => {}
+                                }
+                            }
                         }
                         ops.extend(sub_ops);
                     }
@@ -445,7 +483,7 @@ pub fn parse_svg_to_ops(
         }
     }
 
-    if !defs.gradients.is_empty() || !defs.clip_rects.is_empty() || !defs.css.is_empty() {
+    if !defs.clip_rects.is_empty() {
         for op in &mut ops {
             if let Some(clip) = defs.clip_rects.values().next() {
                 if svg_xml.contains("clip-path") && op.effects.mask_polygon.is_none() {
@@ -455,20 +493,6 @@ pub fn parse_svg_to_ops(
                         (clip.x + clip.width, clip.y + clip.height),
                         (clip.x, clip.y + clip.height),
                     ]);
-                }
-            }
-            if let Some(grad) = defs.gradients.values().next() {
-                if svg_xml.contains("url(#") {
-                    match &mut op.shape {
-                        DrawShape::Rect { fill, .. }
-                        | DrawShape::Ellipse { fill, .. }
-                        | DrawShape::Polygon { fill, .. }
-                            if fill.is_none() =>
-                        {
-                            *fill = Some(Paint::LinearGradient(grad.clone()));
-                        }
-                        _ => {}
-                    }
                 }
             }
         }
@@ -501,11 +525,68 @@ fn strip_inner_tags(s: &str) -> String {
     out
 }
 
-fn parse_simple_transform(raw: &str) -> Option<(f64, f64, f64, f64)> {
-    let mut tx = 0.0;
-    let mut ty = 0.0;
-    let mut sx = 1.0;
-    let mut sy = 1.0;
+#[derive(Debug, Clone, Copy)]
+struct SvgTransform {
+    tx: f64,
+    ty: f64,
+    sx: f64,
+    sy: f64,
+    rot_deg: f64,
+    rot_cx: Option<f64>,
+    rot_cy: Option<f64>,
+}
+
+impl Default for SvgTransform {
+    fn default() -> Self {
+        Self {
+            tx: 0.0,
+            ty: 0.0,
+            sx: 1.0,
+            sy: 1.0,
+            rot_deg: 0.0,
+            rot_cx: None,
+            rot_cy: None,
+        }
+    }
+}
+
+fn translate_svg_shape(shape: &mut DrawShape, dx: f64, dy: f64) {
+    match shape {
+        DrawShape::Rect { rect, .. }
+        | DrawShape::Ellipse { rect, .. }
+        | DrawShape::Text { rect, .. }
+        | DrawShape::Image { rect, .. } => {
+            rect.x += dx;
+            rect.y += dy;
+        }
+        DrawShape::Line { x1, y1, x2, y2, .. } => {
+            *x1 += dx;
+            *y1 += dy;
+            *x2 += dx;
+            *y2 += dy;
+        }
+        DrawShape::Polygon { subpaths, .. } => {
+            for poly in subpaths {
+                for pt in poly {
+                    pt[0] += dx;
+                    pt[1] += dy;
+                }
+            }
+        }
+        DrawShape::Group { ops, clip_rect } => {
+            for child in ops {
+                translate_svg_shape(&mut child.shape, dx, dy);
+            }
+            if let Some(cr) = clip_rect {
+                cr.x += dx;
+                cr.y += dy;
+            }
+        }
+    }
+}
+
+fn parse_simple_transform(raw: &str) -> Option<SvgTransform> {
+    let mut xf = SvgTransform::default();
     let mut matched = false;
     let mut s = raw.trim();
     while let Some(open) = s.find('(') {
@@ -521,22 +602,30 @@ fn parse_simple_transform(raw: &str) -> Option<(f64, f64, f64, f64)> {
             .collect();
         match name {
             "translate" => {
-                tx += args.first().copied().unwrap_or(0.0);
-                ty += args.get(1).copied().unwrap_or(0.0);
+                xf.tx += args.first().copied().unwrap_or(0.0);
+                xf.ty += args.get(1).copied().unwrap_or(0.0);
                 matched = true;
             }
             "scale" => {
                 let s0 = args.first().copied().unwrap_or(1.0);
                 let s1 = args.get(1).copied().unwrap_or(s0);
-                sx *= s0;
-                sy *= s1;
+                xf.sx *= s0;
+                xf.sy *= s1;
+                matched = true;
+            }
+            "rotate" => {
+                xf.rot_deg += args.first().copied().unwrap_or(0.0);
+                if args.len() >= 3 {
+                    xf.rot_cx = Some(args[1]);
+                    xf.rot_cy = Some(args[2]);
+                }
                 matched = true;
             }
             "matrix" if args.len() == 6 => {
-                sx *= args[0];
-                sy *= args[3];
-                tx += args[4];
-                ty += args[5];
+                xf.sx *= args[0];
+                xf.sy *= args[3];
+                xf.tx += args[4];
+                xf.ty += args[5];
                 matched = true;
             }
             _ => {}
@@ -544,7 +633,7 @@ fn parse_simple_transform(raw: &str) -> Option<(f64, f64, f64, f64)> {
         s = after[close + 1..].trim();
     }
     if matched {
-        Some((tx, ty, sx, sy))
+        Some(xf)
     } else {
         None
     }
@@ -981,26 +1070,68 @@ fn attr_f64(tag: &str, name: &str) -> Option<f64> {
         .ok()
 }
 
-fn resolve_fill_attr(attrs: &str) -> Option<Option<Paint>> {
-    let val = attr_or_style(attrs, "fill")?;
+fn css_attr<'a>(tag: &'a str, tag_name: &str, name: &str, defs: &'a SvgDefs) -> Option<&'a str> {
+    if let Some(v) = attr_or_style(tag, name) {
+        return Some(v);
+    }
+    if let Some(classes) = attr_str(tag, "class") {
+        for cls in classes.split_whitespace() {
+            let key = format!(".{cls}");
+            if let Some(v) = defs.css.get(&key).and_then(|m| m.get(name)) {
+                return Some(v.as_str());
+            }
+        }
+    }
+    if !tag_name.is_empty() {
+        if let Some(v) = defs.css.get(tag_name).and_then(|m| m.get(name)) {
+            return Some(v.as_str());
+        }
+    }
+    None
+}
+
+fn resolve_paint_value(val: &str, defs: &SvgDefs) -> Option<Paint> {
+    let trimmed = val.trim();
+    if let Some(inner) = trimmed
+        .strip_prefix("url(#")
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        return defs.gradients.get(inner.trim()).cloned();
+    }
+    parse_svg_color(trimmed).map(Paint::Solid)
+}
+
+fn resolve_fill_attr(attrs: &str, tag_name: &str, defs: &SvgDefs) -> Option<Option<Paint>> {
+    let val = css_attr(attrs, tag_name, "fill", defs)?;
     if val == "none" {
         Some(None)
     } else {
-        Some(parse_svg_color(val).map(Paint::Solid))
+        Some(resolve_paint_value(val, defs))
     }
 }
 
-fn resolve_stroke_attr(attrs: &str, scale: f64) -> Option<Option<Stroke>> {
-    let val = attr_or_style(attrs, "stroke")?;
+fn resolve_stroke_attr(
+    attrs: &str,
+    tag_name: &str,
+    scale: f64,
+    defs: &SvgDefs,
+) -> Option<Option<Stroke>> {
+    let val = css_attr(attrs, tag_name, "stroke", defs)?;
     if val == "none" {
         return Some(None);
     }
-    let color = parse_svg_color(val)?;
-    let width = attr_f64(attrs, "stroke-width").unwrap_or(1.0) * scale;
-    Some(Some(Stroke {
-        paint: Paint::Solid(color),
-        width,
-    }))
+    let paint = resolve_paint_value(val, defs)?;
+    let width = css_attr(attrs, tag_name, "stroke-width", defs)
+        .and_then(|w| {
+            w.trim()
+                .strip_suffix("px")
+                .unwrap_or(w.trim())
+                .parse::<f64>()
+                .ok()
+        })
+        .unwrap_or(1.0)
+        * scale;
+    Some(Some(Stroke { paint, width }))
 }
 
 fn parse_svg_color(raw: &str) -> Option<Rgba8> {
@@ -1107,7 +1238,7 @@ fn parse_svg_color(raw: &str) -> Option<Rgba8> {
 
 #[derive(Debug, Default)]
 struct SvgDefs {
-    gradients: IndexMap<String, LinearGradient>,
+    gradients: IndexMap<String, Paint>,
     css: IndexMap<String, IndexMap<String, String>>,
     clip_rects: IndexMap<String, RectPx>,
     elements_by_id: IndexMap<String, String>,
@@ -1191,15 +1322,45 @@ fn parse_svg_defs(
                     off_raw.trim().parse::<f64>().unwrap_or(0.0)
                 }
                 .clamp(0.0, 1.0);
-                let col_str = attr_str(s_attrs, "stop-color").unwrap_or("#000000");
-                if let Some(color) = parse_svg_color(col_str) {
+                let col_str = attr_or_style(s_attrs, "stop-color").unwrap_or("#000000");
+                let stop_op = attr_f64(s_attrs, "stop-opacity")
+                    .unwrap_or(1.0)
+                    .clamp(0.0, 1.0);
+                if let Some(mut color) = parse_svg_color(col_str) {
+                    color.a = ((f64::from(color.a) * stop_op).round().clamp(0.0, 255.0)) as u8;
                     stops.push(GradientStop { offset, color });
                 }
                 st_rest = &s_sub[s_gt + 1..];
             }
             if !id.is_empty() && !stops.is_empty() {
-                defs.gradients
-                    .insert(id, LinearGradient { angle_deg, stops });
+                if g_tag == "<radialGradient" {
+                    let parse_pct_or_unit = |key: &str, default: f64| -> f64 {
+                        attr_str(header, key)
+                            .and_then(|v| {
+                                let v = v.trim();
+                                if let Some(p) = v.strip_suffix('%') {
+                                    p.trim().parse::<f64>().ok().map(|n| n / 100.0)
+                                } else {
+                                    v.parse::<f64>().ok()
+                                }
+                            })
+                            .unwrap_or(default)
+                    };
+                    defs.gradients.insert(
+                        id,
+                        Paint::RadialGradient(RadialGradient {
+                            cx: parse_pct_or_unit("cx", 0.5),
+                            cy: parse_pct_or_unit("cy", 0.5),
+                            r: parse_pct_or_unit("r", 0.5),
+                            stops,
+                        }),
+                    );
+                } else {
+                    defs.gradients.insert(
+                        id,
+                        Paint::LinearGradient(LinearGradient { angle_deg, stops }),
+                    );
+                }
             }
             g_rest = &body[close + end_tag.len()..];
         }

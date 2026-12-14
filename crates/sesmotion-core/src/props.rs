@@ -430,6 +430,17 @@ impl ItemRegistry {
                     prop: key.clone(),
                 })?;
             let parsed = PropValue::parse(key, spec.kind, val)?;
+            if matches!(key.as_str(), "ik_l1" | "ik_l2") {
+                if let PropValue::Number(n) = parsed {
+                    if !n.is_finite() || n <= 0.0 {
+                        return Err(PropError::TypeMismatch {
+                            prop: key.clone(),
+                            expected: "positive finite number (> 0)",
+                            actual: val.to_string(),
+                        });
+                    }
+                }
+            }
             resolved.insert(key.clone(), parsed);
         }
 
@@ -516,6 +527,111 @@ fn common_transform_props() -> Vec<PropSpec> {
         },
         PropSpec {
             name: "mask_path",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "blend_mode",
+            kind: PropKind::Text,
+            default: PropValue::Text("normal".to_owned()),
+        },
+        PropSpec {
+            name: "gradient_from",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 0,
+            }),
+        },
+        PropSpec {
+            name: "gradient_to",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 0,
+            }),
+        },
+        PropSpec {
+            name: "gradient_angle",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "parallax",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.0),
+        },
+        PropSpec {
+            name: "repeat_count",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "repeat_cols",
+            kind: PropKind::Number,
+            default: PropValue::Number(10.0),
+        },
+        PropSpec {
+            name: "repeat_spacing_x",
+            kind: PropKind::Number,
+            default: PropValue::Number(40.0),
+        },
+        PropSpec {
+            name: "repeat_spacing_y",
+            kind: PropKind::Number,
+            default: PropValue::Number(40.0),
+        },
+        PropSpec {
+            name: "repeat_highlight_idx",
+            kind: PropKind::Number,
+            default: PropValue::Number(-1.0),
+        },
+        PropSpec {
+            name: "repeat_highlight_color",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 0,
+            }),
+        },
+        PropSpec {
+            name: "expr_x",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "expr_y",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "expr_rotation",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "expr_scale",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "expr_opacity",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "expr_width",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "expr_height",
             kind: PropKind::Text,
             default: PropValue::Text(String::new()),
         },
@@ -795,6 +911,11 @@ fn video_props() -> Vec<PropSpec> {
             kind: PropKind::Bool,
             default: PropValue::Bool(false),
         },
+        PropSpec {
+            name: "time",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
     ]);
     props
 }
@@ -873,6 +994,36 @@ fn group_props() -> Vec<PropSpec> {
             name: "ik_lower",
             kind: PropKind::Text,
             default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "fill",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Token("accent".to_owned())),
+        },
+        PropSpec {
+            name: "particle_count",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "particle_lifetime",
+            kind: PropKind::Number,
+            default: PropValue::Number(2.0),
+        },
+        PropSpec {
+            name: "particle_gravity",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "particle_time",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "particle_size",
+            kind: PropKind::Number,
+            default: PropValue::Number(6.0),
         },
     ]);
     props

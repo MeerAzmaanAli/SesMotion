@@ -609,7 +609,7 @@ pub fn build_display_list_with_paths(
                         .into_iter()
                         .enumerate()
                     {
-                        let alpha = (1.0 - (p.age / lifetime_s.max(0.001))).clamp(0.0, 1.0);
+                        let alpha = (1.0 - p.age).clamp(0.0, 1.0);
                         let mut p_color = p_color;
                         p_color.a = ((f32::from(p_color.a) * alpha).round() as u8).max(1);
                         let r = p_radius;
@@ -734,58 +734,89 @@ pub fn build_display_list_with_paths(
     }
 
     let mut expanded_ops = Vec::with_capacity(ops.len());
-    for op in ops {
-        let node_opt = tree.get(&op.item_id).and_then(|idx| tree.node(idx));
-        let repeat_count = node_opt
-            .and_then(|n| n.props.get("repeat_count"))
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0) as usize;
-        if repeat_count <= 1 {
-            expanded_ops.push(op);
+    let mut op_idx = 0;
+    while op_idx < ops.len() {
+        let owner_idx = find_repeat_owner(tree, &ops[op_idx].item_id);
+        let Some(owner_node_idx) = owner_idx else {
+            expanded_ops.push(ops[op_idx].clone());
+            op_idx += 1;
             continue;
-        }
-        let cols = node_opt
-            .and_then(|n| n.props.get("repeat_cols"))
-            .and_then(|v| v.as_u64())
-            .unwrap_or(10)
-            .max(1) as usize;
-        let sx = node_opt
-            .and_then(|n| n.props.get("repeat_spacing_x"))
+        };
+        let Some(owner_node) = tree.node(owner_node_idx) else {
+            expanded_ops.push(ops[op_idx].clone());
+            op_idx += 1;
+            continue;
+        };
+        let repeat_count = owner_node
+            .props
+            .get("repeat_count")
+            .and_then(|v| v.as_f64().or_else(|| v.as_u64().map(|u| u as f64)))
+            .unwrap_or(0.0)
+            .max(0.0)
+            .round() as usize;
+        let cols = owner_node
+            .props
+            .get("repeat_cols")
+            .and_then(|v| v.as_f64().or_else(|| v.as_u64().map(|u| u as f64)))
+            .unwrap_or(10.0)
+            .max(1.0)
+            .round() as usize;
+        let sx = owner_node
+            .props
+            .get("repeat_spacing_x")
             .and_then(|v| v.as_f64())
             .unwrap_or(40.0);
-        let sy = node_opt
-            .and_then(|n| n.props.get("repeat_spacing_y"))
+        let sy = owner_node
+            .props
+            .get("repeat_spacing_y")
             .and_then(|v| v.as_f64())
             .unwrap_or(40.0);
-        let hl_idx = node_opt
-            .and_then(|n| n.props.get("repeat_highlight_idx"))
-            .and_then(|v| v.as_i64())
+        let hl_idx = owner_node
+            .props
+            .get("repeat_highlight_idx")
+            .and_then(|v| v.as_f64().map(|f| f.round() as i64).or_else(|| v.as_i64()))
             .unwrap_or(-1);
-        let hl_color = node_opt
-            .and_then(|n| n.props.get("repeat_highlight_color"))
+        let hl_color = owner_node
+            .props
+            .get("repeat_highlight_color")
             .and_then(|v| Color::parse("repeat_highlight_color", v).ok())
             .map(|c| Rgba8::from_color(&c, theme));
 
+        let start = op_idx;
+        while op_idx < ops.len()
+            && find_repeat_owner(tree, &ops[op_idx].item_id) == Some(owner_node_idx)
+        {
+            op_idx += 1;
+        }
+        let group_slice = &ops[start..op_idx];
+
+        if repeat_count <= 1 {
+            expanded_ops.extend_from_slice(group_slice);
+            continue;
+        }
+
         for i in 0..repeat_count {
-            let mut inst = op.clone();
-            inst.item_id = format!("{}_inst_{i}", op.item_id);
             let col = i % cols;
             let row = i / cols;
-            inst.transform.x += col as f64 * sx;
-            inst.transform.y += row as f64 * sy;
-            if i as i64 == hl_idx {
-                if let Some(hc) = hl_color {
-                    match &mut inst.shape {
-                        DrawShape::Rect { fill, .. }
-                        | DrawShape::Ellipse { fill, .. }
-                        | DrawShape::Polygon { fill, .. } => {
-                            *fill = Some(Paint::Solid(hc));
+            for src_op in group_slice {
+                let mut inst = src_op.clone();
+                inst.item_id = format!("{}_inst_{i}", src_op.item_id);
+                inst.transform.x += col as f64 * sx;
+                inst.transform.y += row as f64 * sy;
+                if i as i64 == hl_idx {
+                    if let Some(hc) = hl_color {
+                        match &mut inst.shape {
+                            DrawShape::Rect { fill, .. }
+                            | DrawShape::Ellipse { fill, .. }
+                            | DrawShape::Polygon { fill, .. } => {
+                                *fill = Some(Paint::Solid(hc));
+                            }
+                            _ => {}
                         }
-                        _ => {}
                     }
                 }
+                expanded_ops.push(inst);
             }
-            expanded_ops.push(inst);
         }
     }
 
@@ -795,6 +826,23 @@ pub fn build_display_list_with_paths(
         background,
         ops: expanded_ops,
     })
+}
+
+fn find_repeat_owner(tree: &SceneTree, item_id: &str) -> Option<sesmotion_core::ItemIndex> {
+    let mut cur = tree.get(item_id);
+    while let Some(idx) = cur {
+        let node = tree.node(idx)?;
+        let count = node
+            .props
+            .get("repeat_count")
+            .and_then(|v| v.as_f64().or_else(|| v.as_u64().map(|u| u as f64)))
+            .unwrap_or(0.0);
+        if count > 1.0 {
+            return Some(idx);
+        }
+        cur = node.parent;
+    }
+    None
 }
 
 fn resolve_effects(

@@ -502,6 +502,26 @@ fn evaluate_item_recursive(
 
     // Evaluate any `expr_<prop>` expressions (e.g. `expr_x`, `expr_rotation`, `expr_opacity`).
     let time_s = (frame as f64 + subframe) / f64::from(fps.max(1));
+    if item.item_type == sesmotion_core::ItemType::Video && !raw_props.contains_key("time") {
+        let pv = PropValue::Number(time_s);
+        raw_props.insert("time".to_owned(), prop_value_to_json(&pv));
+        if let Some(m) = props_by_id.get_mut(&item.id) {
+            m.insert("time".to_owned(), pv);
+        }
+    }
+    if item.item_type == sesmotion_core::ItemType::Group
+        && raw_props
+            .get("particle_count")
+            .and_then(Value::as_f64)
+            .is_some_and(|c| c > 0.0)
+        && !raw_props.contains_key("particle_time")
+    {
+        let pv = PropValue::Number(time_s);
+        raw_props.insert("particle_time".to_owned(), prop_value_to_json(&pv));
+        if let Some(m) = props_by_id.get_mut(&item.id) {
+            m.insert("particle_time".to_owned(), pv);
+        }
+    }
     let item_seed = item.id.bytes().fold(0x9E37_79B9_7F4A_7C15_u64, |acc, b| {
         acc.wrapping_mul(31).wrapping_add(u64::from(b))
     });
@@ -511,7 +531,9 @@ fn evaluate_item_recursive(
             m.iter()
                 .filter_map(|(k, v)| {
                     k.strip_prefix("expr_").and_then(|target| match v {
-                        PropValue::Text(expr_str) => Some((target.to_owned(), expr_str.clone())),
+                        PropValue::Text(expr_str) if !expr_str.trim().is_empty() => {
+                            Some((target.to_owned(), expr_str.clone()))
+                        }
                         _ => None,
                     })
                 })
@@ -519,9 +541,15 @@ fn evaluate_item_recursive(
         })
         .unwrap_or_default();
     for (target_prop, expr_str) in expr_keys {
-        let base_val = match props_by_id.get(&item.id).and_then(|m| m.get(&target_prop)) {
-            Some(PropValue::Number(n)) => *n,
-            _ => 0.0,
+        let existing = props_by_id
+            .get(&item.id)
+            .and_then(|m| m.get(&target_prop))
+            .cloned();
+        let (base_val, is_percent) = match existing {
+            Some(PropValue::Number(n)) => (n, None),
+            Some(PropValue::Unit(Unit::Px(n))) => (n, Some(false)),
+            Some(PropValue::Unit(Unit::Percent(n))) => (n, Some(true)),
+            _ => (0.0, None),
         };
         let ctx = crate::expressions::ExprContext {
             time: time_s,
@@ -531,12 +559,20 @@ fn evaluate_item_recursive(
             seed: item_seed,
         };
         let empty_links = std::collections::HashMap::new();
-        if let Ok(val) = crate::expressions::eval_expr(&expr_str, &ctx, &empty_links) {
-            let pv = PropValue::Number(val);
-            raw_props.insert(target_prop.clone(), prop_value_to_json(&pv));
-            if let Some(m) = props_by_id.get_mut(&item.id) {
-                m.insert(target_prop, pv);
+        let val = crate::expressions::eval_expr(&expr_str, &ctx, &empty_links).map_err(|e| {
+            AnimError::IncompatibleInterpolation {
+                prop: format!("expr_{target_prop}"),
+                detail: e.to_string(),
             }
+        })?;
+        let pv = match is_percent {
+            Some(true) => PropValue::Unit(Unit::Percent(val)),
+            Some(false) => PropValue::Unit(Unit::Px(val)),
+            None => PropValue::Number(val),
+        };
+        raw_props.insert(target_prop.clone(), prop_value_to_json(&pv));
+        if let Some(m) = props_by_id.get_mut(&item.id) {
+            m.insert(target_prop, pv);
         }
     }
 

@@ -84,6 +84,10 @@ pub fn validate_project(
     issues
 }
 
+fn item_has_anim_recursive(item: &Item) -> bool {
+    !item.anims.is_empty() || item.children.iter().any(item_has_anim_recursive)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn push_rule(
     issues: &mut Vec<ValidationIssue>,
@@ -214,18 +218,37 @@ fn check_timing_and_gaps(
         let frames = seconds_to_frames(scene.duration, project.canvas.fps).unwrap_or(1);
         for f in [0, frames.saturating_sub(1)] {
             if let Err(err) = evaluate_project(project, registry, f, 0.0) {
+                let msg = err.to_string();
+                let (code, hint) = if msg.starts_with("unknown property") {
+                    (
+                        "E_UNKNOWN_PROP",
+                        "Check supported properties for this item type via `spec --tier 2`."
+                            .to_owned(),
+                    )
+                } else if msg.contains("invalid easing") {
+                    (
+                        "E_INVALID_EASING",
+                        "Use a valid easing name (e.g. linear, out_cubic, out_back, spring)."
+                            .to_owned(),
+                    )
+                } else {
+                    (
+                        "E_TIME_OUT_OF_SCENE",
+                        format!(
+                            "Adjust animation `at`/`dur` to stay within 0..={:.2}s or increase scene `{}` duration.",
+                            scene.duration, scene.id
+                        ),
+                    )
+                };
                 push_rule(
                     issues,
                     config,
                     RuleId::TimeOutOfScene,
                     ValidationSeverity::Error,
-                    "E_TIME_OUT_OF_SCENE",
+                    code,
                     format!("scenes.{}", scene.id),
-                    err.to_string(),
-                    format!(
-                        "Adjust animation `at`/`dur` to stay within 0..={:.2}s or increase scene `{}` duration.",
-                        scene.duration, scene.id
-                    ),
+                    msg,
+                    hint,
                 );
                 break;
             }
@@ -1144,6 +1167,9 @@ fn check_motion_and_rhythm(
                     text_items_same_start = 1;
                 }
             }
+            if item_has_anim_recursive(item) {
+                scene_has_anim = true;
+            }
         }
 
         if !scene.items.is_empty() && !scene_has_anim {
@@ -1159,7 +1185,11 @@ fn check_motion_and_rhythm(
             );
         }
 
-        if scene.duration > 1.2 && !scene_has_anim && scene.camera.is_none() {
+        if !scene.items.is_empty()
+            && scene.duration > 1.2
+            && !scene_has_anim
+            && scene.camera.is_none()
+        {
             push_rule(
                 issues,
                 config,

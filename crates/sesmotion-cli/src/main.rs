@@ -11,9 +11,15 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match run(&args) {
-        Ok(out) => {
-            println!("{out}");
-            ExitCode::SUCCESS
+        Ok((out, exit_code)) => {
+            use std::io::Write;
+            if let Err(e) = writeln!(std::io::stdout(), "{out}") {
+                if e.kind() != std::io::ErrorKind::BrokenPipe {
+                    eprintln!("stdout error: {e}");
+                    return ExitCode::FAILURE;
+                }
+            }
+            exit_code
         }
         Err(err) => {
             let err_json = serde_json::to_string_pretty(&err).unwrap_or_else(|_| {
@@ -25,50 +31,130 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(args: &[String]) -> Result<String, StructuredError> {
+fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
     let Some(sub) = args.first().map(String::as_str) else {
         return Err(StructuredError::new(
             "E_CLI_USAGE",
             "cli",
             "missing subcommand",
-            "Use one of: new, apply, get, validate, preview, export, extend, spec, doctor.",
+            "Use one of: new, apply, get, validate, preview, export, extend, inspect, analyze, conform, gaps, diff, spec, doctor.",
         ));
     };
 
     match sub {
+        "--help" | "-h" | "help" => Ok((
+            to_pretty(&json!({
+                "name": "sesmotion",
+                "version": env!("CARGO_PKG_VERSION"),
+                "commands": [
+                    "new", "apply", "get", "validate", "preview", "export",
+                    "extend", "inspect", "analyze", "conform", "gaps", "diff",
+                    "spec", "doctor"
+                ]
+            }))?,
+            ExitCode::SUCCESS,
+        )),
+        "--version" | "-V" | "version" => Ok((
+            to_pretty(&json!({
+                "name": "sesmotion",
+                "version": env!("CARGO_PKG_VERSION")
+            }))?,
+            ExitCode::SUCCESS,
+        )),
         "spec" => {
+            validate_flags(args, &["--tier"], "spec")?;
             let sess = Session::new(AspectRatio::R9x16, 30, "default_dark");
-            if let Some(t) = opt_flag(args, "--tier").and_then(|v| v.parse::<u8>().ok()) {
-                to_pretty(&sess.spec_tier(t))
+            if let Some(raw_tier) = opt_flag(args, "--tier") {
+                let t: u8 = raw_tier.parse().map_err(|_| {
+                    StructuredError::new(
+                        "E_CLI_USAGE",
+                        "cli.spec.tier",
+                        format!("invalid --tier '{raw_tier}'"),
+                        "Pass `--tier 1`, `--tier 2`, or `--tier 3`.",
+                    )
+                })?;
+                if !(1..=3).contains(&t) {
+                    return Err(StructuredError::new(
+                        "E_CLI_USAGE",
+                        "cli.spec.tier",
+                        format!("unsupported --tier {t}"),
+                        "Pass `--tier 1`, `--tier 2`, or `--tier 3`.",
+                    ));
+                }
+                Ok((to_pretty(&sess.spec_tier(t))?, ExitCode::SUCCESS))
             } else {
-                to_pretty(&sess.spec())
+                Ok((to_pretty(&sess.spec())?, ExitCode::SUCCESS))
             }
         }
         "doctor" => {
+            validate_flags(args, &[], "doctor")?;
             let report = Session::doctor();
-            to_pretty(&json!({
-                "ffmpeg_found": report.ffmpeg_found,
-                "version_line": report.version_line,
-                "guidance": report.guidance,
-            }))
+            Ok((
+                to_pretty(&json!({
+                    "ffmpeg_found": report.ffmpeg_found,
+                    "version_line": report.version_line,
+                    "guidance": report.guidance,
+                }))?,
+                ExitCode::SUCCESS,
+            ))
         }
         "new" => {
+            validate_flags(args, &["--ratio", "--fps", "--theme"], "new")?;
             let path = req_arg(args, 1, "new <file>")?;
             let ratio = match opt_flag(args, "--ratio").as_deref() {
+                None | Some("9:16") => AspectRatio::R9x16,
                 Some("16:9") => AspectRatio::R16x9,
                 Some("1:1") => AspectRatio::R1x1,
                 Some("4:5") => AspectRatio::R4x5,
-                _ => AspectRatio::R9x16,
+                Some(other) => {
+                    return Err(StructuredError::new(
+                        "E_CLI_USAGE",
+                        "cli.new.ratio",
+                        format!("invalid --ratio '{other}'"),
+                        "Use one of: 9:16, 16:9, 1:1, 4:5.",
+                    ));
+                }
             };
-            let fps: u32 = opt_flag(args, "--fps")
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(30);
+            let fps: u32 = match opt_flag(args, "--fps") {
+                None => 30,
+                Some(raw) => {
+                    let parsed: u32 = raw.parse().map_err(|_| {
+                        StructuredError::new(
+                            "E_CLI_USAGE",
+                            "cli.new.fps",
+                            format!("invalid --fps '{raw}'"),
+                            "Pass a positive integer fps (e.g. 24, 30, 60).",
+                        )
+                    })?;
+                    if parsed == 0 {
+                        return Err(StructuredError::new(
+                            "E_CLI_USAGE",
+                            "cli.new.fps",
+                            "fps must be > 0",
+                            "Pass a positive integer fps (e.g. 24, 30, 60).",
+                        ));
+                    }
+                    parsed
+                }
+            };
             let theme = opt_flag(args, "--theme").unwrap_or_else(|| "default_dark".to_owned());
+            if !matches!(
+                theme.as_str(),
+                "default_dark" | "default_light" | "sample_brand"
+            ) {
+                return Err(StructuredError::new(
+                    "E_CLI_USAGE",
+                    "cli.new.theme",
+                    format!("unknown theme '{theme}'"),
+                    "Use one of: default_dark, default_light, sample_brand.",
+                ));
+            }
             let session = Session::new(ratio, fps, &theme);
             session.save(&PathBuf::from(path))?;
-            to_pretty(&session.summary())
+            Ok((to_pretty(&session.summary())?, ExitCode::SUCCESS))
         }
         "apply" => {
+            validate_flags(args, &["--commands", "--scene"], "apply")?;
             let path = PathBuf::from(req_arg(args, 1, "apply <file> --commands <json>")?);
             let cmds_raw = opt_flag(args, "--commands").ok_or_else(|| {
                 StructuredError::new(
@@ -102,14 +188,15 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
             let mut session = Session::load(&path)?;
             let res = session.apply(scene_id.as_deref(), &cmds)?;
             session.save(&path)?;
-            to_pretty(&res)
+            Ok((to_pretty(&res)?, ExitCode::SUCCESS))
         }
         "get" => {
+            validate_flags(args, &["--item"], "get")?;
             let path = PathBuf::from(req_arg(args, 1, "get <file> [--item <id>]")?);
             let item_id = opt_flag(args, "--item");
             let session = Session::load(&path)?;
             let val = session.get(item_id.as_deref())?;
-            to_pretty(&val)
+            Ok((to_pretty(&val)?, ExitCode::SUCCESS))
         }
         "validate" => {
             validate_flags(args, &[], "validate")?;
@@ -117,15 +204,23 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
             let session = Session::load(&path)?;
             let issues = session.validate();
             let valid = !issues.iter().any(|i| {
-                !matches!(
+                matches!(
                     i.severity,
-                    sesmotion_engine::ValidationSeverity::Info
+                    sesmotion_engine::ValidationSeverity::Error
                 )
             });
-            to_pretty(&json!({
-                "valid": valid,
-                "issues": issues,
-            }))
+            let code = if valid {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            };
+            Ok((
+                to_pretty(&json!({
+                    "valid": valid,
+                    "issues": issues,
+                }))?,
+                code,
+            ))
         }
         "preview" => {
             validate_flags(args, &["--times", "--sheet", "--width"], "preview")?;
@@ -144,12 +239,34 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
                 times.push(t);
             }
             let sheet = opt_flag(args, "--sheet").map(PathBuf::from);
-            let width = opt_flag(args, "--width").and_then(|s| s.parse::<u32>().ok());
+            let width = match opt_flag(args, "--width") {
+                None => None,
+                Some(raw) => {
+                    let w = raw.parse::<u32>().map_err(|_| {
+                        StructuredError::new(
+                            "E_CLI_USAGE",
+                            "cli.preview.width",
+                            format!("invalid --width '{raw}'"),
+                            "Pass a positive integer width (e.g. 270, 360).",
+                        )
+                    })?;
+                    if w == 0 {
+                        return Err(StructuredError::new(
+                            "E_CLI_USAGE",
+                            "cli.preview.width",
+                            "width must be > 0",
+                            "Pass a positive integer width (e.g. 270, 360).",
+                        ));
+                    }
+                    Some(w)
+                }
+            };
             let session = Session::load(&path)?;
             let res = session.preview(&times, sheet.as_deref(), width)?;
-            to_pretty(&res)
+            Ok((to_pretty(&res)?, ExitCode::SUCCESS))
         }
         "export" => {
+            validate_flags(args, &["--out", "--format", "--quality"], "export")?;
             let path = PathBuf::from(req_arg(args, 1, "export <file> <out>")?);
             let out = if let Some(p) = opt_flag(args, "--out") {
                 PathBuf::from(p)
@@ -157,10 +274,18 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
                 PathBuf::from(req_arg(args, 2, "export <file> <out>")?)
             };
             let format = match opt_flag(args, "--format").as_deref() {
-                Some("png") => ExportFormat::PngSequence,
+                Some("png" | "png_sequence") => ExportFormat::PngSequence,
                 Some("gif") => ExportFormat::Gif,
                 Some("mp4") => ExportFormat::Mp4,
-                _ => {
+                Some(other) => {
+                    return Err(StructuredError::new(
+                        "E_CLI_USAGE",
+                        "cli.export.format",
+                        format!("invalid --format '{other}'"),
+                        "Use one of: mp4, gif, png, png_sequence.",
+                    ));
+                }
+                None => {
                     if out
                         .extension()
                         .and_then(|e| e.to_str())
@@ -172,19 +297,35 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
                     }
                 }
             };
-            let quality = opt_flag(args, "--quality")
-                .and_then(|s| QualityPreset::parse(&s))
-                .unwrap_or(QualityPreset::Final);
+            let quality = match opt_flag(args, "--quality") {
+                None => QualityPreset::Final,
+                Some(s) => QualityPreset::parse(&s).ok_or_else(|| {
+                    StructuredError::new(
+                        "E_CLI_USAGE",
+                        "cli.export.quality",
+                        format!("invalid --quality '{s}'"),
+                        "Use `draft` or `final`.",
+                    )
+                })?,
+            };
             let mut session = Session::load(&path)?;
             let stats = session.export(&out, format, quality)?;
-            to_pretty(&json!({
-                "output": out.display().to_string(),
-                "total_frames": stats.total_frames,
-                "rendered_frames": stats.rendered_frames,
-                "cache_hits": stats.cache_hits,
-            }))
+            Ok((
+                to_pretty(&json!({
+                    "output": out.display().to_string(),
+                    "total_frames": stats.total_frames,
+                    "rendered_frames": stats.rendered_frames,
+                    "cache_hits": stats.cache_hits,
+                }))?,
+                ExitCode::SUCCESS,
+            ))
         }
         "extend" => {
+            validate_flags(
+                args,
+                &["--manifest", "--script", "--name", "--scope"],
+                "extend",
+            )?;
             let sub_action = req_arg(args, 1, "extend <define|test|list|remove> <file> [flags]")?;
             let path = PathBuf::from(req_arg(
                 args,
@@ -268,7 +409,7 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
                 }
             };
             let res = session.extend(action)?;
-            to_pretty(&res)
+            Ok((to_pretty(&res)?, ExitCode::SUCCESS))
         }
         "inspect" => {
             validate_flags(
@@ -301,9 +442,10 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
                 out_path: out_path.as_deref(),
                 reference_path: ref_path.as_deref(),
             })?;
-            to_pretty(&res)
+            Ok((to_pretty(&res)?, ExitCode::SUCCESS))
         }
         "analyze" => {
+            validate_flags(args, &["--out"], "analyze")?;
             let video = PathBuf::from(req_arg(args, 1, "analyze <video.mp4> [--out <dir>]")?);
             let out_dir = opt_flag(args, "--out")
                 .map(PathBuf::from)
@@ -311,13 +453,33 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
             let pkg = sesmotion_engine::analyze_video_file(&video, &out_dir).map_err(|msg| {
                 StructuredError::new("E_ANALYZE_FAILED", "cli.analyze", msg, "Verify video path and ffmpeg/ffprobe.")
             })?;
-            to_pretty(&pkg)
+            Ok((to_pretty(&pkg)?, ExitCode::SUCCESS))
         }
         "conform" => {
+            validate_flags(args, &["--min-rate"], "conform")?;
             let area = req_arg(args, 1, "conform <area> [--min-rate <0.0..=1.0>]")?;
-            let min_rate: f64 = opt_flag(args, "--min-rate")
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(0.0);
+            let min_rate: f64 = match opt_flag(args, "--min-rate") {
+                None => 0.0,
+                Some(raw) => {
+                    let r: f64 = raw.parse().map_err(|_| {
+                        StructuredError::new(
+                            "E_CLI_USAGE",
+                            "cli.conform.min_rate",
+                            format!("invalid --min-rate '{raw}'"),
+                            "Pass a number in 0.0..=1.0.",
+                        )
+                    })?;
+                    if !(0.0..=1.0).contains(&r) {
+                        return Err(StructuredError::new(
+                            "E_CLI_USAGE",
+                            "cli.conform.min_rate",
+                            format!("--min-rate {r} out of range 0.0..=1.0"),
+                            "Pass a number in 0.0..=1.0.",
+                        ));
+                    }
+                    r
+                }
+            };
             let report = sesmotion_engine::run_conform_area(area, min_rate);
             if !report.regression_ok {
                 return Err(StructuredError::new(
@@ -331,16 +493,17 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
                     "Fix failing checklist cases or lower --min-rate.",
                 ));
             }
-            to_pretty(&report)
+            Ok((to_pretty(&report)?, ExitCode::SUCCESS))
         }
         "gaps" => {
+            validate_flags(args, &["--log"], "gaps")?;
             let log_path = opt_flag(args, "--log")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from(".sesmotion/gaps.jsonl"));
             let ranked = sesmotion_engine::rank_capability_gaps(&log_path).map_err(|msg| {
                 StructuredError::new("E_GAPS_READ", "cli.gaps", msg, "Check .sesmotion/gaps.jsonl.")
             })?;
-            to_pretty(&ranked)
+            Ok((to_pretty(&ranked)?, ExitCode::SUCCESS))
         }
         "diff" => {
             validate_flags(args, &[], "diff")?;
@@ -375,18 +538,21 @@ fn run(args: &[String]) -> Result<String, StructuredError> {
                     changed_scenes.push(sb_scene.id.clone());
                 }
             }
-            to_pretty(&json!({
-                "changed_scenes": changed_scenes,
-                "added_items": added_items,
-                "removed_items": removed_items,
-                "changed_items": changed_items,
-            }))
+            Ok((
+                to_pretty(&json!({
+                    "changed_scenes": changed_scenes,
+                    "added_items": added_items,
+                    "removed_items": removed_items,
+                    "changed_items": changed_items,
+                }))?,
+                ExitCode::SUCCESS,
+            ))
         }
         other => Err(StructuredError::new(
             "E_CLI_USAGE",
             "cli",
             format!("unknown subcommand '{other}'"),
-            "Use one of: new, apply, get, validate, preview, export, extend, inspect, analyze, conform, gaps, spec, doctor.",
+            "Use one of: new, apply, get, validate, preview, export, extend, inspect, analyze, conform, gaps, diff, spec, doctor.",
         )),
     }
 }

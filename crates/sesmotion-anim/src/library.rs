@@ -490,8 +490,8 @@ fn add_unit_px(
     let next = match base {
         PropValue::Unit(Unit::Px(v)) => PropValue::Unit(Unit::Px(v + delta_px)),
         PropValue::Unit(Unit::Percent(pct)) => {
-            // Convert subtle pixel offset cleanly into a small percent nudge (~1080 reference)
-            PropValue::Unit(Unit::Percent(pct + (delta_px / 10.8)))
+            let denom = if key == "y" { 19.2 } else { 10.8 };
+            PropValue::Unit(Unit::Percent(pct + (delta_px / denom)))
         }
         _ => PropValue::Unit(Unit::Px(delta_px)),
     };

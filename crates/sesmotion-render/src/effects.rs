@@ -260,7 +260,24 @@ pub fn blend_transition_frames(
                 *dst = v.round().clamp(0.0, 255.0) as u8;
             }
         }
-        TransitionKind::Slide | TransitionKind::Push => {
+        TransitionKind::Slide => {
+            let shift = (f64::from(w) * p).round() as i32;
+            let wi = w as i32;
+            for y in 0..(h as usize) {
+                for x in 0..(w as usize) {
+                    let xi = x as i32;
+                    let src_x_to = xi - (wi - shift);
+                    let d_idx = (y * (w as usize) + x) * 4;
+                    if src_x_to >= 0 && src_x_to < wi {
+                        let s_idx = (y * (w as usize) + (src_x_to as usize)) * 4;
+                        out[d_idx..d_idx + 4].copy_from_slice(&to.rgba[s_idx..s_idx + 4]);
+                    } else {
+                        out[d_idx..d_idx + 4].copy_from_slice(&from.rgba[d_idx..d_idx + 4]);
+                    }
+                }
+            }
+        }
+        TransitionKind::Push => {
             let shift = (f64::from(w) * p).round() as i32;
             let wi = w as i32;
             for y in 0..(h as usize) {
@@ -610,6 +627,16 @@ pub enum BlendMode {
     Overlay,
     /// Additive (`min(1, fg + bg)`).
     Add,
+    /// Darken (`min(fg, bg)`).
+    Darken,
+    /// Lighten (`max(fg, bg)`).
+    Lighten,
+    /// Difference (`|bg - fg|`).
+    Difference,
+    /// Soft light (W3C formula).
+    SoftLight,
+    /// Hard light (multiply/screen based on fg).
+    HardLight,
 }
 
 impl BlendMode {
@@ -621,6 +648,11 @@ impl BlendMode {
             "screen" => Self::Screen,
             "overlay" => Self::Overlay,
             "add" | "linear_dodge" => Self::Add,
+            "darken" => Self::Darken,
+            "lighten" => Self::Lighten,
+            "difference" => Self::Difference,
+            "soft_light" => Self::SoftLight,
+            "hard_light" => Self::HardLight,
             _ => Self::Normal,
         }
     }
@@ -642,6 +674,28 @@ fn blend_channel(fg: u8, bg: u8, mode: BlendMode) -> u8 {
             }
         }
         BlendMode::Add => (f + b).min(1.0),
+        BlendMode::Darken => f.min(b),
+        BlendMode::Lighten => f.max(b),
+        BlendMode::Difference => (b - f).abs(),
+        BlendMode::SoftLight => {
+            if f <= 0.5 {
+                b - (1.0 - 2.0 * f) * b * (1.0 - b)
+            } else {
+                let d = if b <= 0.25 {
+                    ((16.0 * b - 12.0) * b + 4.0) * b
+                } else {
+                    b.sqrt()
+                };
+                b + (2.0 * f - 1.0) * (d - b)
+            }
+        }
+        BlendMode::HardLight => {
+            if f <= 0.5 {
+                2.0 * f * b
+            } else {
+                1.0 - 2.0 * (1.0 - f) * (1.0 - b)
+            }
+        }
     };
     (out.clamp(0.0, 1.0) * 255.0).round() as u8
 }

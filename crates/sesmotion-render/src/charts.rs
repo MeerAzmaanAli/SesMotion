@@ -213,7 +213,9 @@ pub fn lower_chart_ops(
                     });
                     angle_acc += sweep;
                 }
-            } else if chart_type != "progress_ring" && !data.is_empty() {
+            } else if chart_type == "donut" && !data.is_empty() {
+                let outer_r = r;
+                let inner_r = r * 0.56;
                 let palette = [
                     fill,
                     Rgba8 {
@@ -252,27 +254,32 @@ pub fn lower_chart_ops(
                 for (s_idx, datum) in data.iter().enumerate() {
                     let frac = (datum.value.max(0.0) / total) * p;
                     let sweep = frac * std::f64::consts::TAU;
-                    let segs = ((frac * 36.0).ceil() as usize).max(1);
-                    let slice_color = palette[s_idx % palette.len()];
-                    for i in 0..segs {
-                        let a0 = angle_acc + (i as f64 / segs as f64) * sweep;
-                        let a1 = angle_acc + ((i + 1) as f64 / segs as f64) * sweep;
-                        ops.push(DrawOp {
-                            item_id: format!("{item_id}_slice_{s_idx}_{i}"),
-                            transform,
-                            effects: effects.clone(),
-                            shape: DrawShape::Line {
-                                x1: cx + a0.cos() * r,
-                                y1: cy + a0.sin() * r,
-                                x2: cx + a1.cos() * r,
-                                y2: cy + a1.sin() * r,
-                                stroke: Stroke {
-                                    paint: Paint::Solid(slice_color),
-                                    width: ring_w,
-                                },
-                            },
-                        });
+                    if sweep <= 1e-4 {
+                        continue;
                     }
+                    let segs = ((frac * 48.0).ceil() as usize).max(2);
+                    let slice_color = palette[s_idx % palette.len()];
+                    let mut pts = Vec::with_capacity((segs + 1) * 2);
+                    for i in 0..=segs {
+                        let a = angle_acc + (i as f64 / segs as f64) * sweep;
+                        pts.push([cx + a.cos() * outer_r, cy + a.sin() * outer_r]);
+                    }
+                    for i in (0..=segs).rev() {
+                        let a = angle_acc + (i as f64 / segs as f64) * sweep;
+                        pts.push([cx + a.cos() * inner_r, cy + a.sin() * inner_r]);
+                    }
+                    ops.push(DrawOp {
+                        item_id: format!("{item_id}_donut_slice_{s_idx}"),
+                        transform,
+                        effects: effects.clone(),
+                        shape: DrawShape::Polygon {
+                            subpaths: vec![pts],
+                            closed: true,
+                            even_odd: false,
+                            fill: Some(Paint::Solid(slice_color)),
+                            stroke: None,
+                        },
+                    });
                     angle_acc += sweep;
                 }
             } else {

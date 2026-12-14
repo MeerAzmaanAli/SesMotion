@@ -133,6 +133,28 @@ fn composite_rgba_blended(dst: &mut [u8], src: &[u8], mode: crate::effects::Blen
                     }
                 }
                 BlendMode::Add => (sc + dc).min(1.0),
+                BlendMode::Darken => sc.min(dc),
+                BlendMode::Lighten => sc.max(dc),
+                BlendMode::Difference => (dc - sc).abs(),
+                BlendMode::SoftLight => {
+                    if sc <= 0.5 {
+                        dc - (1.0 - 2.0 * sc) * dc * (1.0 - dc)
+                    } else {
+                        let d_fn = if dc <= 0.25 {
+                            ((16.0 * dc - 12.0) * dc + 4.0) * dc
+                        } else {
+                            dc.sqrt()
+                        };
+                        dc + (2.0 * sc - 1.0) * (d_fn - dc)
+                    }
+                }
+                BlendMode::HardLight => {
+                    if sc <= 0.5 {
+                        2.0 * sc * dc
+                    } else {
+                        1.0 - 2.0 * (1.0 - sc) * (1.0 - dc)
+                    }
+                }
             };
             // Porter-Duff source-over with blended color where both overlap.
             let mixed = sc * (1.0 - da) + blended * da;

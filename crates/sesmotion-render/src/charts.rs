@@ -149,7 +149,71 @@ pub fn lower_chart_ops(
             } else {
                 r * 0.25
             };
-            if chart_type != "progress_ring" && !data.is_empty() {
+            if chart_type == "pie" && !data.is_empty() {
+                let palette = [
+                    fill,
+                    Rgba8 {
+                        r: 230,
+                        g: 126,
+                        b: 34,
+                        a: 255,
+                    },
+                    Rgba8 {
+                        r: 46,
+                        g: 204,
+                        b: 113,
+                        a: 255,
+                    },
+                    Rgba8 {
+                        r: 155,
+                        g: 89,
+                        b: 182,
+                        a: 255,
+                    },
+                    Rgba8 {
+                        r: 241,
+                        g: 196,
+                        b: 15,
+                        a: 255,
+                    },
+                    Rgba8 {
+                        r: 231,
+                        g: 76,
+                        b: 60,
+                        a: 255,
+                    },
+                ];
+                let total: f64 = data.iter().map(|d| d.value.max(0.0)).sum::<f64>().max(1e-6);
+                let mut angle_acc = -std::f64::consts::FRAC_PI_2;
+                for (s_idx, datum) in data.iter().enumerate() {
+                    let frac = (datum.value.max(0.0) / total) * p;
+                    let sweep = frac * std::f64::consts::TAU;
+                    if sweep <= 1e-4 {
+                        continue;
+                    }
+                    let segs = ((frac * 48.0).ceil() as usize).max(2);
+                    let slice_color = palette[s_idx % palette.len()];
+                    let mut pts = Vec::with_capacity(segs + 2);
+                    pts.push([cx, cy]);
+                    for i in 0..=segs {
+                        let a = angle_acc + (i as f64 / segs as f64) * sweep;
+                        pts.push([cx + a.cos() * r, cy + a.sin() * r]);
+                    }
+                    ops.push(DrawOp {
+                        item_id: format!("{item_id}_slice_{s_idx}"),
+                        transform,
+                        effects: effects.clone(),
+                        shape: DrawShape::Polygon {
+                            subpaths: vec![pts],
+                            closed: true,
+                            even_odd: false,
+                            fill: Some(Paint::Solid(slice_color)),
+                            stroke: None,
+                        },
+                    });
+                    angle_acc += sweep;
+                }
+            } else if chart_type != "progress_ring" && !data.is_empty() {
                 let palette = [
                     fill,
                     Rgba8 {

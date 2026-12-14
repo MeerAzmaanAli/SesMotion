@@ -372,6 +372,12 @@ fn rasterize_text(
                     let rad = transform.rotation_deg.to_radians();
                     let has_rot = rad.abs() > 1e-6;
                     let (sin_a, cos_a) = rad.sin_cos();
+                    let mut eff_color = color;
+                    eff_color.a =
+                        (f64::from(color.a) * transform.opacity.clamp(0.0, 1.0)).round() as u8;
+                    if eff_color.a == 0 {
+                        continue;
+                    }
                     outlined.draw(|px, py, cov| {
                         let gx_px = f64::from(bounds.min.x.floor()) + f64::from(px);
                         let gy_px = f64::from(bounds.min.y.floor()) + f64::from(py);
@@ -388,7 +394,7 @@ fn rasterize_text(
                         if cx >= 0 && cy >= 0 && (cx as u32) < canvas_w && (cy as u32) < canvas_h {
                             let c = f64::from(cov.clamp(0.0, 1.0));
                             if c > 0.0 {
-                                blend_pixel(rgba, canvas_w, cx as u32, cy as u32, color, c);
+                                blend_pixel(rgba, canvas_w, cx as u32, cy as u32, eff_color, c);
                             }
                         }
                     });
@@ -726,15 +732,25 @@ fn rasterize_polygon(
 
     let cx = (min_x + max_x) * 0.5;
     let cy = (min_y + max_y) * 0.5;
+    let pivot_x = if transform.x.abs() > 1e-6 || transform.y.abs() > 1e-6 {
+        transform.x
+    } else {
+        cx
+    };
+    let pivot_y = if transform.x.abs() > 1e-6 || transform.y.abs() > 1e-6 {
+        transform.y
+    } else {
+        cy
+    };
     let rad = transform.rotation_deg.to_radians();
     let cos_r = rad.cos();
     let sin_r = rad.sin();
     let map_pt = |p: [f64; 2]| -> [f64; 2] {
-        let dx = (p[0] - cx) * transform.scale;
-        let dy = (p[1] - cy) * transform.scale;
+        let dx = (p[0] - pivot_x) * transform.scale;
+        let dy = (p[1] - pivot_y) * transform.scale;
         [
-            cx + transform.x + (dx * cos_r - dy * sin_r),
-            cy + transform.y + (dx * sin_r + dy * cos_r),
+            pivot_x + (dx * cos_r - dy * sin_r),
+            pivot_y + (dx * sin_r + dy * cos_r),
         ]
     };
 

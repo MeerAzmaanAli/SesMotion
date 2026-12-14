@@ -202,6 +202,8 @@ pub(crate) fn render_evaluated_scene(
         build_display_list_with_paths(&eval.tree, registry, width, height, bg, theme, paths)
             .map_err(|e| EncodeError::Encode(e.to_string()))?;
     if let Some(cam) = &eval.camera {
+        let cx = f64::from(width) * 0.5;
+        let cy = f64::from(height) * 0.5;
         for op in &mut list.ops {
             let node_opt = eval
                 .tree
@@ -215,16 +217,74 @@ pub(crate) fn render_evaluated_scene(
             let z = item_z.unwrap_or(0.0);
             let depth_scale = (1.0 / (1.0 + z * 0.002)).clamp(0.1, 4.0);
             let eff_parallax = item_parallax * depth_scale;
-            op.transform.scale *= cam.zoom * depth_scale;
-            op.transform.x -= cam.pan_x * eff_parallax;
-            op.transform.y -= cam.pan_y * eff_parallax;
-            op.transform.rotation_deg += cam.rotate_deg;
+            let dx = -cam.pan_x * eff_parallax;
+            let dy = -cam.pan_y * eff_parallax;
+            let cam_scale = cam.zoom * depth_scale;
+            transform_op_by_camera(op, cx, cy, dx, dy, cam_scale, cam.rotate_deg);
             op.effects.blur_radius += (z - cam.focus_z).abs() * cam.dof_strength;
         }
     }
     renderer
         .render(&list)
         .map_err(|e| EncodeError::Encode(e.to_string()))
+}
+
+fn transform_op_by_camera(
+    op: &mut sesmotion_render::DrawOp,
+    cx: f64,
+    cy: f64,
+    dx: f64,
+    dy: f64,
+    cam_scale: f64,
+    cam_rotate_deg: f64,
+) {
+    let rad = cam_rotate_deg.to_radians();
+    let cos_r = rad.cos();
+    let sin_r = rad.sin();
+    let map_pt = |px: f64, py: f64| -> (f64, f64) {
+        let rx = (px + dx - cx) * cam_scale;
+        let ry = (py + dy - cy) * cam_scale;
+        (
+            cx + (rx * cos_r - ry * sin_r),
+            cy + (rx * sin_r + ry * cos_r),
+        )
+    };
+
+    let (nx, ny) = map_pt(op.transform.x, op.transform.y);
+    op.transform.x = nx;
+    op.transform.y = ny;
+    op.transform.scale *= cam_scale;
+    op.transform.rotation_deg += cam_rotate_deg;
+
+    match &mut op.shape {
+        sesmotion_render::DrawShape::Rect { rect, .. }
+        | sesmotion_render::DrawShape::Ellipse { rect, .. }
+        | sesmotion_render::DrawShape::Text { rect, .. }
+        | sesmotion_render::DrawShape::Image { rect, .. } => {
+            let rcx = rect.x + rect.width * 0.5;
+            let rcy = rect.y + rect.height * 0.5;
+            let (ncx, ncy) = map_pt(rcx, rcy);
+            rect.x = ncx - rect.width * 0.5;
+            rect.y = ncy - rect.height * 0.5;
+        }
+        sesmotion_render::DrawShape::Line { x1, y1, x2, y2, .. } => {
+            let (nx1, ny1) = map_pt(*x1, *y1);
+            let (nx2, ny2) = map_pt(*x2, *y2);
+            *x1 = nx1;
+            *y1 = ny1;
+            *x2 = nx2;
+            *y2 = ny2;
+        }
+        sesmotion_render::DrawShape::Polygon { subpaths, .. } => {
+            for sp in subpaths {
+                for pt in sp {
+                    let (npx, npy) = map_pt(pt[0], pt[1]);
+                    pt[0] = npx;
+                    pt[1] = npy;
+                }
+            }
+        }
+    }
 }
 
 /// Renders all frames of `project` in parallel chunks and delivers them in order to `sink`.

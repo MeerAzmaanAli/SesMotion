@@ -22,7 +22,14 @@ pub fn parse_geojson_to_ops(
     pan_y: f64,
     show_labels: bool,
 ) -> Vec<DrawOp> {
-    let Ok(val) = serde_json::from_str::<Value>(geojson_raw) else {
+    let file_content =
+        if !geojson_raw.trim_start().starts_with('{') && !geojson_raw.trim().is_empty() {
+            std::fs::read_to_string(geojson_raw.trim()).ok()
+        } else {
+            None
+        };
+    let effective_json = file_content.as_deref().unwrap_or(geojson_raw);
+    let Ok(val) = serde_json::from_str::<Value>(effective_json) else {
         return Vec::new();
     };
     let features: Vec<&Value> = if let Some(arr) = val.get("features").and_then(Value::as_array) {

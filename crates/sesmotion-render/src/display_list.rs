@@ -580,8 +580,26 @@ pub fn build_display_list_with_paths(
                     None
                 };
                 if let Some(xml) = svg_xml {
-                    if let Ok(svg_ops) = parse_svg_to_ops(&xml, &node.id, lbox.rect, lbox.transform)
+                    if let Ok(mut svg_ops) =
+                        parse_svg_to_ops(&xml, &node.id, lbox.rect, lbox.transform)
                     {
+                        for sop in &mut svg_ops {
+                            if sop.effects.blur_radius == 0.0 {
+                                sop.effects.blur_radius = effects.blur_radius;
+                            }
+                            if sop.effects.shadow.is_none() {
+                                sop.effects.shadow = effects.shadow;
+                            }
+                            if sop.effects.glow.is_none() {
+                                sop.effects.glow = effects.glow;
+                            }
+                            if sop.effects.mask_polygon.is_none() {
+                                sop.effects.mask_polygon = effects.mask_polygon.clone();
+                            }
+                            if sop.effects.blend_mode == crate::effects::BlendMode::Normal {
+                                sop.effects.blend_mode = effects.blend_mode;
+                            }
+                        }
                         ops.extend(svg_ops);
                     }
                 }
@@ -673,7 +691,7 @@ pub fn build_display_list_with_paths(
                 let pan_y = get_number(&props, "pan_y", 0.0);
                 let show_labels = get_bool(&props, "labels", true);
                 if !geojson.trim().is_empty() {
-                    ops.extend(parse_geojson_to_ops(
+                    let mut map_ops = parse_geojson_to_ops(
                         &geojson,
                         &node.id,
                         lbox.rect,
@@ -686,12 +704,19 @@ pub fn build_display_list_with_paths(
                         pan_x,
                         pan_y,
                         show_labels,
-                    ));
+                    );
+                    for mop in &mut map_ops {
+                        mop.effects = effects.clone();
+                    }
+                    ops.extend(map_ops);
                 } else if !svg_src.trim().is_empty() {
                     if let Ok(xml) = std::fs::read_to_string(Path::new(&svg_src)) {
-                        if let Ok(svg_ops) =
+                        if let Ok(mut svg_ops) =
                             parse_svg_to_ops(&xml, &node.id, lbox.rect, lbox.transform)
                         {
+                            for sop in &mut svg_ops {
+                                sop.effects = effects.clone();
+                            }
                             ops.extend(svg_ops);
                         }
                     }
@@ -796,13 +821,36 @@ pub fn build_display_list_with_paths(
         }
 
         for i in 0..repeat_count {
-            let col = i % cols;
-            let row = i / cols;
+            let dx = (i % cols) as f64 * sx;
+            let dy = (i / cols) as f64 * sy;
             for src_op in group_slice {
                 let mut inst = src_op.clone();
                 inst.item_id = format!("{}_inst_{i}", src_op.item_id);
-                inst.transform.x += col as f64 * sx;
-                inst.transform.y += row as f64 * sy;
+                inst.transform.x += dx;
+                inst.transform.y += dy;
+                match &mut inst.shape {
+                    DrawShape::Rect { rect, .. }
+                    | DrawShape::Ellipse { rect, .. }
+                    | DrawShape::Text { rect, .. }
+                    | DrawShape::Image { rect, .. } => {
+                        rect.x += dx;
+                        rect.y += dy;
+                    }
+                    DrawShape::Line { x1, y1, x2, y2, .. } => {
+                        *x1 += dx;
+                        *y1 += dy;
+                        *x2 += dx;
+                        *y2 += dy;
+                    }
+                    DrawShape::Polygon { subpaths, .. } => {
+                        for sp in subpaths {
+                            for pt in sp {
+                                pt[0] += dx;
+                                pt[1] += dy;
+                            }
+                        }
+                    }
+                }
                 if i as i64 == hl_idx {
                     if let Some(hc) = hl_color {
                         match &mut inst.shape {

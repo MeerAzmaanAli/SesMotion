@@ -129,7 +129,6 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
             "svg.use -> W_FALLBACK_RASTER (inline or rasterize symbol)",
             "expr.cycle -> E_EXPR_CYCLE (acyclic property link required)",
             "item.3d -> E_UNSUPPORTED (3D layer projection not yet wired to SceneItem)",
-            "item.rigging -> E_UNSUPPORTED (FK/IK rigging not yet wired to SceneItem)",
             "item.precomp -> E_UNSUPPORTED (precomps not yet wired to SceneItem)",
             "item.matte -> E_UNSUPPORTED (general track mattes not yet wired to SceneItem; use mask_path)",
             "item.repeat -> E_UNSUPPORTED (instancing/repeat items not yet wired to SceneItem)",

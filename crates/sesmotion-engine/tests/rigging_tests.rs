@@ -85,3 +85,87 @@ fn p15_pivot_fk_ik_frame_hold_boil_and_cutout_character() {
     let items = build_cutout_character_items("hero", &words);
     assert_eq!(items.len(), 4); // torso + head + 2 mouth shapes
 }
+
+#[test]
+fn group_two_bone_ik_solves_child_rotations_in_scene_eval() {
+    use indexmap::IndexMap;
+    use serde_json::json;
+    use sesmotion_anim::evaluate_project;
+    use sesmotion_core::{AspectRatio, Canvas, Project, Scene, SCHEMA_VERSION_V1};
+
+    let mut group_props = IndexMap::new();
+    group_props.insert("ik_target_x".to_owned(), json!(100.0));
+    group_props.insert("ik_target_y".to_owned(), json!(100.0));
+    group_props.insert("ik_l1".to_owned(), json!(80.0));
+    group_props.insert("ik_l2".to_owned(), json!(80.0));
+
+    let project = Project {
+        version: SCHEMA_VERSION_V1,
+        canvas: Canvas {
+            ratio: AspectRatio::R1x1,
+            width: 500,
+            height: 500,
+            fps: 30,
+            background: None,
+            motion_blur: None,
+        },
+        theme: "default_dark".to_owned(),
+        tools: Default::default(),
+        paths: Default::default(),
+        feel: None,
+        pack: None,
+        scenes: vec![Scene {
+            id: "ik_scene".to_owned(),
+            duration: 1.0,
+            transition: None,
+            camera: None,
+            items: vec![Item {
+                id: "arm_ik".to_owned(),
+                item_type: ItemType::Group,
+                props: group_props,
+                z: None,
+                pivot: None,
+                anims: Vec::new(),
+                children: vec![Item {
+                    id: "upper_arm".to_owned(),
+                    item_type: ItemType::Group,
+                    props: IndexMap::new(),
+                    z: None,
+                    pivot: None,
+                    anims: Vec::new(),
+                    children: vec![Item {
+                        id: "forearm".to_owned(),
+                        item_type: ItemType::Rect,
+                        props: IndexMap::new(),
+                        z: None,
+                        pivot: None,
+                        anims: Vec::new(),
+                        children: Vec::new(),
+                    }],
+                }],
+            }],
+        }],
+        audio_tracks: Vec::new(),
+        markers: Vec::new(),
+    };
+
+    let sample = evaluate_project(&project, &ItemRegistry::v1(), 0, 0.0).expect("evaluate IK");
+    let eval = match sample {
+        sesmotion_anim::TimelineSample::Single(s) => s,
+        sesmotion_anim::TimelineSample::Transition { to, .. } => to,
+    };
+
+    let upper_node = eval
+        .tree
+        .get("upper_arm")
+        .and_then(|idx| eval.tree.node(idx))
+        .expect("upper_arm node");
+    let lower_node = eval
+        .tree
+        .get("forearm")
+        .and_then(|idx| eval.tree.node(idx))
+        .expect("forearm node");
+
+    assert!(upper_node.props.contains_key("rotation"));
+    assert!(lower_node.props.contains_key("rotation"));
+}

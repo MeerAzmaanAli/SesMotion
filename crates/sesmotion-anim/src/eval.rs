@@ -129,7 +129,7 @@ pub fn evaluate_with_paths_and_feel(
 
     let mut props_by_id = IndexMap::new();
     let mut compiled_paths: IndexMap<String, CompiledPath> = IndexMap::new();
-    let evaluated_items = evaluate_items_slice(
+    let mut evaluated_items = evaluate_items_slice(
         &scene.items,
         scene.duration,
         fps,
@@ -144,6 +144,8 @@ pub fn evaluate_with_paths_and_feel(
         &mut compiled_paths,
         &mut props_by_id,
     )?;
+
+    apply_two_bone_ik_to_items(&mut evaluated_items, &mut props_by_id);
 
     let tree = SceneTree::from_items(&evaluated_items).map_err(|e| {
         AnimError::IncompatibleInterpolation {
@@ -164,6 +166,124 @@ pub fn evaluate_with_paths_and_feel(
         props_by_id,
         camera,
     })
+}
+
+fn apply_two_bone_ik_to_items(
+    items: &mut [Item],
+    props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
+) {
+    for item in items.iter_mut() {
+        apply_two_bone_ik_to_items(&mut item.children, props_by_id);
+
+        let Some(tx) = item.props.get("ik_target_x").and_then(Value::as_f64) else {
+            continue;
+        };
+        let Some(ty) = item.props.get("ik_target_y").and_then(Value::as_f64) else {
+            continue;
+        };
+        let l1 = item
+            .props
+            .get("ik_l1")
+            .and_then(Value::as_f64)
+            .unwrap_or(80.0);
+        let l2 = item
+            .props
+            .get("ik_l2")
+            .and_then(Value::as_f64)
+            .unwrap_or(80.0);
+        let bend = item
+            .props
+            .get("ik_bend")
+            .and_then(Value::as_f64)
+            .unwrap_or(1.0);
+        let (a1_deg, a2_deg, _ex, _ey) =
+            crate::rigging::solve_two_bone_ik(0.0, 0.0, l1, l2, tx, ty, bend);
+
+        let upper_id = item
+            .props
+            .get("ik_upper")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(ToOwned::to_owned);
+        let lower_id = item
+            .props
+            .get("ik_lower")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(ToOwned::to_owned);
+
+        let upper_idx = if let Some(ref uid) = upper_id {
+            item.children.iter().position(|c| &c.id == uid)
+        } else if !item.children.is_empty() {
+            Some(0)
+        } else {
+            None
+        };
+
+        let Some(u_idx) = upper_idx else {
+            continue;
+        };
+
+        // Case A: Nested FK chain (group -> upper -> lower)
+        let nested_lower_idx = if let Some(ref lid) = lower_id {
+            item.children[u_idx]
+                .children
+                .iter()
+                .position(|c| &c.id == lid)
+        } else if !item.children[u_idx].children.is_empty() {
+            Some(0)
+        } else {
+            None
+        };
+
+        if let Some(l_idx) = nested_lower_idx {
+            set_item_number_prop(&mut item.children[u_idx], "rotation", a1_deg, props_by_id);
+            set_item_number_prop(
+                &mut item.children[u_idx].children[l_idx],
+                "rotation",
+                a2_deg,
+                props_by_id,
+            );
+            continue;
+        }
+
+        // Case B: Sibling limbs under group (group -> [upper, lower])
+        let sibling_lower_idx = if let Some(ref lid) = lower_id {
+            item.children.iter().position(|c| &c.id == lid)
+        } else if item.children.len() >= 2 && u_idx == 0 {
+            Some(1)
+        } else {
+            None
+        };
+        if let Some(l_idx) = sibling_lower_idx {
+            if l_idx != u_idx {
+                set_item_number_prop(&mut item.children[u_idx], "rotation", a1_deg, props_by_id);
+                let elbow_x = l1 * a1_deg.to_radians().cos();
+                let elbow_y = l1 * a1_deg.to_radians().sin();
+                set_item_number_prop(
+                    &mut item.children[l_idx],
+                    "rotation",
+                    a1_deg + a2_deg,
+                    props_by_id,
+                );
+                set_item_number_prop(&mut item.children[l_idx], "x", elbow_x, props_by_id);
+                set_item_number_prop(&mut item.children[l_idx], "y", elbow_y, props_by_id);
+            }
+        }
+    }
+}
+
+fn set_item_number_prop(
+    item: &mut Item,
+    prop: &str,
+    val: f64,
+    props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
+) {
+    item.props.insert(prop.to_owned(), serde_json::json!(val));
+    props_by_id
+        .entry(item.id.clone())
+        .or_default()
+        .insert(prop.to_owned(), PropValue::Number(val));
 }
 
 #[allow(clippy::too_many_arguments)]

@@ -839,6 +839,41 @@ fn group_props() -> Vec<PropSpec> {
             kind: PropKind::Bool,
             default: PropValue::Bool(false),
         },
+        PropSpec {
+            name: "ik_target_x",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "ik_target_y",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "ik_l1",
+            kind: PropKind::Number,
+            default: PropValue::Number(80.0),
+        },
+        PropSpec {
+            name: "ik_l2",
+            kind: PropKind::Number,
+            default: PropValue::Number(80.0),
+        },
+        PropSpec {
+            name: "ik_bend",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.0),
+        },
+        PropSpec {
+            name: "ik_upper",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "ik_lower",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
     ]);
     props
 }

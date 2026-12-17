@@ -444,6 +444,34 @@ impl ItemRegistry {
             .map_or(&[], Vec::as_slice)
     }
 
+    /// Generates a JSON map of item type -> registered property names directly from the live registry.
+    #[must_use]
+    pub fn props_summary_json(&self) -> serde_json::Value {
+        let mut map = serde_json::Map::new();
+        for (k, specs) in &self.specs {
+            let names: Vec<serde_json::Value> = specs
+                .iter()
+                .map(|s| serde_json::Value::String(s.name.to_owned()))
+                .collect();
+            let type_key = match k.0 {
+                ItemType::Text => "text",
+                ItemType::Rect => "rect",
+                ItemType::Ellipse => "ellipse",
+                ItemType::Line => "line",
+                ItemType::Path => "path",
+                ItemType::Image => "image",
+                ItemType::Svg => "svg",
+                ItemType::Group => "group",
+                ItemType::Chart => "chart",
+                ItemType::Map => "map",
+                ItemType::Video => "video",
+                ItemType::Precomp => "precomp",
+            };
+            map.insert(type_key.to_owned(), serde_json::Value::Array(names));
+        }
+        serde_json::Value::Object(map)
+    }
+
     /// Validates and resolves raw JSON props into typed [`PropValue`]s with defaults applied.
     ///
     /// # Errors
@@ -895,6 +923,16 @@ fn path_props() -> Vec<PropSpec> {
 fn precomp_props() -> Vec<PropSpec> {
     let mut props = common_transform_props();
     props.extend([
+        PropSpec {
+            name: "width",
+            kind: PropKind::Unit,
+            default: PropValue::Unit(Unit::Percent(100.0)),
+        },
+        PropSpec {
+            name: "height",
+            kind: PropKind::Unit,
+            default: PropValue::Unit(Unit::Percent(100.0)),
+        },
         PropSpec {
             name: "scene_ref",
             kind: PropKind::Text,

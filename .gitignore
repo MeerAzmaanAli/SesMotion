@@ -1,6 +1,7 @@
 /target/
 **/*.rs.bk
 *.pdb
+**/.sesmotion/
 
 # Internal planning, docs, memory bank, skills, and knowledge graph
 /docs/

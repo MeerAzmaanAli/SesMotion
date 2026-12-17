@@ -267,7 +267,14 @@ fn check_timing_and_gaps(
         }
 
         let frames = seconds_to_frames(scene.duration, project.canvas.fps).unwrap_or(1);
-        for f in [0, frames.saturating_sub(1)] {
+        let has_dynamic = scene.camera.as_ref().is_some_and(|c| !c.anims.is_empty())
+            || scene_has_dynamic_items(&scene.items);
+        let check_frames: Vec<u64> = if has_dynamic {
+            vec![0, frames.saturating_sub(1)]
+        } else {
+            vec![0]
+        };
+        for f in check_frames {
             if let Err(err) = evaluate_project(project, registry, f, 0.0) {
                 let msg = err.to_string();
                 let (code, hint) = if msg.starts_with("unknown property") {
@@ -385,6 +392,17 @@ fn check_timing_and_gaps(
     }
 }
 
+fn scene_has_dynamic_items(items: &[Item]) -> bool {
+    items.iter().any(|item| {
+        !item.anims.is_empty()
+            || item
+                .props
+                .keys()
+                .any(|k| k.starts_with("expr_") || k == "link")
+            || scene_has_dynamic_items(&item.children)
+    })
+}
+
 fn collect_scene_timing(
     items: &[Item],
     starts: &mut Vec<f64>,
@@ -472,6 +490,41 @@ fn check_item_assets(items: &[Item], config: &ValidationConfig, issues: &mut Vec
                             item.id
                         ),
                     );
+                } else if item.item_type == ItemType::Svg && !trimmed.is_empty() {
+                    let svg_xml = if is_inline {
+                        trimmed.to_owned()
+                    } else {
+                        std::fs::read_to_string(trimmed).unwrap_or_default()
+                    };
+                    if svg_xml.contains("<pattern") {
+                        issues.push(ValidationIssue {
+                            severity: ValidationSeverity::Warn,
+                            code: "W_FALLBACK_RASTER".to_owned(),
+                            path: format!("items.{}.props.src", item.id),
+                            message: "SVG <pattern> is not natively supported and falls back"
+                                .to_owned(),
+                            hint: "Flatten SVG patterns or bake to PNG.".to_owned(),
+                        });
+                    }
+                    if svg_xml.contains("<filter") && !svg_xml.contains("<feGaussianBlur") {
+                        issues.push(ValidationIssue {
+                            severity: ValidationSeverity::Warn,
+                            code: "W_FALLBACK_RASTER".to_owned(),
+                            path: format!("items.{}.props.src", item.id),
+                            message: "SVG <filter> primitives outside feGaussianBlur fall back".to_owned(),
+                            hint: "Use item-level shadow/glow/blur props or bake filter effects to PNG.".to_owned(),
+                        });
+                    }
+                    if svg_xml.contains("<mask") {
+                        issues.push(ValidationIssue {
+                            severity: ValidationSeverity::Warn,
+                            code: "W_FALLBACK_RASTER".to_owned(),
+                            path: format!("items.{}.props.src", item.id),
+                            message: "SVG <mask> is not natively supported and falls back"
+                                .to_owned(),
+                            hint: "Use item mask_path or <clipPath> instead of <mask>.".to_owned(),
+                        });
+                    }
                 }
             }
         }

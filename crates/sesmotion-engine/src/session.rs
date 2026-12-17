@@ -793,12 +793,18 @@ impl Session {
                 Command::PackSet { pack } => {
                     self.project.pack = pack.clone();
                     if let Some(p) = pack.as_deref() {
+                        let bg_is_default = self
+                            .project
+                            .canvas
+                            .background
+                            .as_deref()
+                            .is_none_or(|b| b == "$bg");
                         match p {
                             "pack:paper_collage" => {
                                 if self.project.feel.is_none() {
                                     self.project.feel = Some(sesmotion_core::Feel::Bouncy);
                                 }
-                                if self.project.canvas.background.is_none() {
+                                if bg_is_default {
                                     self.project.canvas.background = Some("#F4E9D8".to_owned());
                                 }
                             }
@@ -806,7 +812,7 @@ impl Session {
                                 if self.project.feel.is_none() {
                                     self.project.feel = Some(sesmotion_core::Feel::Snappy);
                                 }
-                                if self.project.canvas.background.is_none() {
+                                if bg_is_default {
                                     self.project.canvas.background = Some("#0E1116".to_owned());
                                 }
                             }
@@ -814,7 +820,7 @@ impl Session {
                                 if self.project.feel.is_none() {
                                     self.project.feel = Some(sesmotion_core::Feel::Smooth);
                                 }
-                                if self.project.canvas.background.is_none() {
+                                if bg_is_default {
                                     self.project.canvas.background = Some("#F8FAFC".to_owned());
                                 }
                             }
@@ -1062,13 +1068,14 @@ impl Session {
             sesmotion_anim::TimelineSample::Single(ev) => ev,
             sesmotion_anim::TimelineSample::Transition { from, .. } => from,
         };
+        let tokens = effective_theme_tokens(&proj, &self.theme_tokens);
         let mut dl = sesmotion_render::build_display_list_with_paths(
             &eval.tree,
             &self.registry,
             proj.canvas.width,
             proj.canvas.height,
             Rgba8::TRANSPARENT,
-            &self.theme_tokens,
+            &tokens,
             &proj.paths,
         )
         .map_err(|e| {
@@ -1278,7 +1285,8 @@ impl Session {
         let proj = self
             .resolve_project_assets(false)
             .unwrap_or_else(|_| self.project.clone());
-        crate::inspect::inspect_project(&proj, &self.registry, &self.theme_tokens, req)
+        let tokens = effective_theme_tokens(&proj, &self.theme_tokens);
+        crate::inspect::inspect_project(&proj, &self.registry, &tokens, req)
     }
 
     /// Renders preview frames and an optional contact sheet (`P5-T5`).
@@ -1292,10 +1300,11 @@ impl Session {
         preview_width: Option<u32>,
     ) -> Result<PreviewResult, StructuredError> {
         let proj = self.resolve_project_assets(true)?;
+        let tokens = effective_theme_tokens(&proj, &self.theme_tokens);
         render_preview(
             &proj,
             &self.registry,
-            &self.theme_tokens,
+            &tokens,
             times_s,
             contact_sheet_path,
             preview_width,
@@ -1337,6 +1346,7 @@ impl Session {
             as u32)
             .max(1);
 
+        let tokens = effective_theme_tokens(&proj, &self.theme_tokens);
         let res = match format {
             ExportFormat::Mp4 => {
                 if !w.is_multiple_of(2) || !h.is_multiple_of(2) {
@@ -1387,15 +1397,37 @@ impl Session {
                         "Run `sesmotion doctor` to verify FFmpeg is installed.",
                     )
                 })?;
-                let stats = export_project(
-                    &proj,
-                    &self.registry,
-                    &SoftwareRenderer,
-                    &self.theme_tokens,
-                    &mut sink,
-                    settings.resolution_scale,
-                    None,
-                );
+                let stats = if total_frames <= 180 {
+                    if let Some(ref base) = self.base_dir {
+                        hydrate_disk_cache(&proj, base, w, h, &tokens, &mut self.cache);
+                    }
+                    let r = sesmotion_encode::export_project_cached(
+                        &proj,
+                        &self.registry,
+                        &SoftwareRenderer,
+                        &tokens,
+                        &mut sink,
+                        &mut self.cache,
+                        settings.resolution_scale,
+                        None,
+                    );
+                    if r.is_ok() {
+                        if let Some(ref base) = self.base_dir {
+                            flush_disk_cache(base, &self.cache);
+                        }
+                    }
+                    r
+                } else {
+                    export_project(
+                        &proj,
+                        &self.registry,
+                        &SoftwareRenderer,
+                        &tokens,
+                        &mut sink,
+                        settings.resolution_scale,
+                        None,
+                    )
+                };
                 if let Some(samples) = pre_mixed_audio {
                     if stats.is_ok() {
                         let wav_tmp = output_path.with_extension("mix_tmp.wav");
@@ -1426,15 +1458,37 @@ impl Session {
             }
             ExportFormat::PngSequence => {
                 let mut sink = PngSequenceSink::new(output_path.to_path_buf());
-                export_project(
-                    &proj,
-                    &self.registry,
-                    &SoftwareRenderer,
-                    &self.theme_tokens,
-                    &mut sink,
-                    settings.resolution_scale,
-                    None,
-                )
+                if total_frames <= 180 {
+                    if let Some(ref base) = self.base_dir {
+                        hydrate_disk_cache(&proj, base, w, h, &tokens, &mut self.cache);
+                    }
+                    let r = sesmotion_encode::export_project_cached(
+                        &proj,
+                        &self.registry,
+                        &SoftwareRenderer,
+                        &tokens,
+                        &mut sink,
+                        &mut self.cache,
+                        settings.resolution_scale,
+                        None,
+                    );
+                    if r.is_ok() {
+                        if let Some(ref base) = self.base_dir {
+                            flush_disk_cache(base, &self.cache);
+                        }
+                    }
+                    r
+                } else {
+                    export_project(
+                        &proj,
+                        &self.registry,
+                        &SoftwareRenderer,
+                        &tokens,
+                        &mut sink,
+                        settings.resolution_scale,
+                        None,
+                    )
+                }
             }
             ExportFormat::Gif => {
                 let mut sink =
@@ -1450,7 +1504,7 @@ impl Session {
                     &proj,
                     &self.registry,
                     &SoftwareRenderer,
-                    &self.theme_tokens,
+                    &tokens,
                     &mut sink,
                     settings.resolution_scale,
                     None,
@@ -1728,14 +1782,25 @@ fn append_video_audio_tracks(proj: &mut Project) {
                                 .and_then(Value::as_f64)
                                 .unwrap_or(0.0)
                                 .max(0.0);
+                            let speed = item
+                                .props
+                                .get("speed")
+                                .and_then(Value::as_f64)
+                                .unwrap_or(1.0)
+                                .max(0.1);
                             let trim_end = item.props.get("trim_end").and_then(Value::as_f64);
                             let max_dur = trim_end
-                                .map(|end| (end - trim_start).max(0.0))
+                                .map(|end| ((end - trim_start).max(0.0)) / speed)
                                 .unwrap_or(scene_dur)
                                 .min(scene_dur);
                             if max_dur > 0.0 {
+                                let effective_src = if (speed - 1.0).abs() > 1e-3 {
+                                    format!("{src}#speed={speed}")
+                                } else {
+                                    src.to_owned()
+                                };
                                 clips.push(sesmotion_core::AudioClip {
-                                    src: src.to_owned(),
+                                    src: effective_src,
                                     start: scene_start,
                                     offset: trim_start,
                                     dur: Some(max_dur),
@@ -1767,5 +1832,190 @@ fn append_video_audio_tracks(proj: &mut Project) {
             duck_under: None,
             duck_db: None,
         });
+    }
+}
+
+fn effective_theme_tokens(
+    proj: &Project,
+    base: &IndexMap<String, Rgba8>,
+) -> IndexMap<String, Rgba8> {
+    let mut out = base.clone();
+    match proj.pack.as_deref() {
+        Some("pack:paper_collage") => {
+            out.insert(
+                "bg".to_owned(),
+                Rgba8 {
+                    r: 244,
+                    g: 233,
+                    b: 216,
+                    a: 255,
+                },
+            );
+            out.insert(
+                "surface".to_owned(),
+                Rgba8 {
+                    r: 234,
+                    g: 218,
+                    b: 194,
+                    a: 255,
+                },
+            );
+            out.insert(
+                "fg".to_owned(),
+                Rgba8 {
+                    r: 30,
+                    g: 27,
+                    b: 24,
+                    a: 255,
+                },
+            );
+            out.insert(
+                "accent".to_owned(),
+                Rgba8 {
+                    r: 217,
+                    g: 107,
+                    b: 39,
+                    a: 255,
+                },
+            );
+        }
+        Some("pack:kinetic_type") => {
+            out.insert(
+                "bg".to_owned(),
+                Rgba8 {
+                    r: 14,
+                    g: 17,
+                    b: 22,
+                    a: 255,
+                },
+            );
+            out.insert(
+                "surface".to_owned(),
+                Rgba8 {
+                    r: 26,
+                    g: 31,
+                    b: 40,
+                    a: 255,
+                },
+            );
+            out.insert(
+                "fg".to_owned(),
+                Rgba8 {
+                    r: 255,
+                    g: 255,
+                    b: 255,
+                    a: 255,
+                },
+            );
+            out.insert(
+                "accent".to_owned(),
+                Rgba8 {
+                    r: 255,
+                    g: 77,
+                    b: 109,
+                    a: 255,
+                },
+            );
+        }
+        Some("pack:flat_explainer") => {
+            out.insert(
+                "bg".to_owned(),
+                Rgba8 {
+                    r: 248,
+                    g: 250,
+                    b: 252,
+                    a: 255,
+                },
+            );
+            out.insert(
+                "surface".to_owned(),
+                Rgba8 {
+                    r: 226,
+                    g: 232,
+                    b: 240,
+                    a: 255,
+                },
+            );
+            out.insert(
+                "fg".to_owned(),
+                Rgba8 {
+                    r: 15,
+                    g: 23,
+                    b: 42,
+                    a: 255,
+                },
+            );
+            out.insert(
+                "accent".to_owned(),
+                Rgba8 {
+                    r: 37,
+                    g: 99,
+                    b: 235,
+                    a: 255,
+                },
+            );
+        }
+        _ => {}
+    }
+    out
+}
+
+fn hydrate_disk_cache(
+    proj: &Project,
+    base_dir: &Path,
+    width: u32,
+    height: u32,
+    tokens: &IndexMap<String, Rgba8>,
+    cache: &mut FrameCache,
+) {
+    let dir = base_dir.join(".sesmotion").join("cache");
+    if !dir.is_dir() {
+        return;
+    }
+    let bg = sesmotion_encode::resolve_background(proj, tokens);
+    for scene in &proj.scenes {
+        let Ok(sh) =
+            sesmotion_encode::scene_content_hash(scene, width, height, proj.canvas.fps, bg, tokens)
+        else {
+            continue;
+        };
+        let n_frames =
+            sesmotion_anim::seconds_to_frames(scene.duration, proj.canvas.fps).unwrap_or(0);
+        for f in 0..n_frames {
+            let key = sesmotion_encode::SceneCacheKey {
+                scene_hash: sh,
+                local_frame: f,
+            };
+            if cache.get(&key).is_some() {
+                continue;
+            }
+            let file = dir.join(format!("{sh:016x}_{f}.rgba"));
+            if let Ok(rgba) = std::fs::read(&file) {
+                let expected = (width as usize) * (height as usize) * 4;
+                if rgba.len() == expected {
+                    cache.insert(
+                        key,
+                        sesmotion_render::FrameBuffer {
+                            width,
+                            height,
+                            rgba,
+                        },
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn flush_disk_cache(base_dir: &Path, cache: &FrameCache) {
+    let dir = base_dir.join(".sesmotion").join("cache");
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    for (k, fb) in cache.entries() {
+        let file = dir.join(format!("{:016x}_{}.rgba", k.scene_hash, k.local_frame));
+        if !file.exists() {
+            let _ = std::fs::write(file, &fb.rgba);
+        }
     }
 }

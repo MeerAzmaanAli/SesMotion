@@ -145,6 +145,8 @@ pub fn parse_svg_to_ops(
         if raw_tag.starts_with("defs")
             || raw_tag.starts_with("clipPath")
             || raw_tag.starts_with("style")
+            || raw_tag.starts_with("symbol")
+            || raw_tag.starts_with("filter")
         {
             if !raw_tag.ends_with('/') {
                 skip_defs_depth += 1;
@@ -154,6 +156,8 @@ pub fn parse_svg_to_ops(
         if raw_tag.starts_with("/defs")
             || raw_tag.starts_with("/clipPath")
             || raw_tag.starts_with("/style")
+            || raw_tag.starts_with("/symbol")
+            || raw_tag.starts_with("/filter")
         {
             skip_defs_depth = skip_defs_depth.saturating_sub(1);
             continue;
@@ -244,6 +248,18 @@ pub fn parse_svg_to_ops(
             .unwrap_or_else(|| cur.fill.clone().unwrap_or(Some(Paint::Solid(Rgba8::BLACK))));
         let stroke = resolve_stroke_attr(tag, elem_name, s_min * eff_sx.min(eff_sy), &defs)
             .unwrap_or_else(|| cur.stroke.clone().unwrap_or(None));
+        let mut effects = LayerEffects::default();
+        if let Some(flt) = css_attr(tag, elem_name, "filter", &defs) {
+            if let Some(id) = flt
+                .trim()
+                .strip_prefix("url(#")
+                .and_then(|s| s.strip_suffix(')'))
+            {
+                if let Some(&blur) = defs.filter_blurs.get(id.trim()) {
+                    effects.blur_radius = blur;
+                }
+            }
+        }
         let even_odd =
             css_attr(tag, elem_name, "fill-rule", &defs).map_or(cur.even_odd, |v| v == "evenodd");
 
@@ -391,7 +407,7 @@ pub fn parse_svg_to_ops(
                     ops.push(DrawOp {
                         item_id: item_id.to_owned(),
                         transform: item_transform,
-                        effects: LayerEffects::default(),
+                        effects: effects.clone(),
                         shape: DrawShape::Polygon {
                             subpaths: mapped,
                             closed,
@@ -1038,11 +1054,17 @@ fn parse_viewbox(svg_xml: &str) -> Option<(f64, f64, f64, f64)> {
 fn attr_str<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     for quote in ['"', '\''] {
         let needle = format!("{name}={quote}");
-        if let Some(pos) = tag.find(&needle) {
-            let rest = &tag[pos + needle.len()..];
-            if let Some(end) = rest.find(quote) {
-                return Some(&rest[..end]);
+        let mut search_from = 0usize;
+        while let Some(rel) = tag[search_from..].find(&needle) {
+            let pos = search_from + rel;
+            let boundary_ok = pos == 0 || tag.as_bytes()[pos - 1].is_ascii_whitespace();
+            if boundary_ok {
+                let rest = &tag[pos + needle.len()..];
+                if let Some(end) = rest.find(quote) {
+                    return Some(&rest[..end]);
+                }
             }
+            search_from = pos + 1;
         }
     }
     None
@@ -1244,6 +1266,7 @@ struct SvgDefs {
     gradients: IndexMap<String, Paint>,
     css: IndexMap<String, IndexMap<String, String>>,
     clip_rects: IndexMap<String, RectPx>,
+    filter_blurs: IndexMap<String, f64>,
     elements_by_id: IndexMap<String, String>,
 }
 
@@ -1405,6 +1428,31 @@ fn parse_svg_defs(
         c_rest = &body[close + 11..];
     }
 
+    // Parse <filter id="..."><feGaussianBlur stdDeviation="..."/></filter>
+    let mut f_rest = svg_xml;
+    while let Some(pos) = f_rest.find("<filter") {
+        let sub = &f_rest[pos..];
+        let Some(gt) = sub.find('>') else { break };
+        let header = &sub[7..gt];
+        let id = attr_str(header, "id").unwrap_or("").to_owned();
+        let body = &sub[gt + 1..];
+        let Some(close) = body.find("</filter>") else {
+            break;
+        };
+        let inner = &body[..close];
+        if !id.is_empty() {
+            if let Some(bp) = inner.find("<feGaussianBlur") {
+                if let Some(b_gt) = inner[bp..].find('>') {
+                    let b_attrs = &inner[bp + 15..bp + b_gt];
+                    if let Some(std_dev) = attr_f64(b_attrs, "stdDeviation") {
+                        defs.filter_blurs.insert(id, std_dev.max(0.0) * sx.min(sy));
+                    }
+                }
+            }
+        }
+        f_rest = &body[close + 9..];
+    }
+
     // Index elements with id="..." for <use href="#id">
     let mut e_rest = svg_xml;
     while let Some(lt) = e_rest.find('<') {
@@ -1420,6 +1468,15 @@ fn parse_svg_defs(
                     if let Some(end_g) = body.find("</g>") {
                         defs.elements_by_id
                             .insert(id.to_owned(), format!("<{tag_str}>{}</g>", &body[..end_g]));
+                    }
+                } else if !is_self_closing
+                    && (tag_str.starts_with("symbol ") || tag_str == "symbol")
+                {
+                    let body = &after[gt + 1..];
+                    if let Some(end_s) = body.find("</symbol>") {
+                        let g_open = tag_str.replacen("symbol", "g", 1);
+                        defs.elements_by_id
+                            .insert(id.to_owned(), format!("<{g_open}>{}</g>", &body[..end_s]));
                     }
                 } else {
                     defs.elements_by_id

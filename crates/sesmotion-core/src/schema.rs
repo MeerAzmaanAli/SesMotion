@@ -161,6 +161,7 @@ pub enum TransitionKind {
     /// Slide transition.
     Slide,
     /// Auto-matches same-ID items across scenes and morphs them (`P21-T4`).
+    #[serde(alias = "morph")]
     MatchCut,
     /// Paper layer swiping over the previous scene with a subtle edge shadow.
     PaperSwipe,

@@ -201,7 +201,13 @@ fn expand_precomps_in_eval(
     parent_time_s: f64,
     depth: usize,
 ) -> Result<(), AnimError> {
-    if depth >= 4 {
+    if depth >= 4
+        || !eval.tree.z_order_dfs().iter().any(|&idx| {
+            eval.tree
+                .node(idx)
+                .is_some_and(|n| n.item_type == ItemType::Precomp)
+        })
+    {
         return Ok(());
     }
     let mut items = eval.tree.to_items();

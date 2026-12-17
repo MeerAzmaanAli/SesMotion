@@ -65,6 +65,31 @@ fn rasterize_op(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {
         return;
     }
 
+    let only_grain = op.effects.blur_radius <= 0.0
+        && op.effects.shadow.is_none()
+        && op.effects.glow.is_none()
+        && op.effects.mask_polygon.is_none()
+        && op.effects.blend_mode == crate::effects::BlendMode::Normal
+        && op.effects.skew_x.abs() <= 1e-6
+        && op.effects.skew_y.abs() <= 1e-6
+        && op.effects.bend_amount.abs() <= 1e-6
+        && op.effects.bend_s.abs() <= 1e-6
+        && op.effects.grain_amount > 1e-6
+        && !matches!(op.shape, DrawShape::Group { .. });
+    if only_grain {
+        rasterize_op_direct(op, canvas_w, canvas_h, rgba);
+        let bounds = op_pixel_bounds(op, canvas_w, canvas_h);
+        apply_fast_grain_bounds(
+            rgba,
+            canvas_w,
+            bounds,
+            op.effects.grain_amount,
+            op.effects.grain_scale,
+            op.effects.grain_seed,
+        );
+        return;
+    }
+
     let mut offscreen = vec![0_u8; rgba.len()];
     rasterize_op_direct(op, canvas_w, canvas_h, &mut offscreen);
 
@@ -1059,6 +1084,53 @@ fn warp_offscreen_if_needed(
     }
 }
 
+fn op_pixel_bounds(op: &DrawOp, canvas_w: u32, canvas_h: u32) -> (u32, u32, u32, u32) {
+    match &op.shape {
+        DrawShape::Rect { rect, .. }
+        | DrawShape::Ellipse { rect, .. }
+        | DrawShape::Image { rect, .. }
+        | DrawShape::Text { rect, .. } => {
+            transformed_bounds(*rect, &op.transform, 2.0, canvas_w, canvas_h)
+        }
+        _ => (0, 0, canvas_w.saturating_sub(1), canvas_h.saturating_sub(1)),
+    }
+}
+
+fn apply_fast_grain_bounds(
+    rgba: &mut [u8],
+    canvas_w: u32,
+    bounds: (u32, u32, u32, u32),
+    amount: f64,
+    scale: f64,
+    seed: u64,
+) {
+    let (min_x, min_y, max_x, max_y) = bounds;
+    let amp = (amount.clamp(0.0, 1.0) * 48.0).round() as i32;
+    if amp == 0 {
+        return;
+    }
+    let step = scale.max(1.0) as u32;
+    let s32 = (seed as u32) ^ ((seed >> 32) as u32);
+    for py in min_y..=max_y {
+        let gy = (py / step).wrapping_mul(0x9E37_79B9);
+        let row = (py as usize) * (canvas_w as usize) * 4;
+        for px in min_x..=max_x {
+            let idx = row + (px as usize) * 4;
+            if rgba[idx + 3] == 0 {
+                continue;
+            }
+            let mut h = s32 ^ gy ^ (px / step).wrapping_mul(0x85EB_CA6B);
+            h ^= h >> 16;
+            h = h.wrapping_mul(0x7FEB_352D);
+            h ^= h >> 15;
+            let delta = (((h & 0xFF) as i32 - 128) * amp) >> 7;
+            rgba[idx] = (i32::from(rgba[idx]) + delta).clamp(0, 255) as u8;
+            rgba[idx + 1] = (i32::from(rgba[idx + 1]) + delta).clamp(0, 255) as u8;
+            rgba[idx + 2] = (i32::from(rgba[idx + 2]) + delta).clamp(0, 255) as u8;
+        }
+    }
+}
+
 fn apply_fast_grain(
     rgba: &mut [u8],
     canvas_w: u32,
@@ -1067,26 +1139,12 @@ fn apply_fast_grain(
     scale: f64,
     seed: u64,
 ) {
-    let amp = amount.clamp(0.0, 1.0) * 48.0;
-    let step = scale.max(1.0);
-    for py in 0..canvas_h {
-        let gy = ((f64::from(py) / step).floor() as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-        let row = (py as usize) * (canvas_w as usize) * 4;
-        for px in 0..canvas_w {
-            let idx = row + (px as usize) * 4;
-            if rgba[idx + 3] == 0 {
-                continue;
-            }
-            let gx = ((f64::from(px) / step).floor() as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-            let mut h = seed ^ gx ^ gy;
-            h = (h ^ (h >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-            h = (h ^ (h >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-            h ^= h >> 31;
-            let unit = ((h & 0xFFFF) as f64 / 32767.5) - 1.0;
-            let delta = (unit * amp).round() as i32;
-            for ch in 0..3 {
-                rgba[idx + ch] = (i32::from(rgba[idx + ch]) + delta).clamp(0, 255) as u8;
-            }
-        }
-    }
+    apply_fast_grain_bounds(
+        rgba,
+        canvas_w,
+        (0, 0, canvas_w.saturating_sub(1), canvas_h.saturating_sub(1)),
+        amount,
+        scale,
+        seed,
+    );
 }

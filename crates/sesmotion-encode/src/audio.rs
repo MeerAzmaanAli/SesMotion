@@ -276,9 +276,10 @@ pub fn mix_audio_tracks(
         for tr in tracks {
             if tr.id == target || tr.role.as_deref() == Some(target) {
                 for clip in &tr.clips {
+                    let (raw_src, speed) = parse_clip_src_speed(&clip.src);
                     let dur = clip.dur.unwrap_or_else(|| {
-                        read_audio_mono(Path::new(&clip.src))
-                            .map(|(sr, s)| (s.len() as f64) / f64::from(sr))
+                        read_audio_mono(Path::new(raw_src))
+                            .map(|(sr, s)| (s.len() as f64) / f64::from(sr) / speed)
                             .unwrap_or(0.0)
                     });
                     if dur > 0.0 {
@@ -321,6 +322,17 @@ pub fn mix_audio_tracks(
     Ok(out)
 }
 
+fn parse_clip_src_speed(raw: &str) -> (&str, f64) {
+    if let Some((path, sp)) = raw.rsplit_once("#speed=") {
+        if let Ok(v) = sp.parse::<f64>() {
+            if v.is_finite() && v > 0.05 {
+                return (path, v);
+            }
+        }
+    }
+    (raw, 1.0)
+}
+
 fn mix_single_clip(
     clip: &AudioClip,
     track_vol: f64,
@@ -329,13 +341,14 @@ fn mix_single_clip(
     sample_rate: u32,
     out: &mut [f32],
 ) -> Result<(), EncodeError> {
-    let (src_sr, src_samples) = read_audio_mono(Path::new(&clip.src))?;
+    let (raw_src, speed) = parse_clip_src_speed(&clip.src);
+    let (src_sr, src_samples) = read_audio_mono(Path::new(raw_src))?;
     if src_samples.is_empty() {
         return Ok(());
     }
     let src_dur = (src_samples.len() as f64) / f64::from(src_sr);
     let offset_s = clip.offset.max(0.0);
-    let max_avail = (src_dur - offset_s).max(0.0);
+    let max_avail = ((src_dur - offset_s).max(0.0)) / speed;
     let dur_s = clip.dur.map_or(max_avail, |d| d.min(max_avail)).max(0.0);
     if dur_s <= 0.0 {
         return Ok(());
@@ -349,7 +362,7 @@ fn mix_single_clip(
     for i in 0..clip_len {
         let local_t = (i as f64) / f64::from(sample_rate);
         let timeline_t = clip.start.max(0.0) + local_t;
-        let src_t = offset_s + local_t;
+        let src_t = offset_s + local_t * speed;
         let src_pos = src_t * f64::from(src_sr);
         let s0 = (src_pos.floor() as usize).min(src_samples.len() - 1);
         let s1 = (s0 + 1).min(src_samples.len() - 1);

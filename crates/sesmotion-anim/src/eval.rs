@@ -342,6 +342,51 @@ fn evaluate_items_slice(
     compiled_paths: &mut IndexMap<String, CompiledPath>,
     props_by_id: &mut IndexMap<String, IndexMap<String, PropValue>>,
 ) -> Result<Vec<Item>, AnimError> {
+    let any_expr_or_link = items.iter().any(|item| {
+        item.props.iter().any(|(k, v)| {
+            (k.starts_with("expr_") || k == "link")
+                && v.as_str().is_some_and(|s| !s.trim().is_empty())
+        })
+    });
+    if any_expr_or_link {
+        let mut graph = crate::expressions::PropertyLinkGraph::new();
+        for item in items {
+            for (pk, pv) in &item.props {
+                if let Some(target_prop) = pk.strip_prefix("expr_") {
+                    if let Some(expr_str) = pv.as_str() {
+                        let node_key = format!("{}.{target_prop}", item.id);
+                        for tok in expr_str
+                            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '.')
+                        {
+                            if tok.contains('.')
+                                && !tok.chars().all(|c| c.is_ascii_digit() || c == '.')
+                            {
+                                graph.add_link(node_key.clone(), tok);
+                            }
+                        }
+                    }
+                }
+            }
+            if let Some(link_spec) = item.props.get("link").and_then(serde_json::Value::as_str) {
+                let link_spec = link_spec.trim();
+                if !link_spec.is_empty() {
+                    let (dst_prop, src_ref) = link_spec.split_once('=').map_or_else(
+                        || (link_spec.rsplit('.').next().unwrap_or("x"), link_spec),
+                        |(d, s)| (d.trim(), s.trim()),
+                    );
+                    let node_key = format!("{}.{dst_prop}", item.id);
+                    graph.add_link(node_key, src_ref);
+                }
+            }
+        }
+        if let Err(err) = graph.topological_order() {
+            return Err(AnimError::IncompatibleInterpolation {
+                prop: "E_EXPR_CYCLE".to_owned(),
+                detail: err.to_string(),
+            });
+        }
+    }
+
     let mut evaluated_items = Vec::with_capacity(items.len());
     let mut prev_start_s = 0.0_f64;
     let mut prev_end_s = 0.0_f64;
@@ -587,62 +632,73 @@ fn evaluate_item_recursive(
                 .collect()
         })
         .unwrap_or_default();
+    let link_spec_opt = match props_by_id.get(&item.id).and_then(|m| m.get("link")) {
+        Some(PropValue::Text(s)) if !s.trim().is_empty() => Some(s.trim().to_owned()),
+        _ => None,
+    };
     let mut linked_values = std::collections::HashMap::new();
-    for (other_id, other_props) in props_by_id.iter() {
-        for (pk, pv) in other_props {
-            let num = match pv {
-                PropValue::Number(n) => Some(*n),
-                PropValue::Integer(i) => Some(*i as f64),
-                PropValue::Unit(Unit::Px(n)) => Some(*n),
-                PropValue::Unit(Unit::Percent(pct)) => {
-                    let dim = if pk == "y" || pk == "height" {
-                        canvas.1
-                    } else {
-                        canvas.0
-                    };
-                    Some(pct * dim / 100.0)
+    if !expr_keys.is_empty() || link_spec_opt.is_some() {
+        for (other_id, other_props) in props_by_id.iter() {
+            for (pk, pv) in other_props {
+                let num = match pv {
+                    PropValue::Number(n) => Some(*n),
+                    PropValue::Integer(i) => Some(*i as f64),
+                    PropValue::Unit(Unit::Px(n)) => Some(*n),
+                    PropValue::Unit(Unit::Percent(pct)) => {
+                        let dim = if pk == "y" || pk == "height" {
+                            canvas.1
+                        } else {
+                            canvas.0
+                        };
+                        Some(pct * dim / 100.0)
+                    }
+                    _ => None,
+                };
+                if let Some(v) = num {
+                    linked_values.insert(format!("{other_id}.{pk}"), v);
                 }
-                _ => None,
-            };
-            if let Some(v) = num {
-                linked_values.insert(format!("{other_id}.{pk}"), v);
             }
         }
+
+        let mut beat_pulse = 0.0_f64;
+        for m in markers {
+            if m.kind.as_deref() == Some("beat") {
+                let global_t = scene_offset_s + time_s;
+                let dt = global_t - m.at;
+                if dt >= 0.0 {
+                    beat_pulse = beat_pulse.max((-dt * 8.0).exp());
+                }
+            }
+        }
+        linked_values.insert("beat".to_owned(), beat_pulse);
     }
 
-    if let Some(PropValue::Text(link_spec)) = props_by_id
-        .get(&item.id)
-        .and_then(|m| m.get("link"))
-        .cloned()
-    {
-        let link_spec = link_spec.trim();
-        if !link_spec.is_empty() {
-            let (dst_prop, src_ref) = link_spec.split_once('=').map_or_else(
-                || {
-                    let p = link_spec.rsplit('.').next().unwrap_or("x");
-                    (p, link_spec)
-                },
-                |(d, s)| (d.trim(), s.trim()),
-            );
-            if let Some(&src_val) = linked_values.get(src_ref) {
-                let offset = match props_by_id.get(&item.id).and_then(|m| m.get("link_offset")) {
-                    Some(PropValue::Number(n)) => *n,
-                    _ => 0.0,
-                };
-                let scale = match props_by_id.get(&item.id).and_then(|m| m.get("link_scale")) {
-                    Some(PropValue::Number(n)) => *n,
-                    _ => 1.0,
-                };
-                let linked_v = src_val * scale + offset;
-                let pv = if matches!(dst_prop, "x" | "y" | "width" | "height") {
-                    PropValue::Unit(Unit::Px(linked_v))
-                } else {
-                    PropValue::Number(linked_v)
-                };
-                raw_props.insert(dst_prop.to_owned(), prop_value_to_json(&pv));
-                if let Some(m) = props_by_id.get_mut(&item.id) {
-                    m.insert(dst_prop.to_owned(), pv);
-                }
+    if let Some(link_spec) = link_spec_opt {
+        let (dst_prop, src_ref) = link_spec.split_once('=').map_or_else(
+            || {
+                let p = link_spec.rsplit('.').next().unwrap_or("x");
+                (p, link_spec.as_str())
+            },
+            |(d, s)| (d.trim(), s.trim()),
+        );
+        if let Some(&src_val) = linked_values.get(src_ref) {
+            let offset = match props_by_id.get(&item.id).and_then(|m| m.get("link_offset")) {
+                Some(PropValue::Number(n)) => *n,
+                _ => 0.0,
+            };
+            let scale = match props_by_id.get(&item.id).and_then(|m| m.get("link_scale")) {
+                Some(PropValue::Number(n)) => *n,
+                _ => 1.0,
+            };
+            let linked_v = src_val * scale + offset;
+            let pv = if matches!(dst_prop, "x" | "y" | "width" | "height") {
+                PropValue::Unit(Unit::Px(linked_v))
+            } else {
+                PropValue::Number(linked_v)
+            };
+            raw_props.insert(dst_prop.to_owned(), prop_value_to_json(&pv));
+            if let Some(m) = props_by_id.get_mut(&item.id) {
+                m.insert(dst_prop.to_owned(), pv);
             }
         }
     }

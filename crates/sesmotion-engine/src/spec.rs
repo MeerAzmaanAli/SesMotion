@@ -141,9 +141,7 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
             "svg.pattern -> W_FALLBACK_RASTER (render subtree as PNG image)",
             "expr.cycle -> E_EXPR_CYCLE (acyclic property link required)",
             "item.3d -> E_UNSUPPORTED (3D layer projection not yet wired to SceneItem)",
-            "item.precomp -> E_UNSUPPORTED (precomps not yet wired to SceneItem)",
             "item.matte -> E_UNSUPPORTED (general track mattes not yet wired to SceneItem; use mask_path)",
-            "import.srt -> E_UNSUPPORTED (SRT subtitle import not yet exposed in CLI)",
         ],
         example: r#"[{"cmd":"add","id":"title","type":"text","props":{"text":"Hello","x":"50%","y":"40%","size":72}}]"#,
     }
@@ -176,7 +174,8 @@ pub fn spec_for_tier(tier: u8, registry: &ToolRegistry) -> serde_json::Value {
         _ => serde_json::json!({
             "tier": 3,
             "tools": full.tools,
-            "expressions": ["time", "frame", "value", "index", "wiggle", "linear", "ease", "clamp", "noise"],
+            "expressions": ["time", "frame", "value", "index", "beat", "wiggle", "linear", "ease", "clamp", "noise", "sin", "cos", "abs"],
+            "props": sesmotion_core::ItemRegistry::v1().props_summary_json(),
             "extend_actions": ["define", "test", "list", "remove"],
             "full_spec": full,
         }),

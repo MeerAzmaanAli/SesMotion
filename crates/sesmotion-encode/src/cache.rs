@@ -60,6 +60,12 @@ impl FrameCache {
     pub fn insert(&mut self, key: SceneCacheKey, frame: FrameBuffer) {
         self.entries.insert(key, frame);
     }
+
+    /// Iterates over all cached entries.
+    #[must_use]
+    pub fn entries(&self) -> &HashMap<SceneCacheKey, FrameBuffer> {
+        &self.entries
+    }
 }
 
 /// Computes a deterministic content hash for `scene` and its render configuration.

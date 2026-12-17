@@ -248,8 +248,8 @@ fn layout_at_size(
         total_width = total_width.max(width);
         let x_offset = match style.align {
             TextAlign::Left => 0.0,
-            TextAlign::Center => ((style.max_width - width) * 0.5).max(0.0),
-            TextAlign::Right => (style.max_width - width).max(0.0),
+            TextAlign::Center => (style.max_width - width) * 0.5,
+            TextAlign::Right => style.max_width - width,
         };
         let y_offset = (line_idx as f64) * line_height_px;
 

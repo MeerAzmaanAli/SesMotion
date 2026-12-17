@@ -586,13 +586,43 @@ pub fn build_display_list_with_paths(
                         }
                     }
                 }
+                let mut text_rect = lbox.rect;
+                let mut text_layout = layout;
+                if !node.props.contains_key("width") && !node.props.contains_key("anchor") {
+                    let tw = text_layout.total_width.max(1.0);
+                    match align {
+                        TextAlign::Left => {
+                            text_rect.x = lbox.transform.x;
+                            text_rect.width = tw;
+                            for ln in &mut text_layout.lines {
+                                for g in &mut ln.glyphs {
+                                    g.x -= ln.x_offset;
+                                }
+                                ln.x_offset = 0.0;
+                            }
+                        }
+                        TextAlign::Right => {
+                            text_rect.x = lbox.transform.x - tw;
+                            text_rect.width = tw;
+                            for ln in &mut text_layout.lines {
+                                let new_off = tw - ln.width;
+                                let delta = new_off - ln.x_offset;
+                                for g in &mut ln.glyphs {
+                                    g.x += delta;
+                                }
+                                ln.x_offset = new_off;
+                            }
+                        }
+                        TextAlign::Center => {}
+                    }
+                }
                 ops.push(DrawOp {
                     item_id: node.id.clone(),
                     transform: lbox.transform,
                     effects,
                     shape: DrawShape::Text {
-                        rect: lbox.rect,
-                        layout,
+                        rect: text_rect,
+                        layout: text_layout,
                         color,
                         highlight_color,
                         weight,

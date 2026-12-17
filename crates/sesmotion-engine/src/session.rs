@@ -240,10 +240,11 @@ impl Session {
     pub fn load(path: &Path) -> Result<Self, StructuredError> {
         let project = load_project_file(path)?;
         let mut session = Self::from_project(project)?;
-        session.base_dir = path
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .map(Path::to_path_buf);
+        session.base_dir = Some(
+            path.parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .map_or_else(|| std::path::PathBuf::from("."), Path::to_path_buf),
+        );
         session
             .tool_registry
             .set_project_dir(Some(project_tools_dir(path)))?;
@@ -1840,120 +1841,36 @@ fn effective_theme_tokens(
     base: &IndexMap<String, Rgba8>,
 ) -> IndexMap<String, Rgba8> {
     let mut out = base.clone();
+    let mut set_tok = |name: &str, r: u8, g: u8, b: u8| {
+        out.insert(name.to_owned(), Rgba8 { r, g, b, a: 255 });
+    };
     match proj.pack.as_deref() {
         Some("pack:paper_collage") => {
-            out.insert(
-                "bg".to_owned(),
-                Rgba8 {
-                    r: 244,
-                    g: 233,
-                    b: 216,
-                    a: 255,
-                },
-            );
-            out.insert(
-                "surface".to_owned(),
-                Rgba8 {
-                    r: 234,
-                    g: 218,
-                    b: 194,
-                    a: 255,
-                },
-            );
-            out.insert(
-                "fg".to_owned(),
-                Rgba8 {
-                    r: 30,
-                    g: 27,
-                    b: 24,
-                    a: 255,
-                },
-            );
-            out.insert(
-                "accent".to_owned(),
-                Rgba8 {
-                    r: 217,
-                    g: 107,
-                    b: 39,
-                    a: 255,
-                },
-            );
+            set_tok("bg", 244, 233, 216);
+            set_tok("surface", 234, 218, 194);
+            set_tok("fg", 30, 27, 24);
+            set_tok("text", 30, 27, 24);
+            set_tok("muted", 110, 96, 82);
+            set_tok("accent", 217, 107, 39);
+            set_tok("accent_fg", 255, 255, 255);
         }
         Some("pack:kinetic_type") => {
-            out.insert(
-                "bg".to_owned(),
-                Rgba8 {
-                    r: 14,
-                    g: 17,
-                    b: 22,
-                    a: 255,
-                },
-            );
-            out.insert(
-                "surface".to_owned(),
-                Rgba8 {
-                    r: 26,
-                    g: 31,
-                    b: 40,
-                    a: 255,
-                },
-            );
-            out.insert(
-                "fg".to_owned(),
-                Rgba8 {
-                    r: 255,
-                    g: 255,
-                    b: 255,
-                    a: 255,
-                },
-            );
-            out.insert(
-                "accent".to_owned(),
-                Rgba8 {
-                    r: 255,
-                    g: 77,
-                    b: 109,
-                    a: 255,
-                },
-            );
+            set_tok("bg", 14, 17, 22);
+            set_tok("surface", 26, 31, 40);
+            set_tok("fg", 255, 255, 255);
+            set_tok("text", 255, 255, 255);
+            set_tok("muted", 148, 163, 184);
+            set_tok("accent", 255, 77, 109);
+            set_tok("accent_fg", 255, 255, 255);
         }
         Some("pack:flat_explainer") => {
-            out.insert(
-                "bg".to_owned(),
-                Rgba8 {
-                    r: 248,
-                    g: 250,
-                    b: 252,
-                    a: 255,
-                },
-            );
-            out.insert(
-                "surface".to_owned(),
-                Rgba8 {
-                    r: 226,
-                    g: 232,
-                    b: 240,
-                    a: 255,
-                },
-            );
-            out.insert(
-                "fg".to_owned(),
-                Rgba8 {
-                    r: 15,
-                    g: 23,
-                    b: 42,
-                    a: 255,
-                },
-            );
-            out.insert(
-                "accent".to_owned(),
-                Rgba8 {
-                    r: 37,
-                    g: 99,
-                    b: 235,
-                    a: 255,
-                },
-            );
+            set_tok("bg", 248, 250, 252);
+            set_tok("surface", 226, 232, 240);
+            set_tok("fg", 15, 23, 42);
+            set_tok("text", 15, 23, 42);
+            set_tok("muted", 100, 116, 139);
+            set_tok("accent", 37, 99, 235);
+            set_tok("accent_fg", 255, 255, 255);
         }
         _ => {}
     }

@@ -310,6 +310,11 @@ fn check_timing_and_gaps(
                         "Use a positive finite number for ik_l1/ik_l2 and valid prop values."
                             .to_owned(),
                     )
+                } else if msg.contains("E_EXPR_CYCLE") {
+                    (
+                        "E_EXPR_CYCLE",
+                        "Remove cyclic property links or expressions between items.".to_owned(),
+                    )
                 } else if msg.contains("unsupported expression") {
                     (
                         "E_EXPR_INVALID",

@@ -22,6 +22,7 @@ struct GroupState {
     stroke: Option<Option<Stroke>>,
     even_odd: bool,
     opacity: f64,
+    blur_radius: f64,
 }
 
 impl Default for GroupState {
@@ -38,6 +39,7 @@ impl Default for GroupState {
             stroke: None,
             even_odd: false,
             opacity: 1.0,
+            blur_radius: 0.0,
         }
     }
 }
@@ -209,6 +211,17 @@ pub fn parse_svg_to_ops(
                 if let Some(op) = attr_f64(attrs, "opacity") {
                     next.opacity *= op.clamp(0.0, 1.0);
                 }
+                if let Some(flt) = css_attr(attrs, "g", "filter", &defs) {
+                    if let Some(id) = flt
+                        .trim()
+                        .strip_prefix("url(#")
+                        .and_then(|s| s.strip_suffix(')'))
+                    {
+                        if let Some(&blur) = defs.filter_blurs.get(id.trim()) {
+                            next.blur_radius = blur;
+                        }
+                    }
+                }
                 stack.push(next);
             }
             continue;
@@ -248,7 +261,10 @@ pub fn parse_svg_to_ops(
             .unwrap_or_else(|| cur.fill.clone().unwrap_or(Some(Paint::Solid(Rgba8::BLACK))));
         let stroke = resolve_stroke_attr(tag, elem_name, s_min * eff_sx.min(eff_sy), &defs)
             .unwrap_or_else(|| cur.stroke.clone().unwrap_or(None));
-        let mut effects = LayerEffects::default();
+        let mut effects = LayerEffects {
+            blur_radius: cur.blur_radius,
+            ..LayerEffects::default()
+        };
         if let Some(flt) = css_attr(tag, elem_name, "filter", &defs) {
             if let Some(id) = flt
                 .trim()
@@ -276,7 +292,7 @@ pub fn parse_svg_to_ops(
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
                 transform: item_transform,
-                effects: LayerEffects::default(),
+                effects: effects.clone(),
                 shape: DrawShape::Rect {
                     rect: RectPx {
                         x: map_x(x),
@@ -296,7 +312,7 @@ pub fn parse_svg_to_ops(
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
                 transform: item_transform,
-                effects: LayerEffects::default(),
+                effects: effects.clone(),
                 shape: DrawShape::Ellipse {
                     rect: RectPx {
                         x: map_x(cx - r),
@@ -316,7 +332,7 @@ pub fn parse_svg_to_ops(
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
                 transform: item_transform,
-                effects: LayerEffects::default(),
+                effects: effects.clone(),
                 shape: DrawShape::Ellipse {
                     rect: RectPx {
                         x: map_x(cx - rx),
@@ -340,7 +356,7 @@ pub fn parse_svg_to_ops(
             ops.push(DrawOp {
                 item_id: item_id.to_owned(),
                 transform: item_transform,
-                effects: LayerEffects::default(),
+                effects: effects.clone(),
                 shape: DrawShape::Line {
                     x1: map_x(x1),
                     y1: map_y(y1),
@@ -359,7 +375,7 @@ pub fn parse_svg_to_ops(
                     ops.push(DrawOp {
                         item_id: item_id.to_owned(),
                         transform: item_transform,
-                        effects: LayerEffects::default(),
+                        effects: effects.clone(),
                         shape: DrawShape::Polygon {
                             subpaths: vec![pts],
                             closed: true,
@@ -380,7 +396,7 @@ pub fn parse_svg_to_ops(
                     ops.push(DrawOp {
                         item_id: item_id.to_owned(),
                         transform: item_transform,
-                        effects: LayerEffects::default(),
+                        effects: effects.clone(),
                         shape: DrawShape::Polygon {
                             subpaths: vec![pts],
                             closed: false,
@@ -448,7 +464,7 @@ pub fn parse_svg_to_ops(
                         ops.push(DrawOp {
                             item_id: item_id.to_owned(),
                             transform: item_transform,
-                            effects: LayerEffects::default(),
+                            effects: effects.clone(),
                             shape: DrawShape::Text {
                                 rect: RectPx {
                                     x: map_x(tx),

@@ -392,7 +392,7 @@ dependencies = [
 
 [[package]]
 name = "sesmotion-3d"
-version = "3.4.0"
+version = "3.4.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -400,7 +400,7 @@ dependencies = [
 
 [[package]]
 name = "sesmotion-anim"
-version = "3.4.0"
+version = "3.4.2"
 dependencies = [
  "indexmap",
  "serde",
@@ -410,7 +410,7 @@ dependencies = [
 
 [[package]]
 name = "sesmotion-cli"
-version = "3.4.0"
+version = "3.4.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -419,7 +419,7 @@ dependencies = [
 
 [[package]]
 name = "sesmotion-core"
-version = "3.4.0"
+version = "3.4.2"
 dependencies = [
  "indexmap",
  "schemars",
@@ -429,7 +429,7 @@ dependencies = [
 
 [[package]]
 name = "sesmotion-encode"
-version = "3.4.0"
+version = "3.4.2"
 dependencies = [
  "image",
  "indexmap",
@@ -443,7 +443,7 @@ dependencies = [
 
 [[package]]
 name = "sesmotion-engine"
-version = "3.4.0"
+version = "3.4.2"
 dependencies = [
  "indexmap",
  "serde",
@@ -459,7 +459,7 @@ dependencies = [
 
 [[package]]
 name = "sesmotion-layout"
-version = "3.4.0"
+version = "3.4.2"
 dependencies = [
  "ab_glyph",
  "indexmap",
@@ -469,7 +469,7 @@ dependencies = [
 
 [[package]]
 name = "sesmotion-mcp"
-version = "3.4.0"
+version = "3.4.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -478,7 +478,7 @@ dependencies = [
 
 [[package]]
 name = "sesmotion-render"
-version = "3.4.0"
+version = "3.4.2"
 dependencies = [
  "ab_glyph",
  "image",
@@ -492,7 +492,7 @@ dependencies = [
 
 [[package]]
 name = "sesmotion-script"
-version = "3.4.0"
+version = "3.4.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -501,7 +501,7 @@ dependencies = [
 
 [[package]]
 name = "sesmotion-validate"
-version = "3.4.0"
+version = "3.4.2"
 dependencies = [
  "indexmap",
  "serde",

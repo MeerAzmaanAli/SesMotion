@@ -287,6 +287,66 @@ fn expand_precomps_in_eval(
                         }
                     }
                     prefix_ids(&mut sub_items, &item.id, &sub_eval.props_by_id, props_by_id);
+                    let cw = f64::from(project.canvas.width).max(1.0);
+                    let ch = f64::from(project.canvas.height).max(1.0);
+                    let parse_dim = |key: &str, axis: f64| -> Option<f64> {
+                        let v = item.props.get(key)?;
+                        if let Some(n) = v.as_f64() {
+                            Some(n)
+                        } else if let Some(s) = v.as_str() {
+                            s.trim()
+                                .strip_suffix('%')
+                                .and_then(|p| p.trim().parse::<f64>().ok())
+                                .map(|p| p * axis / 100.0)
+                        } else {
+                            None
+                        }
+                    };
+                    let has_w = item.props.contains_key("width");
+                    let has_h = item.props.contains_key("height");
+                    if has_w || has_h {
+                        let tw = parse_dim("width", cw).unwrap_or(cw);
+                        let th = parse_dim("height", ch).unwrap_or(ch);
+                        let fit_scale = match (has_w, has_h) {
+                            (true, true) => (tw / cw).min(th / ch),
+                            (true, false) => tw / cw,
+                            _ => th / ch,
+                        }
+                        .max(0.01);
+                        let cur_scale = item
+                            .props
+                            .get("scale")
+                            .and_then(serde_json::Value::as_f64)
+                            .unwrap_or(1.0);
+                        let new_scale = cur_scale * fit_scale;
+                        item.props
+                            .insert("scale".to_owned(), serde_json::json!(new_scale));
+                        item.props
+                            .insert("width".to_owned(), serde_json::json!("100%"));
+                        item.props
+                            .insert("height".to_owned(), serde_json::json!("100%"));
+                        item.props
+                            .insert("clip".to_owned(), serde_json::json!(true));
+                        if let Some(pm) = props_by_id.get_mut(&item.id) {
+                            pm.insert(
+                                "scale".to_owned(),
+                                sesmotion_core::PropValue::Number(new_scale),
+                            );
+                            pm.insert(
+                                "width".to_owned(),
+                                sesmotion_core::PropValue::Unit(sesmotion_core::Unit::Percent(
+                                    100.0,
+                                )),
+                            );
+                            pm.insert(
+                                "height".to_owned(),
+                                sesmotion_core::PropValue::Unit(sesmotion_core::Unit::Percent(
+                                    100.0,
+                                )),
+                            );
+                            pm.insert("clip".to_owned(), sesmotion_core::PropValue::Bool(true));
+                        }
+                    }
                     item.item_type = ItemType::Group;
                     item.props.shift_remove("scene_ref");
                     item.props.shift_remove("time_offset");

@@ -662,7 +662,7 @@ fn evaluate_item_recursive(
 
         let mut beat_pulse = 0.0_f64;
         for m in markers {
-            if m.kind.as_deref() == Some("beat") {
+            if m.kind.as_deref() != Some("word") {
                 let global_t = scene_offset_s + time_s;
                 let dt = global_t - m.at;
                 if dt >= 0.0 {

@@ -1123,7 +1123,8 @@ fn apply_fast_grain_bounds(
             h ^= h >> 16;
             h = h.wrapping_mul(0x7FEB_352D);
             h ^= h >> 15;
-            let delta = (((h & 0xFF) as i32 - 128) * amp) >> 7;
+            let raw_delta = (((h & 0xFF) as i32 - 128) * amp) >> 7;
+            let delta = (raw_delta * i32::from(rgba[idx + 3])) / 255;
             rgba[idx] = (i32::from(rgba[idx]) + delta).clamp(0, 255) as u8;
             rgba[idx + 1] = (i32::from(rgba[idx + 1]) + delta).clamp(0, 255) as u8;
             rgba[idx + 2] = (i32::from(rgba[idx + 2]) + delta).clamp(0, 255) as u8;

@@ -226,6 +226,17 @@ pub enum Command {
         #[serde(default)]
         params: Value,
     },
+    /// Imports word-timed captions from an SRT or JSON file into the active scene (`P60`).
+    Captions {
+        /// Path to `.srt` or `.json` caption file, or inline SRT text.
+        src: String,
+        /// Optional ID prefix (default `"cap"`).
+        #[serde(default)]
+        id_prefix: Option<String>,
+        /// Optional preset (`"pop_in"`, `"slide_up"`, `"karaoke"`, `"highlight_word"`).
+        #[serde(default)]
+        preset: Option<String>,
+    },
     /// Invokes a registered custom scripted tool.
     Tool {
         /// Registered `snake_case` tool name.
@@ -555,6 +566,7 @@ pub fn apply_command(
         | Command::SceneAdd { .. }
         | Command::ThemeSet { .. }
         | Command::Component { .. }
+        | Command::Captions { .. }
         | Command::Tool { .. } => Ok(()),
     }
 }

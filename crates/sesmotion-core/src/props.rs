@@ -329,6 +329,20 @@ impl PropValue {
                         actual: value.to_string(),
                     });
                 }
+                if matches!(prop, "bend_amount" | "bend_s") && !(-1.0..=1.0).contains(&n) {
+                    return Err(PropError::TypeMismatch {
+                        prop: prop.to_owned(),
+                        expected: "number in -1.0..=1.0",
+                        actual: value.to_string(),
+                    });
+                }
+                if matches!(prop, "skew_x" | "skew_y") && !(-85.0..=85.0).contains(&n) {
+                    return Err(PropError::TypeMismatch {
+                        prop: prop.to_owned(),
+                        expected: "number in -85.0..=85.0",
+                        actual: value.to_string(),
+                    });
+                }
                 Ok(Self::Number(n))
             }
             PropKind::Integer => {
@@ -411,12 +425,14 @@ impl ItemRegistry {
         specs.insert(ItemTypeKey(ItemType::Rect), rect_props());
         specs.insert(ItemTypeKey(ItemType::Ellipse), ellipse_props());
         specs.insert(ItemTypeKey(ItemType::Line), line_props());
+        specs.insert(ItemTypeKey(ItemType::Path), path_props());
         specs.insert(ItemTypeKey(ItemType::Image), image_props());
         specs.insert(ItemTypeKey(ItemType::Svg), svg_props());
         specs.insert(ItemTypeKey(ItemType::Group), group_props());
         specs.insert(ItemTypeKey(ItemType::Chart), chart_props());
         specs.insert(ItemTypeKey(ItemType::Map), map_props());
         specs.insert(ItemTypeKey(ItemType::Video), video_props());
+        specs.insert(ItemTypeKey(ItemType::Precomp), precomp_props());
         Self { specs }
     }
 
@@ -510,6 +526,16 @@ fn common_transform_props() -> Vec<PropSpec> {
             default: PropValue::Number(1.0),
         },
         PropSpec {
+            name: "scale_x",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.0),
+        },
+        PropSpec {
+            name: "scale_y",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.0),
+        },
+        PropSpec {
             name: "opacity",
             kind: PropKind::Number,
             default: PropValue::Number(1.0),
@@ -593,6 +619,61 @@ fn common_transform_props() -> Vec<PropSpec> {
             name: "gradient_angle",
             kind: PropKind::Number,
             default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "bend_amount",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "bend_angle",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "bend_s",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "skew_x",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "skew_y",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "link",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "link_offset",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "link_scale",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.0),
+        },
+        PropSpec {
+            name: "grain_amount",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "grain_scale",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.0),
+        },
+        PropSpec {
+            name: "grain_seed",
+            kind: PropKind::Integer,
+            default: PropValue::Integer(0),
         },
         PropSpec {
             name: "parallax",
@@ -774,6 +855,65 @@ fn text_props() -> Vec<PropSpec> {
     props
 }
 
+fn path_props() -> Vec<PropSpec> {
+    let mut props = common_transform_props();
+    props.extend([
+        PropSpec {
+            name: "points",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "closed",
+            kind: PropKind::Bool,
+            default: PropValue::Bool(true),
+        },
+        PropSpec {
+            name: "fill",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Token("accent".to_owned())),
+        },
+        PropSpec {
+            name: "stroke",
+            kind: PropKind::Color,
+            default: PropValue::Color(Color::Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 0,
+            }),
+        },
+        PropSpec {
+            name: "stroke_width",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+    ]);
+    props
+}
+
+fn precomp_props() -> Vec<PropSpec> {
+    let mut props = common_transform_props();
+    props.extend([
+        PropSpec {
+            name: "scene_ref",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
+        PropSpec {
+            name: "time_offset",
+            kind: PropKind::Number,
+            default: PropValue::Number(0.0),
+        },
+        PropSpec {
+            name: "time_scale",
+            kind: PropKind::Number,
+            default: PropValue::Number(1.0),
+        },
+    ]);
+    props
+}
+
 fn rect_props() -> Vec<PropSpec> {
     let mut props = common_transform_props();
     props.extend([
@@ -856,6 +996,11 @@ fn ellipse_props() -> Vec<PropSpec> {
 fn line_props() -> Vec<PropSpec> {
     let mut props = common_transform_props();
     props.extend([
+        PropSpec {
+            name: "points",
+            kind: PropKind::Text,
+            default: PropValue::Text(String::new()),
+        },
         PropSpec {
             name: "x2",
             kind: PropKind::Unit,

@@ -175,6 +175,21 @@ pub fn interpolate_prop_value(
         (PropValue::Color(c1), PropValue::Color(c2)) => {
             Ok(PropValue::Color(interpolate_color(prop, c1, c2, t)?))
         }
+        (PropValue::Text(s1), PropValue::Text(s2)) if prop == "points" => {
+            if let (Some(p1), Some(p2)) = (parse_point_list(s1), parse_point_list(s2)) {
+                let morphed = morph_point_lists(&p1, &p2, t);
+                let out = morphed
+                    .into_iter()
+                    .map(|[x, y]| format!("{x:.2},{y:.2}"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                Ok(PropValue::Text(out))
+            } else if t < 1.0 {
+                Ok(a.clone())
+            } else {
+                Ok(b.clone())
+            }
+        }
         (PropValue::Bool(_), PropValue::Bool(_))
         | (PropValue::Text(_), PropValue::Text(_))
         | (PropValue::Anchor(_), PropValue::Anchor(_)) => {
@@ -251,4 +266,47 @@ pub fn evaluate_keyframe_track(
     }
 
     Ok(values[last_idx].clone())
+}
+
+fn parse_point_list(raw: &str) -> Option<Vec<[f64; 2]>> {
+    let mut pts = Vec::new();
+    for tok in raw.split_whitespace() {
+        let (xs, ys) = tok.split_once(',')?;
+        let x = xs.trim().parse::<f64>().ok()?;
+        let y = ys.trim().parse::<f64>().ok()?;
+        if !x.is_finite() || !y.is_finite() {
+            return None;
+        }
+        pts.push([x, y]);
+    }
+    if pts.is_empty() {
+        None
+    } else {
+        Some(pts)
+    }
+}
+
+fn sample_polyline_at(pts: &[[f64; 2]], t: f64) -> [f64; 2] {
+    if pts.len() == 1 {
+        return pts[0];
+    }
+    let pos = t.clamp(0.0, 1.0) * ((pts.len() - 1) as f64);
+    let i0 = (pos.floor() as usize).min(pts.len() - 2);
+    let f = pos - (i0 as f64);
+    [
+        pts[i0][0] + (pts[i0 + 1][0] - pts[i0][0]) * f,
+        pts[i0][1] + (pts[i0 + 1][1] - pts[i0][1]) * f,
+    ]
+}
+
+fn morph_point_lists(a: &[[f64; 2]], b: &[[f64; 2]], t: f64) -> Vec<[f64; 2]> {
+    let n = a.len().max(b.len()).max(2);
+    (0..n)
+        .map(|i| {
+            let u = (i as f64) / ((n - 1) as f64);
+            let pa = sample_polyline_at(a, u);
+            let pb = sample_polyline_at(b, u);
+            [pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t]
+        })
+        .collect()
 }

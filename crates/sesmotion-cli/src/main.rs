@@ -48,7 +48,7 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
                 "version": env!("CARGO_PKG_VERSION"),
                 "commands": [
                     "new", "apply", "get", "validate", "preview", "export",
-                    "extend", "inspect", "analyze", "conform", "gaps", "diff",
+                    "extend", "inspect", "measure", "analyze", "conform", "gaps", "diff",
                     "spec", "doctor"
                 ]
             }))?,
@@ -211,6 +211,32 @@ fn run(args: &[String]) -> Result<(String, ExitCode), StructuredError> {
             let item_id = opt_flag(args, "--item");
             let session = Session::load(&path)?;
             let val = session.get(item_id.as_deref())?;
+            Ok((to_pretty(&val)?, ExitCode::SUCCESS))
+        }
+        "measure" => {
+            validate_flags_pos(args, &["--item", "--time"], &[], 1, 1, "measure")?;
+            let path = PathBuf::from(req_arg(args, 1, "measure <file> --item <id> [--time <t>]")?);
+            let item_id = opt_flag(args, "--item").ok_or_else(|| {
+                StructuredError::new(
+                    "E_CLI_USAGE",
+                    "cli.measure.item",
+                    "missing --item <id>",
+                    "Pass `--item <id>` to measure an item's rendered bounding box.",
+                )
+            })?;
+            let time_s = match opt_flag(args, "--time") {
+                None => 0.0,
+                Some(raw) => raw.parse::<f64>().map_err(|_| {
+                    StructuredError::new(
+                        "E_INVALID_TIME",
+                        "cli.measure.time",
+                        format!("invalid --time '{raw}'"),
+                        "Pass a finite number of seconds, e.g. `--time 0.5`.",
+                    )
+                })?,
+            };
+            let session = Session::load(&path)?;
+            let val = session.measure(&item_id, time_s)?;
             Ok((to_pretty(&val)?, ExitCode::SUCCESS))
         }
         "validate" => {

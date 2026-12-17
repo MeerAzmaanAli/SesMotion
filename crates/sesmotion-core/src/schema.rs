@@ -192,6 +192,8 @@ pub enum ItemType {
     Ellipse,
     /// Line segment item.
     Line,
+    /// Keyframable vector path item (`P50`).
+    Path,
     /// Raster image item.
     Image,
     /// Vector SVG item.
@@ -204,6 +206,8 @@ pub enum ItemType {
     Map,
     /// Video clip item (`P16-T1`).
     Video,
+    /// Nested scene precomp item (`P56`).
+    Precomp,
 }
 
 /// Anchor point for item positioning.
@@ -444,6 +448,7 @@ pub type Marker = MarkerStub;
 
 /// Per-scene 2.5D camera (`P13-T1`, `P13-T3`, `P13-T4`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CameraStub {
     /// Optional zoom factor (default `1.0`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -472,6 +477,9 @@ pub struct CameraStub {
     /// Optional easing curve for camera `path` (default `"in_out_cubic"`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path_ease: Option<String>,
+    /// Keyframe animations attached to the camera (`pan_x`/`x`, `pan_y`/`y`, `zoom`, `rotate`, `focus_z`, `dof_strength`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub anims: Vec<Animation>,
 }
 
 /// Alias for [`CameraStub`].

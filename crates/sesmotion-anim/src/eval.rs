@@ -1,6 +1,6 @@
 //! Pure frame evaluation: `evaluate(scene, fps, registry, frame, subframe)`.
 
-use crate::camera::{evaluate_camera_with_paths, ResolvedCamera};
+use crate::camera::{evaluate_camera_animated, ResolvedCamera};
 use crate::easing::Easing;
 use crate::keyframes::{evaluate_keyframe_track, AnimError};
 use crate::library::{feel_easing, lookup_motion_vocabulary, MotionCategory, MotionLibrary};
@@ -187,9 +187,14 @@ pub fn evaluate_with_paths_feel_and_canvas(
         }
     })?;
 
-    let total_frames = seconds_to_frames(scene.duration, fps)?.max(1);
-    let progress = (((frame as f64) + subframe) / (total_frames as f64)).clamp(0.0, 1.0);
-    let camera = evaluate_camera_with_paths(scene.camera.as_ref(), progress, paths);
+    let camera = evaluate_camera_animated(
+        scene.camera.as_ref(),
+        scene.duration,
+        fps,
+        frame,
+        subframe,
+        paths,
+    )?;
 
     Ok(EvaluatedScene {
         scene_id: scene.id.clone(),
@@ -582,16 +587,83 @@ fn evaluate_item_recursive(
                 .collect()
         })
         .unwrap_or_default();
+    let mut linked_values = std::collections::HashMap::new();
+    for (other_id, other_props) in props_by_id.iter() {
+        for (pk, pv) in other_props {
+            let num = match pv {
+                PropValue::Number(n) => Some(*n),
+                PropValue::Integer(i) => Some(*i as f64),
+                PropValue::Unit(Unit::Px(n)) => Some(*n),
+                PropValue::Unit(Unit::Percent(pct)) => {
+                    let dim = if pk == "y" || pk == "height" {
+                        canvas.1
+                    } else {
+                        canvas.0
+                    };
+                    Some(pct * dim / 100.0)
+                }
+                _ => None,
+            };
+            if let Some(v) = num {
+                linked_values.insert(format!("{other_id}.{pk}"), v);
+            }
+        }
+    }
+
+    if let Some(PropValue::Text(link_spec)) = props_by_id
+        .get(&item.id)
+        .and_then(|m| m.get("link"))
+        .cloned()
+    {
+        let link_spec = link_spec.trim();
+        if !link_spec.is_empty() {
+            let (dst_prop, src_ref) = link_spec.split_once('=').map_or_else(
+                || {
+                    let p = link_spec.rsplit('.').next().unwrap_or("x");
+                    (p, link_spec)
+                },
+                |(d, s)| (d.trim(), s.trim()),
+            );
+            if let Some(&src_val) = linked_values.get(src_ref) {
+                let offset = match props_by_id.get(&item.id).and_then(|m| m.get("link_offset")) {
+                    Some(PropValue::Number(n)) => *n,
+                    _ => 0.0,
+                };
+                let scale = match props_by_id.get(&item.id).and_then(|m| m.get("link_scale")) {
+                    Some(PropValue::Number(n)) => *n,
+                    _ => 1.0,
+                };
+                let linked_v = src_val * scale + offset;
+                let pv = if matches!(dst_prop, "x" | "y" | "width" | "height") {
+                    PropValue::Unit(Unit::Px(linked_v))
+                } else {
+                    PropValue::Number(linked_v)
+                };
+                raw_props.insert(dst_prop.to_owned(), prop_value_to_json(&pv));
+                if let Some(m) = props_by_id.get_mut(&item.id) {
+                    m.insert(dst_prop.to_owned(), pv);
+                }
+            }
+        }
+    }
+
     for (target_prop, expr_str) in expr_keys {
         let existing = props_by_id
             .get(&item.id)
             .and_then(|m| m.get(&target_prop))
             .cloned();
-        let (base_val, is_percent) = match existing {
-            Some(PropValue::Number(n)) => (n, None),
-            Some(PropValue::Unit(Unit::Px(n))) => (n, Some(false)),
-            Some(PropValue::Unit(Unit::Percent(n))) => (n, Some(true)),
-            _ => (0.0, None),
+        let (base_val, is_unit) = match existing {
+            Some(PropValue::Number(n)) => (n, false),
+            Some(PropValue::Unit(Unit::Px(n))) => (n, true),
+            Some(PropValue::Unit(Unit::Percent(pct))) => {
+                let dim = if target_prop == "y" || target_prop == "height" {
+                    canvas.1
+                } else {
+                    canvas.0
+                };
+                (pct * dim / 100.0, true)
+            }
+            _ => (0.0, false),
         };
         let ctx = crate::expressions::ExprContext {
             time: time_s,
@@ -600,17 +672,16 @@ fn evaluate_item_recursive(
             index: 0,
             seed: item_seed,
         };
-        let empty_links = std::collections::HashMap::new();
-        let val = crate::expressions::eval_expr(&expr_str, &ctx, &empty_links).map_err(|e| {
+        let val = crate::expressions::eval_expr(&expr_str, &ctx, &linked_values).map_err(|e| {
             AnimError::IncompatibleInterpolation {
                 prop: format!("expr_{target_prop}"),
                 detail: e.to_string(),
             }
         })?;
-        let pv = match is_percent {
-            Some(true) => PropValue::Unit(Unit::Percent(val)),
-            Some(false) => PropValue::Unit(Unit::Px(val)),
-            None => PropValue::Number(val),
+        let pv = if is_unit {
+            PropValue::Unit(Unit::Px(val))
+        } else {
+            PropValue::Number(val)
         };
         raw_props.insert(target_prop.clone(), prop_value_to_json(&pv));
         if let Some(m) = props_by_id.get_mut(&item.id) {

@@ -5,7 +5,7 @@ use crate::eval::{evaluate_with_paths_feel_and_canvas, prop_value_to_json, Evalu
 use crate::keyframes::interpolate_prop_value;
 use crate::keyframes::AnimError;
 use crate::time::{seconds_to_frames, TimeError};
-use sesmotion_core::{ItemRegistry, Project, TransitionKind};
+use sesmotion_core::{Item, ItemRegistry, ItemType, Project, SceneTree, TransitionKind};
 
 /// Result of evaluating a [`Project`] timeline at a global `(frame, subframe)`.
 #[derive(Debug, Clone, PartialEq)]
@@ -126,7 +126,7 @@ pub fn evaluate_project(
                 }
             }
 
-            let eval = evaluate_with_paths_feel_and_canvas(
+            let mut eval = evaluate_with_paths_feel_and_canvas(
                 scene,
                 fps,
                 registry,
@@ -139,6 +139,8 @@ pub fn evaluate_project(
                 f64::from(project.canvas.width),
                 f64::from(project.canvas.height),
             )?;
+            let local_time_s = (((local_frame as f64) + subframe) / f64::from(fps.max(1))).max(0.0);
+            expand_precomps_in_eval(&mut eval, project, registry, local_time_s, 0)?;
             return Ok(TimelineSample::Single(Box::new(eval)));
         }
         cursor = scene_end;
@@ -190,4 +192,132 @@ fn apply_match_cut_morph(from: &mut EvaluatedScene, to: &mut EvaluatedScene, pro
             }
         }
     }
+}
+
+fn expand_precomps_in_eval(
+    eval: &mut EvaluatedScene,
+    project: &Project,
+    registry: &ItemRegistry,
+    parent_time_s: f64,
+    depth: usize,
+) -> Result<(), AnimError> {
+    if depth >= 4 {
+        return Ok(());
+    }
+    let mut items = eval.tree.to_items();
+    let mut changed = false;
+
+    fn visit_items(
+        items: &mut [Item],
+        project: &Project,
+        registry: &ItemRegistry,
+        parent_time_s: f64,
+        depth: usize,
+        props_by_id: &mut indexmap::IndexMap<
+            String,
+            indexmap::IndexMap<String, sesmotion_core::PropValue>,
+        >,
+        changed: &mut bool,
+    ) -> Result<(), AnimError> {
+        for item in items.iter_mut() {
+            if item.item_type == ItemType::Precomp {
+                let scene_ref = item
+                    .props
+                    .get("scene_ref")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
+                if let Some(sub_scene) = project.scenes.iter().find(|s| s.id == scene_ref) {
+                    let t_off = item
+                        .props
+                        .get("time_offset")
+                        .and_then(serde_json::Value::as_f64)
+                        .unwrap_or(0.0);
+                    let t_scale = item
+                        .props
+                        .get("time_scale")
+                        .and_then(serde_json::Value::as_f64)
+                        .unwrap_or(1.0);
+                    let sub_t =
+                        ((parent_time_s - t_off) * t_scale).clamp(0.0, sub_scene.duration.max(0.0));
+                    let fps = project.canvas.fps.max(1);
+                    let sub_frame = (sub_t * f64::from(fps)).floor() as u64;
+                    let sub_frac = (sub_t * f64::from(fps) - (sub_frame as f64)).clamp(0.0, 0.9999);
+                    let mut sub_eval = evaluate_with_paths_feel_and_canvas(
+                        sub_scene,
+                        fps,
+                        registry,
+                        sub_frame,
+                        sub_frac,
+                        &project.markers,
+                        0.0,
+                        &project.paths,
+                        project.feel,
+                        f64::from(project.canvas.width),
+                        f64::from(project.canvas.height),
+                    )?;
+                    expand_precomps_in_eval(&mut sub_eval, project, registry, sub_t, depth + 1)?;
+                    let mut sub_items = sub_eval.tree.to_items();
+                    fn prefix_ids(
+                        list: &mut [Item],
+                        prefix: &str,
+                        src_props: &indexmap::IndexMap<
+                            String,
+                            indexmap::IndexMap<String, sesmotion_core::PropValue>,
+                        >,
+                        dst_props: &mut indexmap::IndexMap<
+                            String,
+                            indexmap::IndexMap<String, sesmotion_core::PropValue>,
+                        >,
+                    ) {
+                        for it in list.iter_mut() {
+                            let old_id = it.id.clone();
+                            let new_id = format!("{prefix}__{old_id}");
+                            if let Some(p) = src_props.get(&old_id) {
+                                dst_props.insert(new_id.clone(), p.clone());
+                            }
+                            it.id = new_id;
+                            prefix_ids(&mut it.children, prefix, src_props, dst_props);
+                        }
+                    }
+                    prefix_ids(&mut sub_items, &item.id, &sub_eval.props_by_id, props_by_id);
+                    item.item_type = ItemType::Group;
+                    item.props.shift_remove("scene_ref");
+                    item.props.shift_remove("time_offset");
+                    item.props.shift_remove("time_scale");
+                    item.children = sub_items;
+                    *changed = true;
+                }
+            } else if !item.children.is_empty() {
+                visit_items(
+                    &mut item.children,
+                    project,
+                    registry,
+                    parent_time_s,
+                    depth,
+                    props_by_id,
+                    changed,
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    visit_items(
+        &mut items,
+        project,
+        registry,
+        parent_time_s,
+        depth,
+        &mut eval.props_by_id,
+        &mut changed,
+    )?;
+    if changed {
+        eval.tree =
+            SceneTree::from_items(&items).map_err(|e| AnimError::IncompatibleInterpolation {
+                prop: "precomp".to_owned(),
+                detail: e.to_string(),
+            })?;
+    }
+    Ok(())
 }

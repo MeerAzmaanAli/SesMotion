@@ -223,8 +223,11 @@ pub fn parse_svg_to_ops(
         let map_y = |y: f64| target.y + ((y * eff_sy + eff_ty) - vb_y) * sy;
 
         let mut item_transform = transform;
-        item_transform.opacity *=
-            cur.opacity * attr_f64(tag, "opacity").unwrap_or(1.0).clamp(0.0, 1.0);
+        let css_op = css_attr(tag, elem_name, "opacity", &defs)
+            .and_then(|v| v.trim().parse::<f64>().ok())
+            .unwrap_or(1.0)
+            .clamp(0.0, 1.0);
+        item_transform.opacity *= cur.opacity * css_op;
         if eff_rot.abs() > 1e-9 {
             item_transform.rotation_deg += eff_rot;
             if let Some((rcx, rcy)) = lxf
@@ -1407,11 +1410,21 @@ fn parse_svg_defs(
     while let Some(lt) = e_rest.find('<') {
         let after = &e_rest[lt + 1..];
         let Some(gt) = after.find('>') else { break };
-        let tag_str = after[..gt].trim().trim_end_matches('/');
+        let raw_inner = after[..gt].trim();
+        let is_self_closing = raw_inner.ends_with('/');
+        let tag_str = raw_inner.trim_end_matches('/').trim();
         if let Some(id) = attr_str(tag_str, "id") {
             if !id.is_empty() && !tag_str.starts_with("svg") && !tag_str.starts_with("clipPath") {
-                defs.elements_by_id
-                    .insert(id.to_owned(), format!("<{tag_str}/>"));
+                if !is_self_closing && (tag_str.starts_with("g ") || tag_str == "g") {
+                    let body = &after[gt + 1..];
+                    if let Some(end_g) = body.find("</g>") {
+                        defs.elements_by_id
+                            .insert(id.to_owned(), format!("<{tag_str}>{}</g>", &body[..end_g]));
+                    }
+                } else {
+                    defs.elements_by_id
+                        .insert(id.to_owned(), format!("<{tag_str}/>"));
+                }
             }
         }
         e_rest = &after[gt + 1..];

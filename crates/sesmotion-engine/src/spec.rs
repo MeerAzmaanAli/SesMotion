@@ -72,7 +72,7 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
     SpecOutput {
         version: 1,
         item_types: vec![
-            "text", "rect", "ellipse", "line", "image", "svg", "group", "chart", "map", "video",
+            "text", "rect", "ellipse", "line", "path", "image", "svg", "group", "chart", "map", "video", "precomp",
         ],
         commands: vec![
             "add",
@@ -91,6 +91,7 @@ pub fn build_spec_with_tools(registry: &ToolRegistry) -> SpecOutput {
             "pack_set",
             "theme_set",
             "component",
+            "captions",
             "tool",
         ],
         presets: PRESET_NAMES.to_vec(),
@@ -166,7 +167,7 @@ pub fn spec_for_tier(tier: u8, registry: &ToolRegistry) -> serde_json::Value {
         }),
         2 => serde_json::json!({
             "tier": 2,
-            "item_types": ["text", "rect", "ellipse", "line", "image", "svg", "group", "chart", "map", "video"],
+            "item_types": ["text", "rect", "ellipse", "line", "path", "image", "svg", "group", "chart", "map", "video", "precomp"],
             "commands": full.commands,
             "easings": full.easings,
             "theme_tokens": full.theme_tokens,

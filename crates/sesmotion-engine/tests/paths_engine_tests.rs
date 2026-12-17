@@ -171,6 +171,7 @@ fn p20_t4_path_reuse_draw_on_trim_text_camera_and_mask() {
         preset: None,
         path: Some("cam_wave".to_owned()),
         path_ease: Some("linear".to_owned()),
+        anims: Vec::new(),
     });
     session = Session::from_project(proj).expect("reload");
 

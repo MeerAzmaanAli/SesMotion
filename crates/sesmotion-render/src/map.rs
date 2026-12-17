@@ -40,10 +40,39 @@ pub fn parse_geojson_to_ops(
         Vec::new()
     };
 
-    // Collect polygons and global bounding box
-    let mut regions: Vec<(String, Vec<(f64, f64)>)> = Vec::new();
+    // Collect regions (multi-ring polygons, polylines, points) and global bounding box
+    enum GeoShape {
+        Rings(Vec<Vec<(f64, f64)>>),
+        Line(Vec<(f64, f64)>),
+        Point(f64, f64),
+    }
+    let mut regions: Vec<(String, GeoShape)> = Vec::new();
     let (mut min_x, mut min_y) = (f64::INFINITY, f64::INFINITY);
     let (mut max_x, mut max_y) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+
+    let parse_ring = |ring: &[Value],
+                      min_x: &mut f64,
+                      min_y: &mut f64,
+                      max_x: &mut f64,
+                      max_y: &mut f64|
+     -> Vec<(f64, f64)> {
+        let mut pts = Vec::with_capacity(ring.len());
+        for pt in ring {
+            if let Some(arr) = pt.as_array() {
+                if let (Some(x), Some(y)) = (
+                    arr.first().and_then(Value::as_f64),
+                    arr.get(1).and_then(Value::as_f64),
+                ) {
+                    *min_x = min_x.min(x);
+                    *min_y = min_y.min(y);
+                    *max_x = max_x.max(x);
+                    *max_y = max_y.max(y);
+                    pts.push((x, y));
+                }
+            }
+        }
+        pts
+    };
 
     for (idx, feat) in features.iter().enumerate() {
         let name = feat
@@ -64,36 +93,50 @@ pub fn parse_geojson_to_ops(
         let Some(coords) = geom.get("coordinates").and_then(Value::as_array) else {
             continue;
         };
-        let ring = match geom.get("type").and_then(Value::as_str) {
-            Some("Polygon") => coords.first().and_then(Value::as_array),
-            Some("MultiPolygon") => coords
-                .first()
-                .and_then(Value::as_array)
-                .and_then(|p| p.first())
-                .and_then(Value::as_array),
-            _ => None,
-        };
-        let Some(ring) = ring else {
-            continue;
-        };
-
-        let mut pts = Vec::with_capacity(ring.len());
-        for pt in ring {
-            if let Some(arr) = pt.as_array() {
+        match geom.get("type").and_then(Value::as_str) {
+            Some("Polygon") => {
+                let rings: Vec<Vec<(f64, f64)>> = coords
+                    .iter()
+                    .filter_map(Value::as_array)
+                    .map(|r| parse_ring(r, &mut min_x, &mut min_y, &mut max_x, &mut max_y))
+                    .filter(|pts| pts.len() >= 2)
+                    .collect();
+                if !rings.is_empty() {
+                    regions.push((label, GeoShape::Rings(rings)));
+                }
+            }
+            Some("MultiPolygon") => {
+                for poly in coords.iter().filter_map(Value::as_array) {
+                    let rings: Vec<Vec<(f64, f64)>> = poly
+                        .iter()
+                        .filter_map(Value::as_array)
+                        .map(|r| parse_ring(r, &mut min_x, &mut min_y, &mut max_x, &mut max_y))
+                        .filter(|pts| pts.len() >= 2)
+                        .collect();
+                    if !rings.is_empty() {
+                        regions.push((label.clone(), GeoShape::Rings(rings)));
+                    }
+                }
+            }
+            Some("LineString") => {
+                let pts = parse_ring(coords, &mut min_x, &mut min_y, &mut max_x, &mut max_y);
+                if pts.len() >= 2 {
+                    regions.push((label, GeoShape::Line(pts)));
+                }
+            }
+            Some("Point") => {
                 if let (Some(x), Some(y)) = (
-                    arr.first().and_then(Value::as_f64),
-                    arr.get(1).and_then(Value::as_f64),
+                    coords.first().and_then(Value::as_f64),
+                    coords.get(1).and_then(Value::as_f64),
                 ) {
                     min_x = min_x.min(x);
                     min_y = min_y.min(y);
                     max_x = max_x.max(x);
                     max_y = max_y.max(y);
-                    pts.push((x, y));
+                    regions.push((label, GeoShape::Point(x, y)));
                 }
             }
-        }
-        if pts.len() >= 2 {
-            regions.push((label, pts));
+            _ => {}
         }
     }
 
@@ -117,37 +160,98 @@ pub fn parse_geojson_to_ops(
     let mut ops = Vec::new();
     let font = BuiltinFont;
 
-    for (r_idx, (label, pts)) in regions.iter().enumerate() {
+    for (r_idx, (label, shape)) in regions.iter().enumerate() {
         let is_hl = !highlight.is_empty() && label.eq_ignore_ascii_case(highlight);
         let r_fill = if is_hl { highlight_fill } else { fill };
 
         let (mut r_min_x, mut r_min_y) = (f64::INFINITY, f64::INFINITY);
         let (mut r_max_x, mut r_max_y) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
-        let mut poly_pts = Vec::with_capacity(pts.len());
-        for &(gx, gy) in pts {
-            let (px, py) = project(gx, gy);
-            r_min_x = r_min_x.min(px);
-            r_min_y = r_min_y.min(py);
-            r_max_x = r_max_x.max(px);
-            r_max_y = r_max_y.max(py);
-            poly_pts.push([px, py]);
-        }
 
-        ops.push(DrawOp {
-            item_id: format!("{item_id}_region_{r_idx}"),
-            transform,
-            effects: LayerEffects::default(),
-            shape: DrawShape::Polygon {
-                subpaths: vec![poly_pts],
-                closed: true,
-                even_odd: false,
-                fill: Some(Paint::Solid(r_fill)),
-                stroke: Some(Stroke {
-                    paint: Paint::Solid(stroke_color),
-                    width: 2.0,
-                }),
-            },
-        });
+        match shape {
+            GeoShape::Rings(rings) => {
+                let mut subpaths = Vec::with_capacity(rings.len());
+                for pts in rings {
+                    let mut poly_pts = Vec::with_capacity(pts.len());
+                    for &(gx, gy) in pts {
+                        let (px, py) = project(gx, gy);
+                        r_min_x = r_min_x.min(px);
+                        r_min_y = r_min_y.min(py);
+                        r_max_x = r_max_x.max(px);
+                        r_max_y = r_max_y.max(py);
+                        poly_pts.push([px, py]);
+                    }
+                    subpaths.push(poly_pts);
+                }
+                let has_holes = subpaths.len() > 1;
+                ops.push(DrawOp {
+                    item_id: format!("{item_id}_region_{r_idx}"),
+                    transform,
+                    effects: LayerEffects::default(),
+                    shape: DrawShape::Polygon {
+                        subpaths,
+                        closed: true,
+                        even_odd: has_holes,
+                        fill: Some(Paint::Solid(r_fill)),
+                        stroke: Some(Stroke {
+                            paint: Paint::Solid(stroke_color),
+                            width: 2.0,
+                        }),
+                    },
+                });
+            }
+            GeoShape::Line(pts) => {
+                let mut line_pts = Vec::with_capacity(pts.len());
+                for &(gx, gy) in pts {
+                    let (px, py) = project(gx, gy);
+                    r_min_x = r_min_x.min(px);
+                    r_min_y = r_min_y.min(py);
+                    r_max_x = r_max_x.max(px);
+                    r_max_y = r_max_y.max(py);
+                    line_pts.push([px, py]);
+                }
+                ops.push(DrawOp {
+                    item_id: format!("{item_id}_region_{r_idx}"),
+                    transform,
+                    effects: LayerEffects::default(),
+                    shape: DrawShape::Polygon {
+                        subpaths: vec![line_pts],
+                        closed: false,
+                        even_odd: false,
+                        fill: None,
+                        stroke: Some(Stroke {
+                            paint: Paint::Solid(stroke_color),
+                            width: 2.5,
+                        }),
+                    },
+                });
+            }
+            GeoShape::Point(gx, gy) => {
+                let (px, py) = project(*gx, *gy);
+                let r = 6.0;
+                r_min_x = px - r;
+                r_min_y = py - r;
+                r_max_x = px + r;
+                r_max_y = py + r;
+                ops.push(DrawOp {
+                    item_id: format!("{item_id}_region_{r_idx}"),
+                    transform,
+                    effects: LayerEffects::default(),
+                    shape: DrawShape::Ellipse {
+                        rect: RectPx {
+                            x: px - r,
+                            y: py - r,
+                            width: r * 2.0,
+                            height: r * 2.0,
+                        },
+                        fill: Some(Paint::Solid(r_fill)),
+                        stroke: Some(Stroke {
+                            paint: Paint::Solid(stroke_color),
+                            width: 1.5,
+                        }),
+                    },
+                });
+            }
+        }
 
         if show_labels {
             let lbl_rect = RectPx {

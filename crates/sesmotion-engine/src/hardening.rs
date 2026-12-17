@@ -223,15 +223,40 @@ pub fn run_conform_area(area: &str, min_pass_rate: f64) -> ConformReport {
 
     let cases = match area {
         "svg_import" | "svg" => {
+            use sesmotion_render::Renderer as _;
             let basic_svg = r##"<svg viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" rx="5" ry="5" fill="#ff0000"/><circle cx="50" cy="50" r="20" fill="#ffffff"/></svg>"##;
             let rect_circle_ok =
                 sesmotion_render::parse_svg_to_ops(basic_svg, "c1", rect_100(), id_t2d())
-                    .map(|ops| ops.len() == 2)
+                    .and_then(|ops| {
+                        let dl = sesmotion_render::DisplayList {
+                            width: 100,
+                            height: 100,
+                            background: sesmotion_render::Rgba8::BLACK,
+                            ops,
+                        };
+                        sesmotion_render::SoftwareRenderer.render(&dl)
+                    })
+                    .map(|fb| {
+                        fb.rgba
+                            .as_chunks::<4>()
+                            .0
+                            .iter()
+                            .any(|p| p[0] > 200 && p[1] < 20)
+                    })
                     .unwrap_or(false);
 
-            let path_svg = r##"<svg viewBox="0 0 100 100"><path d="M10 10 C 20 20, 40 20, 50 10 A 20 20 0 1 0 80 50 Z" fill="#000000"/><g transform="translate(5,5)"><polygon points="0,0 10,0 5,10" fill="#ff0000"/></g></svg>"##;
+            let path_svg = r##"<svg viewBox="0 0 100 100"><path d="M10 10 C 20 20, 40 20, 50 10 A 20 20 0 1 0 80 50 Z" fill="#00ff00"/><g transform="translate(5,5)"><polygon points="0,0 10,0 5,10" fill="#ff0000"/></g></svg>"##;
             let path_ok = sesmotion_render::parse_svg_to_ops(path_svg, "c2", rect_100(), id_t2d())
-                .map(|ops| ops.len() == 2)
+                .and_then(|ops| {
+                    let dl = sesmotion_render::DisplayList {
+                        width: 100,
+                        height: 100,
+                        background: sesmotion_render::Rgba8::BLACK,
+                        ops,
+                    };
+                    sesmotion_render::SoftwareRenderer.render(&dl)
+                })
+                .map(|fb| fb.rgba.as_chunks::<4>().0.iter().any(|p| p[1] > 200))
                 .unwrap_or(false);
 
             vec![
@@ -239,13 +264,14 @@ pub fn run_conform_area(area: &str, min_pass_rate: f64) -> ConformReport {
                     id: "SVG-01..05".to_owned(),
                     feature_key: "svg.basic_shapes".to_owned(),
                     passed: rect_circle_ok,
-                    details: "rect(rx,ry) + circle + viewBox".to_owned(),
+                    details: "rect(rx,ry) + circle + viewBox pixel-verified".to_owned(),
                 },
                 ConformCaseResult {
                     id: "SVG-07..13".to_owned(),
                     feature_key: "svg.path.curves_arcs_groups".to_owned(),
                     passed: path_ok,
-                    details: "cubic bezier, arc, polygon, group transform".to_owned(),
+                    details: "cubic bezier, arc, polygon, group transform pixel-verified"
+                        .to_owned(),
                 },
             ]
         }

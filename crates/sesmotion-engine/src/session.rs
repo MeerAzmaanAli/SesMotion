@@ -17,7 +17,7 @@ use sesmotion_encode::{
     write_wav_mono, DoctorReport, ExportStats, FfmpegPipeSink, FrameCache, GifSink,
     PngSequenceSink, QualityPreset, DEFAULT_SAMPLE_RATE,
 };
-use sesmotion_render::{Rgba8, SoftwareRenderer};
+use sesmotion_render::{Renderer, Rgba8, SoftwareRenderer};
 use sesmotion_script::{
     default_personal_dir, project_tools_dir, validate_manifest, CanvasView, SandboxLimits,
     SceneItemView, SceneView, ToolDefinition, ToolManifest, ToolRegistry, ToolScope,
@@ -792,6 +792,35 @@ impl Session {
                 }
                 Command::PackSet { pack } => {
                     self.project.pack = pack.clone();
+                    if let Some(p) = pack.as_deref() {
+                        match p {
+                            "pack:paper_collage" => {
+                                if self.project.feel.is_none() {
+                                    self.project.feel = Some(sesmotion_core::Feel::Bouncy);
+                                }
+                                if self.project.canvas.background.is_none() {
+                                    self.project.canvas.background = Some("#F4E9D8".to_owned());
+                                }
+                            }
+                            "pack:kinetic_type" => {
+                                if self.project.feel.is_none() {
+                                    self.project.feel = Some(sesmotion_core::Feel::Snappy);
+                                }
+                                if self.project.canvas.background.is_none() {
+                                    self.project.canvas.background = Some("#0E1116".to_owned());
+                                }
+                            }
+                            "pack:flat_explainer" => {
+                                if self.project.feel.is_none() {
+                                    self.project.feel = Some(sesmotion_core::Feel::Smooth);
+                                }
+                                if self.project.canvas.background.is_none() {
+                                    self.project.canvas.background = Some("#F8FAFC".to_owned());
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
                 }
                 Command::ThemeSet { theme } => {
                     self.project.theme = theme.clone();
@@ -815,6 +844,73 @@ impl Session {
                     let comp_cmds =
                         crate::style::build_component_commands(parsed_kind, id, params)?;
                     pending_tree_cmds.extend(comp_cmds);
+                }
+                Command::Captions {
+                    src,
+                    id_prefix,
+                    preset,
+                } => {
+                    let raw_text = if std::path::Path::new(src).exists() {
+                        std::fs::read_to_string(src).map_err(|e| {
+                            StructuredError::new(
+                                "E_IO_READ",
+                                src,
+                                e.to_string(),
+                                "Verify the caption file exists and is readable.",
+                            )
+                        })?
+                    } else if let Some(base) = &self.base_dir {
+                        let rel = base.join(src);
+                        if rel.exists() {
+                            std::fs::read_to_string(&rel).map_err(|e| {
+                                StructuredError::new(
+                                    "E_IO_READ",
+                                    rel.display().to_string(),
+                                    e.to_string(),
+                                    "Verify the caption file is readable.",
+                                )
+                            })?
+                        } else {
+                            src.clone()
+                        }
+                    } else {
+                        src.clone()
+                    };
+                    let words = if raw_text.trim_start().starts_with('[')
+                        || raw_text.trim_start().starts_with('{')
+                    {
+                        sesmotion_anim::parse_word_timings_json(&raw_text)
+                    } else {
+                        sesmotion_anim::parse_srt_word_timings(&raw_text)
+                    }
+                    .map_err(|e| {
+                        StructuredError::new(
+                            "E_INVALID_CAPTIONS",
+                            "command.captions",
+                            e.to_string(),
+                            "Provide valid SRT or JSON word-timing captions.",
+                        )
+                    })?;
+                    let mut style = sesmotion_anim::CaptionStyle::default();
+                    if let Some(p) = preset {
+                        style.preset = p.clone();
+                    }
+                    let prefix = id_prefix.as_deref().unwrap_or("cap");
+                    let (cap_items, cap_markers) =
+                        sesmotion_anim::build_caption_items(&words, prefix, &style);
+                    self.project.markers.extend(cap_markers);
+                    for item in cap_items {
+                        pending_tree_cmds.push(Command::Add {
+                            id: item.id,
+                            item_type: item.item_type,
+                            props: item.props,
+                            anims: item.anims,
+                            parent: None,
+                            z_index: None,
+                            z: item.z,
+                            pivot: item.pivot,
+                        });
+                    }
                 }
                 Command::Tool { name, args } => {
                     if !pending_tree_cmds.is_empty() {
@@ -943,6 +1039,102 @@ impl Session {
             format!("unknown item '{id}'"),
             "Call `get` with no item_id to list available item ids.",
         ))
+    }
+
+    /// Measures the exact rendered pixel bounding box of `item_id` at `time_s` (`P52`, `P58`).
+    ///
+    /// # Errors
+    /// Returns [`StructuredError`] if `item_id` is missing or evaluation/rendering fails.
+    pub fn measure(&self, item_id: &str, time_s: f64) -> Result<Value, StructuredError> {
+        let proj = self.resolve_project_assets(false)?;
+        let fps = proj.canvas.fps.max(1);
+        let frame = (time_s.max(0.0) * f64::from(fps)).round() as u64;
+        let sample =
+            sesmotion_anim::evaluate_project(&proj, &self.registry, frame, 0.0).map_err(|e| {
+                StructuredError::new(
+                    "E_MEASURE_FAILED",
+                    format!("items.{item_id}"),
+                    e.to_string(),
+                    "Ensure project scenes and animations are valid at this time.",
+                )
+            })?;
+        let eval = match sample {
+            sesmotion_anim::TimelineSample::Single(ev) => ev,
+            sesmotion_anim::TimelineSample::Transition { from, .. } => from,
+        };
+        let mut dl = sesmotion_render::build_display_list_with_paths(
+            &eval.tree,
+            &self.registry,
+            proj.canvas.width,
+            proj.canvas.height,
+            Rgba8::TRANSPARENT,
+            &self.theme_tokens,
+            &proj.paths,
+        )
+        .map_err(|e| {
+            StructuredError::new(
+                "E_MEASURE_FAILED",
+                format!("items.{item_id}"),
+                e.to_string(),
+                "Check item properties.",
+            )
+        })?;
+        let prefix = format!("{item_id}_");
+        dl.ops
+            .retain(|op| op.item_id == item_id || op.item_id.starts_with(&prefix));
+        if dl.ops.is_empty() {
+            return Err(StructuredError::new(
+                "E_UNKNOWN_ITEM",
+                format!("items.{item_id}"),
+                format!("item '{item_id}' not found or produced no draw ops at {time_s}s"),
+                "Call `get` to inspect available item IDs.",
+            ));
+        }
+        let fb = SoftwareRenderer.render(&dl).map_err(|e| {
+            StructuredError::new(
+                "E_MEASURE_FAILED",
+                format!("items.{item_id}"),
+                e.to_string(),
+                "Check item properties and assets.",
+            )
+        })?;
+        let (mut min_x, mut min_y) = (fb.width, fb.height);
+        let (mut max_x, mut max_y) = (0_u32, 0_u32);
+        let mut lit_px = 0_u64;
+        for py in 0..fb.height {
+            let row = (py as usize) * (fb.width as usize) * 4;
+            for px in 0..fb.width {
+                if fb.rgba[row + (px as usize) * 4 + 3] > 0 {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px);
+                    max_y = max_y.max(py);
+                    lit_px += 1;
+                }
+            }
+        }
+        if lit_px == 0 {
+            return Ok(json!({
+                "id": item_id,
+                "time_s": time_s,
+                "visible": false,
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "lit_pixels": 0,
+            }));
+        }
+        Ok(json!({
+            "id": item_id,
+            "time_s": time_s,
+            "visible": true,
+            "x": min_x,
+            "y": min_y,
+            "width": max_x - min_x + 1,
+            "height": max_y - min_y + 1,
+            "lit_pixels": lit_px,
+        }))
     }
 
     /// Runs `undo`, `redo`, `list`, or `diff` on the active scene's snapshot history.
@@ -1471,12 +1663,14 @@ fn collect_scene_item_views(
             sesmotion_core::ItemType::Rect => "rect",
             sesmotion_core::ItemType::Ellipse => "ellipse",
             sesmotion_core::ItemType::Line => "line",
+            sesmotion_core::ItemType::Path => "path",
             sesmotion_core::ItemType::Image => "image",
             sesmotion_core::ItemType::Svg => "svg",
             sesmotion_core::ItemType::Group => "group",
             sesmotion_core::ItemType::Chart => "chart",
             sesmotion_core::ItemType::Map => "map",
             sesmotion_core::ItemType::Video => "video",
+            sesmotion_core::ItemType::Precomp => "precomp",
         };
         out.push(SceneItemView {
             id: item.id.clone(),

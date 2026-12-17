@@ -149,8 +149,10 @@ fn resolve_node(
 
     let x = get_unit(&props, "x", Unit::Percent(50.0));
     let y = get_unit(&props, "y", Unit::Percent(50.0));
-    let width = get_unit(&props, "width", Unit::Px(200.0));
-    let height = get_unit(
+    let scale_x = get_number(&props, "scale_x", 1.0).max(0.0);
+    let scale_y = get_number(&props, "scale_y", 1.0).max(0.0);
+    let raw_w = get_unit(&props, "width", Unit::Px(200.0));
+    let raw_h = get_unit(
         &props,
         "height",
         if node.item_type == ItemType::Text {
@@ -159,6 +161,14 @@ fn resolve_node(
             Unit::Px(200.0)
         },
     );
+    let width = match raw_w {
+        Unit::Px(v) => Unit::Px((v * scale_x).max(0.0)),
+        Unit::Percent(v) => Unit::Percent((v * scale_x).max(0.0)),
+    };
+    let height = match raw_h {
+        Unit::Px(v) => Unit::Px((v * scale_y).max(0.0)),
+        Unit::Percent(v) => Unit::Percent((v * scale_y).max(0.0)),
+    };
     let anchor = get_anchor(&props, "anchor", Anchor::Center);
     let local_rotation_deg = get_number(&props, "rotation", 0.0);
     let local_scale = get_number(&props, "scale", 1.0);

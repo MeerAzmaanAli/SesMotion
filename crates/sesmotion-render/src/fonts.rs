@@ -155,9 +155,26 @@ pub struct TrueTypeFontMetrics {
     pub font: Arc<FontVec>,
 }
 
+/// Computes an `ab_glyph::PxScale` whose `'H'` cap-height matches `target_cap_px` (`P52`).
+#[must_use]
+pub fn cap_height_scale(font: &FontVec, target_cap_px: f64) -> PxScale {
+    let target = target_cap_px.max(4.0);
+    let ref_px = 100.0_f32;
+    let glyph = font.glyph_id('H').with_scale(ref_px);
+    if let Some(outlined) = font.outline_glyph(glyph) {
+        let cap_h = f64::from(outlined.px_bounds().height());
+        if cap_h > 1.0 {
+            return PxScale::from((target * (f64::from(ref_px) / cap_h)).max(4.0) as f32);
+        }
+    }
+    let scaled = font.as_scaled(PxScale::from(ref_px));
+    let asc = f64::from(scaled.ascent()).max(1.0);
+    PxScale::from((target * (f64::from(ref_px) / asc)).max(4.0) as f32)
+}
+
 impl FontMetrics for TrueTypeFontMetrics {
     fn advance(&self, ch: char, size_px: f64) -> f64 {
-        let scaled = self.font.as_scaled(PxScale::from(size_px as f32));
+        let scaled = self.font.as_scaled(cap_height_scale(&self.font, size_px));
         let glyph_id = self.font.glyph_id(ch);
         f64::from(scaled.h_advance(glyph_id))
     }

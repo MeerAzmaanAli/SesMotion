@@ -39,6 +39,22 @@ pub struct LayerEffects {
     pub mask_polygon: Option<Vec<(f64, f64)>>,
     /// Blend mode for compositing onto the canvas.
     pub blend_mode: BlendMode,
+    /// Horizontal skew angle in degrees (`P50`).
+    pub skew_x: f64,
+    /// Vertical skew angle in degrees (`P50`).
+    pub skew_y: f64,
+    /// Arc bend sagitta fraction `-1.0..=1.0` (`P50`).
+    pub bend_amount: f64,
+    /// Bend axis angle in degrees (`P50`).
+    pub bend_angle: f64,
+    /// S-curve bend amplitude `-1.0..=1.0` (`P50`).
+    pub bend_s: f64,
+    /// Film grain amount `0.0..=1.0` (`P57`).
+    pub grain_amount: f64,
+    /// Film grain spatial scale (`>= 1.0`, `P57`).
+    pub grain_scale: f64,
+    /// Film grain seed (`P57`).
+    pub grain_seed: u64,
 }
 
 impl LayerEffects {
@@ -50,6 +66,11 @@ impl LayerEffects {
             && self.glow.is_none()
             && self.mask_polygon.is_none()
             && self.blend_mode == BlendMode::Normal
+            && self.skew_x.abs() <= 1e-6
+            && self.skew_y.abs() <= 1e-6
+            && self.bend_amount.abs() <= 1e-6
+            && self.bend_s.abs() <= 1e-6
+            && self.grain_amount <= 1e-6
     }
 }
 

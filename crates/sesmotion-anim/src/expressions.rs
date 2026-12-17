@@ -109,7 +109,10 @@ pub fn expr_clamp(v: f64, min: f64, max: f64) -> f64 {
     v.clamp(min, max)
 }
 
-/// Evaluates a single expression string against `ctx` and `linked_values` (`P24-T1`).
+/// Evaluates a single expression string against `ctx` and `linked_values` (`P24-T1`, `P54`).
+///
+/// Supports `+`, `-`, `*`, `/`, `%`, unary `-`, parentheses, identifiers (`time`, `frame`, `value`, `index`),
+/// linked property references (`item.prop`), and nested function calls (`wiggle`, `clamp`, `linear`, `ease`, `noise`, `sin`, `cos`, `abs`).
 ///
 /// # Errors
 /// Returns [`ExprError::InvalidExpr`] if the expression cannot be parsed.
@@ -118,81 +121,202 @@ pub fn eval_expr(
     ctx: &ExprContext,
     linked_values: &HashMap<String, f64>,
 ) -> Result<f64, ExprError> {
-    let trimmed = expr.trim();
-    match trimmed {
-        "time" => return Ok(ctx.time),
-        "frame" => return Ok(f64::from(ctx.frame)),
-        "value" => return Ok(ctx.value),
-        "index" => return Ok(ctx.index as f64),
-        _ => {}
+    let mut parser = ExprParser {
+        src: expr.trim(),
+        pos: 0,
+        ctx,
+        linked_values,
+    };
+    let val = parser.parse_add_sub()?;
+    parser.skip_ws();
+    if parser.pos != parser.src.len() {
+        return Err(ExprError::InvalidExpr(format!(
+            "unsupported expression: '{}'",
+            expr.trim()
+        )));
     }
-    if let Some(&v) = linked_values.get(trimmed) {
-        return Ok(v);
+    Ok(val)
+}
+
+struct ExprParser<'a> {
+    src: &'a str,
+    pos: usize,
+    ctx: &'a ExprContext,
+    linked_values: &'a HashMap<String, f64>,
+}
+
+impl<'a> ExprParser<'a> {
+    fn rest(&self) -> &'a str {
+        &self.src[self.pos..]
     }
-    if let Ok(num) = trimmed.parse::<f64>() {
-        return Ok(num);
-    }
-    if let Some(inner) = trimmed
-        .strip_prefix("wiggle(")
-        .and_then(|s| s.strip_suffix(')'))
-    {
-        let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
-        if parts.len() == 2 {
-            let freq = eval_expr(parts[0], ctx, linked_values)?;
-            let amp = eval_expr(parts[1], ctx, linked_values)?;
-            return Ok(expr_wiggle(ctx, freq, amp));
+
+    fn skip_ws(&mut self) {
+        while let Some(ch) = self.rest().chars().next() {
+            if ch.is_whitespace() {
+                self.pos += ch.len_utf8();
+            } else {
+                break;
+            }
         }
     }
-    if let Some(inner) = trimmed
-        .strip_prefix("clamp(")
-        .and_then(|s| s.strip_suffix(')'))
-    {
-        let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
-        if parts.len() == 3 {
-            let v = eval_expr(parts[0], ctx, linked_values)?;
-            let lo = eval_expr(parts[1], ctx, linked_values)?;
-            let hi = eval_expr(parts[2], ctx, linked_values)?;
-            return Ok(expr_clamp(v, lo, hi));
+
+    fn parse_add_sub(&mut self) -> Result<f64, ExprError> {
+        let mut lhs = self.parse_mul_div()?;
+        loop {
+            self.skip_ws();
+            if self.rest().starts_with('+') {
+                self.pos += 1;
+                lhs += self.parse_mul_div()?;
+            } else if self.rest().starts_with('-') {
+                self.pos += 1;
+                lhs -= self.parse_mul_div()?;
+            } else {
+                break;
+            }
+        }
+        Ok(lhs)
+    }
+
+    fn parse_mul_div(&mut self) -> Result<f64, ExprError> {
+        let mut lhs = self.parse_unary()?;
+        loop {
+            self.skip_ws();
+            if self.rest().starts_with('*') {
+                self.pos += 1;
+                lhs *= self.parse_unary()?;
+            } else if self.rest().starts_with('/') {
+                self.pos += 1;
+                let rhs = self.parse_unary()?;
+                lhs = if rhs.abs() < 1e-12 { 0.0 } else { lhs / rhs };
+            } else if self.rest().starts_with('%') {
+                self.pos += 1;
+                let rhs = self.parse_unary()?;
+                lhs = if rhs.abs() < 1e-12 { 0.0 } else { lhs % rhs };
+            } else {
+                break;
+            }
+        }
+        Ok(lhs)
+    }
+
+    fn parse_unary(&mut self) -> Result<f64, ExprError> {
+        self.skip_ws();
+        if self.rest().starts_with('-') {
+            self.pos += 1;
+            return Ok(-self.parse_unary()?);
+        }
+        if self.rest().starts_with('+') {
+            self.pos += 1;
+            return self.parse_unary();
+        }
+        self.parse_primary()
+    }
+
+    fn parse_primary(&mut self) -> Result<f64, ExprError> {
+        self.skip_ws();
+        if self.rest().starts_with('(') {
+            self.pos += 1;
+            let v = self.parse_add_sub()?;
+            self.skip_ws();
+            if !self.rest().starts_with(')') {
+                return Err(ExprError::InvalidExpr(format!(
+                    "missing ')' in expression: '{}'",
+                    self.src
+                )));
+            }
+            self.pos += 1;
+            return Ok(v);
+        }
+
+        // Number literal
+        let start = self.pos;
+        let mut has_digit = false;
+        let mut has_dot = false;
+        for ch in self.rest().chars() {
+            if ch.is_ascii_digit() {
+                has_digit = true;
+                self.pos += 1;
+            } else if ch == '.' && !has_dot && has_digit {
+                has_dot = true;
+                self.pos += 1;
+            } else {
+                break;
+            }
+        }
+        if has_digit {
+            let num_str = &self.src[start..self.pos];
+            return num_str
+                .parse::<f64>()
+                .map_err(|_| ExprError::InvalidExpr(format!("invalid number '{num_str}'")));
+        }
+        self.pos = start;
+
+        // Identifier or function call (allows dots for `item.prop`)
+        let id_start = self.pos;
+        for ch in self.rest().chars() {
+            if ch.is_ascii_alphanumeric() || ch == '_' || ch == '.' {
+                self.pos += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+        let ident = &self.src[id_start..self.pos];
+        if ident.is_empty() {
+            return Err(ExprError::InvalidExpr(format!(
+                "unsupported expression: '{}'",
+                self.src
+            )));
+        }
+
+        self.skip_ws();
+        if self.rest().starts_with('(') {
+            self.pos += 1;
+            let mut args = Vec::new();
+            self.skip_ws();
+            if !self.rest().starts_with(')') {
+                loop {
+                    args.push(self.parse_add_sub()?);
+                    self.skip_ws();
+                    if self.rest().starts_with(',') {
+                        self.pos += 1;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            self.skip_ws();
+            if !self.rest().starts_with(')') {
+                return Err(ExprError::InvalidExpr(format!(
+                    "missing ')' after {ident}(...)"
+                )));
+            }
+            self.pos += 1;
+            return match (ident, args.as_slice()) {
+                ("wiggle", [freq, amp]) => Ok(expr_wiggle(self.ctx, *freq, *amp)),
+                ("clamp", [v, lo, hi]) => Ok(expr_clamp(*v, *lo, *hi)),
+                ("linear", [t, t0, t1, v0, v1]) => Ok(expr_linear(*t, *t0, *t1, *v0, *v1)),
+                ("ease", [t, t0, t1, v0, v1]) => Ok(expr_ease(*t, *t0, *t1, *v0, *v1)),
+                ("noise", [x]) => Ok(seeded_noise(self.ctx.seed, *x)),
+                ("sin", [x]) => Ok(x.sin()),
+                ("cos", [x]) => Ok(x.cos()),
+                ("abs", [x]) => Ok(x.abs()),
+                _ => Err(ExprError::InvalidExpr(format!(
+                    "unsupported expression: '{}'",
+                    self.src
+                ))),
+            };
+        }
+
+        match ident {
+            "time" => Ok(self.ctx.time),
+            "frame" => Ok(f64::from(self.ctx.frame)),
+            "value" => Ok(self.ctx.value),
+            "index" => Ok(self.ctx.index as f64),
+            other => self.linked_values.get(other).copied().ok_or_else(|| {
+                ExprError::InvalidExpr(format!("unsupported expression: '{other}'"))
+            }),
         }
     }
-    if let Some(inner) = trimmed
-        .strip_prefix("linear(")
-        .and_then(|s| s.strip_suffix(')'))
-    {
-        let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
-        if parts.len() == 5 {
-            let t = eval_expr(parts[0], ctx, linked_values)?;
-            let t0 = eval_expr(parts[1], ctx, linked_values)?;
-            let t1 = eval_expr(parts[2], ctx, linked_values)?;
-            let v0 = eval_expr(parts[3], ctx, linked_values)?;
-            let v1 = eval_expr(parts[4], ctx, linked_values)?;
-            return Ok(expr_linear(t, t0, t1, v0, v1));
-        }
-    }
-    if let Some(inner) = trimmed
-        .strip_prefix("ease(")
-        .and_then(|s| s.strip_suffix(')'))
-    {
-        let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
-        if parts.len() == 5 {
-            let t = eval_expr(parts[0], ctx, linked_values)?;
-            let t0 = eval_expr(parts[1], ctx, linked_values)?;
-            let t1 = eval_expr(parts[2], ctx, linked_values)?;
-            let v0 = eval_expr(parts[3], ctx, linked_values)?;
-            let v1 = eval_expr(parts[4], ctx, linked_values)?;
-            return Ok(expr_ease(t, t0, t1, v0, v1));
-        }
-    }
-    if let Some(inner) = trimmed
-        .strip_prefix("noise(")
-        .and_then(|s| s.strip_suffix(')'))
-    {
-        let x = eval_expr(inner, ctx, linked_values)?;
-        return Ok(seeded_noise(ctx.seed, x));
-    }
-    Err(ExprError::InvalidExpr(format!(
-        "unsupported expression: '{trimmed}'"
-    )))
 }
 
 /// Property dependency graph with cycle detection (`P24-T2`).

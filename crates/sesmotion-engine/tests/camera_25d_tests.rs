@@ -23,6 +23,7 @@ fn p13_five_layer_parallax_camera_presets_dof_and_validation() {
             preset: None,
             path: None,
             path_ease: None,
+            anims: Vec::new(),
         }),
         0.5,
     )
@@ -57,6 +58,7 @@ fn p13_five_layer_parallax_camera_presets_dof_and_validation() {
             preset: Some(preset.to_owned()),
             path: None,
             path_ease: None,
+            anims: Vec::new(),
         };
         let a = evaluate_camera(Some(&c), 0.5);
         let b = evaluate_camera(Some(&c), 0.5);
@@ -137,6 +139,7 @@ fn p13_five_layer_parallax_camera_presets_dof_and_validation() {
         preset: None,
         path: None,
         path_ease: None,
+        anims: Vec::new(),
     });
     let mut props2 = IndexMap::new();
     props2.insert("x".to_owned(), json!(960));

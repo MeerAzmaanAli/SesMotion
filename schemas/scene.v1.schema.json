@@ -421,6 +421,13 @@
       "description": "Per-scene 2.5D camera (`P13-T1`, `P13-T3`, `P13-T4`).",
       "type": "object",
       "properties": {
+        "anims": {
+          "description": "Keyframe animations attached to the camera (`pan_x`/`x`, `pan_y`/`y`, `zoom`, `rotate`, `focus_z`, `dof_strength`).",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Animation"
+          }
+        },
         "dof_strength": {
           "description": "Depth-of-field blur strength in pixels per unit `|z - focus_z|` (default `0.0`).",
           "type": [
@@ -490,7 +497,8 @@
           ],
           "format": "double"
         }
-      }
+      },
+      "additionalProperties": false
     },
     "Canvas": {
       "description": "Canvas configuration for a project.",
@@ -717,6 +725,13 @@
           ]
         },
         {
+          "description": "Keyframable vector path item (`P50`).",
+          "type": "string",
+          "enum": [
+            "path"
+          ]
+        },
+        {
           "description": "Raster image item.",
           "type": "string",
           "enum": [
@@ -756,6 +771,13 @@
           "type": "string",
           "enum": [
             "video"
+          ]
+        },
+        {
+          "description": "Nested scene precomp item (`P56`).",
+          "type": "string",
+          "enum": [
+            "precomp"
           ]
         }
       ]

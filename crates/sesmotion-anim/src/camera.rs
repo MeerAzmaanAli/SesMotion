@@ -1,9 +1,11 @@
 //! 2.5D camera, perspective parallax, camera presets, and depth-of-field (`P13-T1`..`P13-T4`).
 
 use crate::easing::Easing;
+use crate::keyframes::{evaluate_keyframe_track, AnimError};
 use crate::paths::CompiledPath;
+use crate::time::seconds_to_frames;
 use indexmap::IndexMap;
-use sesmotion_core::{CameraStub, PathAsset};
+use sesmotion_core::{CameraStub, PathAsset, PropKind, PropValue, TimingOffset};
 
 /// Supported per-scene camera preset names (`P13-T3`).
 pub const CAMERA_PRESET_NAMES: [&str; 4] = ["slow_push", "drift", "shake", "whip_pan"];
@@ -102,6 +104,68 @@ pub fn evaluate_camera_with_paths(
     }
 
     Some(out)
+}
+
+/// Evaluates an optional [`CameraStub`] including keyframe `anims` (`P51`).
+///
+/// # Errors
+/// Returns [`AnimError`] on unsupported camera animation properties, presets, or out-of-scene timing.
+pub fn evaluate_camera_animated(
+    camera: Option<&CameraStub>,
+    scene_duration: f64,
+    fps: u32,
+    frame: u64,
+    subframe: f64,
+    paths: &IndexMap<String, PathAsset>,
+) -> Result<Option<ResolvedCamera>, AnimError> {
+    let Some(cam) = camera else {
+        return Ok(None);
+    };
+    let total_frames = seconds_to_frames(scene_duration, fps)?.max(1);
+    let progress = (((frame as f64) + subframe) / (total_frames as f64)).clamp(0.0, 1.0);
+    let mut out = evaluate_camera_with_paths(Some(cam), progress, paths).unwrap_or_default();
+
+    for anim in &cam.anims {
+        if let Some(ref p) = anim.preset {
+            return Err(AnimError::UnknownPreset(format!(
+                "camera preset '{p}' must be set via camera.preset, not camera.anims"
+            )));
+        }
+        if let Some(ref m) = anim.motion {
+            return Err(AnimError::UnknownPreset(format!(
+                "camera motion '{}' is unsupported in camera.anims; use keyframe tracks",
+                m.name
+            )));
+        }
+        let Some(track) = &anim.track else {
+            continue;
+        };
+        let at_s = match &anim.at {
+            Some(TimingOffset::Seconds(s)) => *s,
+            _ => 0.0,
+        };
+        let start_frame = seconds_to_frames(at_s.max(0.0), fps)?;
+        let val =
+            evaluate_keyframe_track(track, PropKind::Number, fps, start_frame, frame, subframe)?;
+        if let PropValue::Number(n) = val {
+            match track.prop.as_str() {
+                "pan_x" | "x" => out.pan_x = n,
+                "pan_y" | "y" => out.pan_y = n,
+                "zoom" => out.zoom = n.max(0.05),
+                "rotate" | "rotation" => out.rotate_deg = n,
+                "focus_z" => out.focus_z = n,
+                "dof_strength" => out.dof_strength = n.max(0.0),
+                other => {
+                    return Err(AnimError::IncompatibleInterpolation {
+                        prop: other.to_owned(),
+                        detail: "unsupported camera animation property; expected pan_x, pan_y, x, y, zoom, rotate, rotation, focus_z, or dof_strength".to_owned(),
+                    });
+                }
+            }
+        }
+    }
+
+    Ok(Some(out))
 }
 
 /// Computes `(depth_scale, parallax_shift_x, parallax_shift_y, extra_blur)` for an item at `z`.

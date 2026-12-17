@@ -416,6 +416,32 @@ pub fn build_display_list_with_paths(
                     }
                 }
 
+                let pts_str = get_text(&props, "points", "");
+                if !pts_str.trim().is_empty() {
+                    let pts: Vec<[f64; 2]> = pts_str
+                        .split_whitespace()
+                        .filter_map(|tok| {
+                            let (xs, ys) = tok.split_once(',')?;
+                            Some([xs.trim().parse().ok()?, ys.trim().parse().ok()?])
+                        })
+                        .collect();
+                    if pts.len() >= 2 {
+                        ops.push(DrawOp {
+                            item_id: node.id.clone(),
+                            transform: lbox.transform,
+                            effects,
+                            shape: DrawShape::Polygon {
+                                subpaths: vec![pts],
+                                closed: false,
+                                even_odd: false,
+                                fill: None,
+                                stroke: Some(stroke),
+                            },
+                        });
+                        continue;
+                    }
+                }
+
                 let raw_x2 = match props.get("x2") {
                     Some(PropValue::Unit(u)) => lbox.transform.x + u.resolve(f64::from(width)),
                     _ => lbox.transform.x + Unit::Px(100.0).resolve(f64::from(width)),
@@ -573,6 +599,33 @@ pub fn build_display_list_with_paths(
                         font_name: font_opt,
                     },
                 });
+            }
+            ItemType::Path => {
+                let pts_str = get_text(&props, "points", "");
+                let pts: Vec<[f64; 2]> = pts_str
+                    .split_whitespace()
+                    .filter_map(|tok| {
+                        let (xs, ys) = tok.split_once(',')?;
+                        Some([xs.trim().parse().ok()?, ys.trim().parse().ok()?])
+                    })
+                    .collect();
+                if pts.len() >= 2 {
+                    let closed = get_bool(&props, "closed", true);
+                    let fill = resolve_fill_paint(&props, theme);
+                    let stroke = resolve_stroke(&props, theme);
+                    ops.push(DrawOp {
+                        item_id: node.id.clone(),
+                        transform: lbox.transform,
+                        effects,
+                        shape: DrawShape::Polygon {
+                            subpaths: vec![pts],
+                            closed,
+                            even_odd: false,
+                            fill,
+                            stroke,
+                        },
+                    });
+                }
             }
             ItemType::Image => {
                 let src = get_text(&props, "src", "");
@@ -757,6 +810,7 @@ pub fn build_display_list_with_paths(
                     }
                 }
             }
+            ItemType::Precomp => {}
             ItemType::Video => {
                 let src = get_text(&props, "src", "");
                 let trim_start = get_number(&props, "trim_start", 0.0);
@@ -855,9 +909,16 @@ pub fn build_display_list_with_paths(
             continue;
         }
 
+        let rot_rad = group_slice
+            .first()
+            .map_or(0.0, |o| o.transform.rotation_deg)
+            .to_radians();
+        let (sin_r, cos_r) = rot_rad.sin_cos();
         for i in 0..repeat_count {
-            let dx = (i % cols) as f64 * sx;
-            let dy = (i / cols) as f64 * sy;
+            let raw_dx = (i % cols) as f64 * sx;
+            let raw_dy = (i / cols) as f64 * sy;
+            let dx = raw_dx * cos_r - raw_dy * sin_r;
+            let dy = raw_dx * sin_r + raw_dy * cos_r;
             for src_op in group_slice {
                 let mut inst = src_op.clone();
                 inst.item_id = format!("{}_inst_{i}", src_op.item_id);
@@ -1052,6 +1113,14 @@ fn resolve_effects(
         glow,
         mask_polygon: None,
         blend_mode,
+        skew_x: get_number(props, "skew_x", 0.0),
+        skew_y: get_number(props, "skew_y", 0.0),
+        bend_amount: get_number(props, "bend_amount", 0.0),
+        bend_angle: get_number(props, "bend_angle", 0.0),
+        bend_s: get_number(props, "bend_s", 0.0),
+        grain_amount: get_number(props, "grain_amount", 0.0).clamp(0.0, 1.0),
+        grain_scale: get_number(props, "grain_scale", 1.0).max(1.0),
+        grain_seed: get_integer(props, "grain_seed", 0) as u64,
     }
 }
 

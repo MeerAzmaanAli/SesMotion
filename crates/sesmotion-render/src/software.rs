@@ -68,6 +68,8 @@ fn rasterize_op(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {
     let mut offscreen = vec![0_u8; rgba.len()];
     rasterize_op_direct(op, canvas_w, canvas_h, &mut offscreen);
 
+    warp_offscreen_if_needed(&mut offscreen, canvas_w, canvas_h, &op.effects);
+
     if let Some(poly) = &op.effects.mask_polygon {
         apply_polygon_mask(&mut offscreen, canvas_w, canvas_h, poly);
     }
@@ -93,6 +95,17 @@ fn rasterize_op(op: &DrawOp, canvas_w: u32, canvas_h: u32, rgba: &mut [u8]) {
 
     if op.effects.blur_radius > 0.0 {
         gaussian_blur_rgba(&mut offscreen, canvas_w, canvas_h, op.effects.blur_radius);
+    }
+
+    if op.effects.grain_amount > 1e-6 {
+        apply_fast_grain(
+            &mut offscreen,
+            canvas_w,
+            canvas_h,
+            op.effects.grain_amount,
+            op.effects.grain_scale,
+            op.effects.grain_seed,
+        );
     }
 
     if op.effects.blend_mode == crate::effects::BlendMode::Normal {
@@ -367,7 +380,7 @@ fn rasterize_text(
     weight: i64,
     font_name: Option<&str>,
 ) {
-    use ab_glyph::{Font, PxScale, ScaleFont};
+    use ab_glyph::Font;
     let ttf = font_name.and_then(|name| crate::fonts::resolve_font(name, weight));
     let glyph_h = (layout.font_size * 0.72).max(4.0);
     let bold_pad = if weight >= 600 { 0.15 } else { 0.0 };
@@ -403,10 +416,13 @@ fn rasterize_text(
                 continue;
             }
             if let Some(ref font) = ttf {
-                let scale = PxScale::from((layout.font_size * transform.scale).max(4.0) as f32);
-                let scaled = font.as_scaled(scale);
-                let base_y =
-                    rect.y + glyph.y + f64::from(scaled.ascent()) / transform.scale.max(0.01);
+                let scale =
+                    crate::fonts::cap_height_scale(font, layout.font_size * transform.scale);
+                let n_lines = layout.lines.len().max(1) as f64;
+                let line_step = layout.font_size * 1.2;
+                let block_h = (n_lines - 1.0) * line_step + layout.font_size;
+                let block_top_y = rect.y + (rect.height - block_h) * 0.5;
+                let base_y = block_top_y + glyph.y + layout.font_size;
                 let (tx, ty) = forward_transform(gx, base_y, transform);
                 let positioned = font
                     .glyph_id(glyph.ch)
@@ -930,5 +946,147 @@ fn point_in_subpaths(x: f64, y: f64, subpaths: &[Vec<[f64; 2]>], even_odd: bool)
         crossings % 2 == 1
     } else {
         winding != 0
+    }
+}
+
+fn warp_offscreen_if_needed(
+    rgba: &mut [u8],
+    canvas_w: u32,
+    canvas_h: u32,
+    effects: &crate::effects::LayerEffects,
+) {
+    let has_bend = effects.bend_amount.abs() > 1e-6 || effects.bend_s.abs() > 1e-6;
+    let has_skew = effects.skew_x.abs() > 1e-6 || effects.skew_y.abs() > 1e-6;
+    if !has_bend && !has_skew {
+        return;
+    }
+
+    let (mut min_x, mut min_y) = (canvas_w, canvas_h);
+    let (mut max_x, mut max_y) = (0_u32, 0_u32);
+    for py in 0..canvas_h {
+        let row = (py as usize) * (canvas_w as usize) * 4;
+        for px in 0..canvas_w {
+            if rgba[row + (px as usize) * 4 + 3] > 0 {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px);
+                max_y = max_y.max(py);
+            }
+        }
+    }
+    if min_x > max_x || min_y > max_y {
+        return;
+    }
+
+    let cx = (f64::from(min_x) + f64::from(max_x)) * 0.5;
+    let cy = (f64::from(min_y) + f64::from(max_y)) * 0.5;
+    let half_w = ((f64::from(max_x) - f64::from(min_x)) * 0.5).max(1.0);
+    let half_h = ((f64::from(max_y) - f64::from(min_y)) * 0.5).max(1.0);
+
+    let sx_tan = effects.skew_x.clamp(-85.0, 85.0).to_radians().tan();
+    let sy_tan = effects.skew_y.clamp(-85.0, 85.0).to_radians().tan();
+    let (sin_b, cos_b) = effects.bend_angle.to_radians().sin_cos();
+    let sagitta = half_w.max(half_h) * 0.5;
+
+    let pad = (sagitta * (effects.bend_amount.abs() + effects.bend_s.abs())
+        + half_h * sx_tan.abs()
+        + half_w * sy_tan.abs()
+        + 4.0)
+        .ceil() as u32;
+    let out_min_x = min_x.saturating_sub(pad);
+    let out_min_y = min_y.saturating_sub(pad);
+    let out_max_x = (max_x + pad).min(canvas_w.saturating_sub(1));
+    let out_max_y = (max_y + pad).min(canvas_h.saturating_sub(1));
+
+    let src = rgba.to_vec();
+    for py in out_min_y..=out_max_y {
+        for px in out_min_x..=out_max_x {
+            let mut dx = f64::from(px) + 0.5 - cx;
+            let mut dy = f64::from(py) + 0.5 - cy;
+
+            if has_skew {
+                let ndx = dx - dy * sx_tan;
+                let ndy = dy - dx * sy_tan;
+                dx = ndx;
+                dy = ndy;
+            }
+            if has_bend {
+                let u = dx * cos_b + dy * sin_b;
+                let v = -dx * sin_b + dy * cos_b;
+                let t = (u / half_w).clamp(-1.5, 1.5);
+                let env = (1.0 - t * t).max(-0.5);
+                let deflect = sagitta * (effects.bend_amount * env + effects.bend_s * t * env);
+                let v_src = v - deflect;
+                dx = u * cos_b - v_src * sin_b;
+                dy = u * sin_b + v_src * cos_b;
+            }
+
+            let sx = cx + dx - 0.5;
+            let sy = cy + dy - 0.5;
+            let dst_idx = ((py as usize) * (canvas_w as usize) + (px as usize)) * 4;
+            if sx < 0.0
+                || sy < 0.0
+                || sx >= f64::from(canvas_w.saturating_sub(1))
+                || sy >= f64::from(canvas_h.saturating_sub(1))
+            {
+                rgba[dst_idx..dst_idx + 4].copy_from_slice(&[0, 0, 0, 0]);
+                continue;
+            }
+            let x0 = sx.floor() as u32;
+            let y0 = sy.floor() as u32;
+            let fx = sx - f64::from(x0);
+            let fy = sy - f64::from(y0);
+            let sample = |x: u32, y: u32| -> [f64; 4] {
+                let i = ((y as usize) * (canvas_w as usize) + (x as usize)) * 4;
+                [
+                    f64::from(src[i]),
+                    f64::from(src[i + 1]),
+                    f64::from(src[i + 2]),
+                    f64::from(src[i + 3]),
+                ]
+            };
+            let p00 = sample(x0, y0);
+            let p10 = sample(x0 + 1, y0);
+            let p01 = sample(x0, y0 + 1);
+            let p11 = sample(x0 + 1, y0 + 1);
+            for ch in 0..4 {
+                let top = p00[ch] + (p10[ch] - p00[ch]) * fx;
+                let bot = p01[ch] + (p11[ch] - p01[ch]) * fx;
+                let val = top + (bot - top) * fy;
+                rgba[dst_idx + ch] = val.round().clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
+}
+
+fn apply_fast_grain(
+    rgba: &mut [u8],
+    canvas_w: u32,
+    canvas_h: u32,
+    amount: f64,
+    scale: f64,
+    seed: u64,
+) {
+    let amp = amount.clamp(0.0, 1.0) * 48.0;
+    let step = scale.max(1.0);
+    for py in 0..canvas_h {
+        let gy = ((f64::from(py) / step).floor() as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let row = (py as usize) * (canvas_w as usize) * 4;
+        for px in 0..canvas_w {
+            let idx = row + (px as usize) * 4;
+            if rgba[idx + 3] == 0 {
+                continue;
+            }
+            let gx = ((f64::from(px) / step).floor() as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            let mut h = seed ^ gx ^ gy;
+            h = (h ^ (h >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            h = (h ^ (h >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            h ^= h >> 31;
+            let unit = ((h & 0xFFFF) as f64 / 32767.5) - 1.0;
+            let delta = (unit * amp).round() as i32;
+            for ch in 0..3 {
+                rgba[idx + ch] = (i32::from(rgba[idx + ch]) + delta).clamp(0, 255) as u8;
+            }
+        }
     }
 }

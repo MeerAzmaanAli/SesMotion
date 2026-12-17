@@ -130,6 +130,19 @@ pub fn tool_definitions() -> Value {
                     "reference": { "type": "string" }
                 }
             }
+        },
+        {
+            "name": "measure",
+            "description": "Measure the exact rendered pixel bounding box of an item at time_s.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["item_id"],
+                "properties": {
+                    "project": { "type": "string" },
+                    "item_id": { "type": "string" },
+                    "time_s": { "type": "number" }
+                }
+            }
         }
     ])
 }
@@ -517,11 +530,28 @@ impl McpServer {
                 })?;
                 serde_json::to_value(&res).map_err(|e| ser_err("INSPECT_SERIALIZE", &e.to_string()))
             }
+            "measure" => {
+                let item_id = args
+                    .get("item_id")
+                    .or_else(|| args.get("item"))
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        StructuredError::new(
+                            "E_MISSING_ITEM",
+                            "arguments.item_id",
+                            "measure requires 'item_id'",
+                            "Pass item_id: \"<id>\".",
+                        )
+                    })?;
+                let time_s = args.get("time_s").and_then(Value::as_f64).unwrap_or(0.0);
+                let session = self.session_mut(project_key.as_deref(), false)?;
+                session.measure(item_id, time_s)
+            }
             _ => Err(StructuredError::new(
                 "E_UNKNOWN_TOOL",
                 format!("tools.{name}"),
                 format!("unknown tool '{name}'"),
-                "Use one of: spec, apply, get, validate, preview, export, history, extend, inspect.",
+                "Use one of: spec, apply, get, validate, preview, export, history, extend, inspect, measure.",
             )),
         }
     }

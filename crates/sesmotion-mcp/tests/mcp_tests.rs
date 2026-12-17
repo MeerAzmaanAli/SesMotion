@@ -46,7 +46,7 @@ fn call_tool(server: &mut McpServer, id: u64, name: &str, args: Value) -> Value 
 fn p19_t8_tool_definitions_stay_under_2000_tokens_for_9_tools() {
     let defs = tool_definitions();
     let arr = defs.as_array().expect("tool definitions must be an array");
-    assert_eq!(arr.len(), 9, "expected exactly 9 MCP tools");
+    assert_eq!(arr.len(), 10, "expected exactly 10 MCP tools");
 
     let names: Vec<&str> = arr
         .iter()
@@ -55,7 +55,8 @@ fn p19_t8_tool_definitions_stay_under_2000_tokens_for_9_tools() {
     assert_eq!(
         names,
         vec![
-            "spec", "apply", "get", "validate", "preview", "export", "history", "extend", "inspect"
+            "spec", "apply", "get", "validate", "preview", "export", "history", "extend",
+            "inspect", "measure"
         ]
     );
 
@@ -118,7 +119,7 @@ fn mcp_client_completes_three_scene_reel_and_errors_have_code_and_hint() {
             .as_array()
             .expect("tools array")
             .len(),
-        9
+        10
     );
 
     // 3. spec
